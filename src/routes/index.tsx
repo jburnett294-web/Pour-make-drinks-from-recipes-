@@ -5,7 +5,8 @@ import { PhoneFrame } from "@/components/pour/PhoneFrame";
 import { PourApp } from "@/components/pour/PourApp";
 import { DEFAULT_FILTER, PLAYGROUND_DRINK, type PourSearch, cleanSearch } from "@/lib/pour-view";
 
-type RouteSearch = PourSearch & { embed?: string };
+type Theme = "dark" | "light";
+type RouteSearch = PourSearch & { embed?: string; theme?: Theme };
 
 function buildEmbedUrl(searchStr: string): string {
   const params = new URLSearchParams(searchStr);
@@ -23,7 +24,11 @@ const description =
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): RouteSearch => {
     const base = cleanSearch(search["drink"], search["filter"]);
-    return search["embed"] === "1" ? { ...base, embed: "1" } : base;
+    const embed = search["embed"] === "1" ? { embed: "1" } : {};
+    // A pinned theme stays in the URL, so the page and its frames open in it.
+    const raw = search["theme"];
+    const theme: { theme?: Theme } = raw === "dark" || raw === "light" ? { theme: raw } : {};
+    return { ...base, ...embed, ...theme };
   },
   head: () => ({
     meta: [
@@ -39,13 +44,17 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { drink = PLAYGROUND_DRINK, filter = DEFAULT_FILTER, embed } = Route.useSearch();
+  const { drink = PLAYGROUND_DRINK, filter = DEFAULT_FILTER, embed, theme } = Route.useSearch();
   const navigate = Route.useNavigate();
   const isEmbed = embed === "1";
 
   const withEmbed = useCallback(
-    (next: PourSearch): RouteSearch => (isEmbed ? { ...next, embed: "1" } : next),
-    [isEmbed],
+    (next: PourSearch): RouteSearch => ({
+      ...next,
+      ...(isEmbed ? { embed: "1" } : {}),
+      ...(theme ? { theme } : {}),
+    }),
+    [isEmbed, theme],
   );
 
   useEffect(() => {
@@ -105,6 +114,7 @@ function Index() {
   const initialParams = new URLSearchParams();
   if (drink !== PLAYGROUND_DRINK) initialParams.set("drink", drink);
   if (filter !== DEFAULT_FILTER) initialParams.set("filter", filter);
+  if (theme) initialParams.set("theme", theme);
   const hasInitialDeepLink = drink !== PLAYGROUND_DRINK || filter !== DEFAULT_FILTER;
 
   return (

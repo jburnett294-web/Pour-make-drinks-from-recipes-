@@ -59,6 +59,8 @@ export function PhoneFrame({
   const [reloadKey, setReloadKey] = useState(0);
   const [activeSrc, setActiveSrc] = useState(iframeSrc);
   const [prefersDark, setPrefersDark] = useState(false);
+  // A page can pin the theme for this phone (the mobile lab's picker does). Null = follow the browser.
+  const [pageTheme, setPageTheme] = useState<"dark" | "light" | null>(null);
   const [clockText, setClockText] = useState("10:40");
   const [dateText, setDateText] = useState("Tuesday, Dec 8");
   const [scrollThumb, setScrollThumb] = useState<ScrollThumb>({
@@ -85,12 +87,23 @@ export function PhoneFrame({
     return () => window.clearInterval(timer);
   }, []);
 
+  // Follow the browser, unless a page pins the theme (the mobile lab does, see data-pour-theme).
   useEffect(() => {
+    const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    setPrefersDark(mq.matches);
-    const onChange = (event: MediaQueryListEvent) => setPrefersDark(event.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    const read = () => {
+      const value = root.getAttribute("data-pour-theme");
+      setPrefersDark(mq.matches);
+      setPageTheme(value === "dark" ? "dark" : value === "light" ? "light" : null);
+    };
+    read();
+    mq.addEventListener("change", read);
+    const observer = new MutationObserver(read);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-pour-theme"] });
+    return () => {
+      mq.removeEventListener("change", read);
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -237,17 +250,28 @@ export function PhoneFrame({
     };
   }, [screen, iframeLoaded]);
 
+  // The phone's frame takes the mode this page shows now, not the one in this page's address:
+  // the mobile lab paints light or dark on the page without reloading it.
+  const childSrc = useCallback(
+    (search: string) => {
+      const url = new URL(buildEmbedUrl(search), window.location.origin);
+      if (pageTheme) url.searchParams.set("theme", pageTheme);
+      return `${url.pathname}${url.search}`;
+    },
+    [pageTheme],
+  );
+
   const launchPour = useCallback(() => {
     launchStartedAtRef.current = Date.now();
     setBootFading(false);
     setLaunchCount((c) => c + 1);
     if (!appMounted) {
-      setActiveSrc(buildEmbedUrl(window.location.search));
+      setActiveSrc(childSrc(window.location.search));
       setIframeLoaded(false);
       setAppMounted(true);
     }
     setScreen("launching");
-  }, [appMounted]);
+  }, [appMounted, childSrc]);
 
   const goHome = useCallback(() => {
     setBootFading(false);
@@ -297,7 +321,7 @@ export function PhoneFrame({
             <button
               type="button"
               onClick={() => {
-                setActiveSrc(buildEmbedUrl(window.location.search));
+                setActiveSrc(childSrc(window.location.search));
                 setIframeLoaded(false);
                 setReloadKey((k) => k + 1);
                 window.scrollTo(0, 0);
@@ -325,7 +349,7 @@ export function PhoneFrame({
 
   const scaledW = Math.round(FRAME_WIDTH * scale);
   const scaledH = Math.round(FRAME_HEIGHT * scale);
-  const darkChrome = screen !== "app" || prefersDark;
+  const darkChrome = screen !== "app" || (pageTheme ? pageTheme === "dark" : prefersDark);
 
   return (
     <div className="flex h-dvh w-full flex-col items-center justify-center gap-2.5 overflow-hidden bg-background px-4 py-2.5 select-none">
@@ -373,7 +397,7 @@ export function PhoneFrame({
           title="Relaunch app"
           aria-label="Relaunch app"
           onClick={() => {
-            setActiveSrc(buildEmbedUrl(window.location.search));
+            setActiveSrc(childSrc(window.location.search));
             setIframeLoaded(false);
             setAppMounted(true);
             setReloadKey((k) => k + 1);

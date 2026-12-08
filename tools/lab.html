@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pour · Mobile Lab</title>
+    <style>
+      :root {
+        --bezel: 12px;
+        --bg: #0f1720;
+        --card: #182431;
+        --line: #2a3a4b;
+        --text: #e6edf5;
+        --muted: #94a7b8;
+        --accent: #7fd1b9;
+        --warn: #f0b56a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--text);
+        font: 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        flex: none;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+        background: var(--card);
+      }
+      header strong {
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      /* The light/dark switch sits first, so it is visible even on a narrow panel. */
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .seg button {
+        min-height: 26px;
+        padding: 2px 10px;
+        border: 0;
+        border-radius: 0;
+        background: #101b25;
+        color: var(--muted);
+        font: inherit;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--accent);
+        color: #0f1720;
+        font-weight: 700;
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted);
+      }
+      select,
+      input,
+      button,
+      a.btn {
+        min-height: 26px;
+        padding: 2px 6px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #101b25;
+        color: var(--text);
+        font: inherit;
+      }
+      select:disabled,
+      input:disabled {
+        opacity: 0.4;
+      }
+      input[type="number"] {
+        width: 62px;
+      }
+      label.check {
+        gap: 4px;
+      }
+      button,
+      a.btn {
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+      button:hover,
+      a.btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      #meta {
+        margin-left: auto;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      #meta.warn {
+        color: var(--warn);
+      }
+      #stage {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+        padding: 12px;
+        overflow: hidden;
+      }
+      /* When the phone is taller than the panel it keeps its size and the panel scrolls. */
+      #stage.scroll {
+        place-items: start center;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      #scaler {
+        position: relative;
+      }
+      #phone {
+        transform-origin: top left;
+        border-radius: 46px;
+        background: #14161a;
+        padding: var(--bezel);
+        box-shadow:
+          0 24px 60px rgb(0 0 0 / 0.45),
+          0 0 0 1px rgb(255 255 255 / 0.12);
+      }
+      #screen {
+        position: relative;
+        overflow: hidden;
+        border-radius: 34px;
+        background: #fff;
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+      }
+      #app {
+        display: block;
+        border: 0;
+        background: #fff;
+      }
+      /* Device view: the app fills the phone exactly. */
+      #screen:not(.sim) #app {
+        position: static;
+        width: 100%;
+        height: 100%;
+      }
+      /* Simulator view: the app only draws its phone above a 760px window, so it is hosted in
+       * a SIM_W x SIM_H window and this screen is a crop window over the phone. Where that phone
+       * sits is measured from the app at runtime (see refreshSimCrop), never hardcoded, and
+       * left/top are set inline from that measurement. */
+      #screen.sim #app {
+        position: absolute;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Mobile Lab</strong>
+      <span class="seg" role="group" aria-label="Theme">
+        <button type="button" id="light-btn" aria-pressed="true">Light</button>
+        <button type="button" id="dark-btn" aria-pressed="false">Dark</button>
+      </span>
+      <label>
+        View
+        <select id="view">
+          <option value="sim" selected>Phone simulator</option>
+          <option value="device">App at phone size</option>
+        </select>
+      </label>
+      <label>
+        Device
+        <select id="device">
+          <option value="360x740">Galaxy S8 · 360×740</option>
+          <option value="375x667">iPhone SE · 375×667</option>
+          <option value="390x844" selected>iPhone 14 · 390×844</option>
+          <option value="412x915">Pixel 7 · 412×915</option>
+          <option value="430x932">iPhone 15 Pro Max · 430×932</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <label>W <input id="w" type="number" min="280" max="1400" value="390" /></label>
+      <label>H <input id="h" type="number" min="400" max="1600" value="844" /></label>
+      <label class="check"><input id="actual" type="checkbox" /> 1:1</label>
+      <button id="reload" type="button">Reload</button>
+      <a class="btn" id="open" href="/" target="_blank" rel="noreferrer">Open</a>
+      <span id="meta"></span>
+    </header>
+    <main id="stage">
+      <div id="scaler">
+        <div id="phone">
+          <div id="screen" class="sim">
+            <iframe id="app" title="Pour app phone preview"></iframe>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script>
+      // The phone's bezel width, read from the stylesheet so the two never drift apart.
+      function bezelWidth() {
+        const value = parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue("--bezel"),
+        );
+        return Number.isFinite(value) ? value : 12;
+      }
+      const SIM_W = 780;
+      const SIM_H = 1000;
+      const CROP_MARGIN = 12;
+      // A phone is at least this big; anything smaller is not the simulator's frame.
+      const MIN_PHONE = { w: 280, h: 400 };
+
+      const appFrame = document.getElementById("app");
+      const phone = document.getElementById("phone");
+      const scaler = document.getElementById("scaler");
+      const screenEl = document.getElementById("screen");
+      const stage = document.getElementById("stage");
+      const meta = document.getElementById("meta");
+      const viewSelect = document.getElementById("view");
+      const device = document.getElementById("device");
+      const wInput = document.getElementById("w");
+      const hInput = document.getElementById("h");
+      const actual = document.getElementById("actual");
+      const openLink = document.getElementById("open");
+      const lightBtn = document.getElementById("light-btn");
+      const darkBtn = document.getElementById("dark-btn");
+      let darkMode = false;
+
+      let appW = 390;
+      let appH = 844;
+      let simCrop = null;
+      let cropTimer = null;
+
+      const isSim = () => viewSelect.value === "sim";
+      /* The picked theme rides in the frame URL, so the app paints in it from the first paint. */
+      const source = () =>
+        isSim()
+          ? `/?theme=${darkMode ? "dark" : "light"}`
+          : `/?embed=1&theme=${darkMode ? "dark" : "light"}`;
+
+      /* A frame's document, or null while the frame is cross-origin. */
+      function getDoc(win) {
+        try {
+          return win ? win.document : null;
+        } catch {
+          return null;
+        }
+      }
+
+      /* The app page, plus the app page inside the simulator's phone when it exists. */
+      function appDocs() {
+        const outer = getDoc(appFrame.contentWindow);
+        if (!outer) return [];
+        const inner = outer.querySelector('iframe[title="Pour mobile phone simulator"]');
+        return [outer, getDoc(inner && inner.contentWindow)].filter(Boolean);
+      }
+
+      /*
+       * The app reads ?theme= at first paint, so this only has to paint the change you just
+       * clicked. The .light class pins light even in a dark browser, because the app's dark
+       * media block skips :root when that class is present.
+       */
+      function syncTheme() {
+        for (const doc of appDocs()) {
+          const root = doc.documentElement;
+          if (!root) continue;
+          root.classList.toggle("dark", darkMode);
+          root.classList.toggle("light", !darkMode);
+          root.setAttribute("data-pour-theme", darkMode ? "dark" : "light");
+        }
+      }
+
+      function setTheme(dark) {
+        darkMode = dark;
+        lightBtn.setAttribute("aria-pressed", String(!dark));
+        darkBtn.setAttribute("aria-pressed", String(dark));
+        // The frame keeps its page, so paint it now; the URL, Open link and label follow along.
+        openLink.href = source();
+        fit();
+        syncTheme();
+      }
+
+      /* The app's simulator: the bezel carries an inline scale transform, and its wrapper
+         (.relative.shrink-0) is the fallback if that transform is ever dropped. */
+      function findPhone(doc) {
+        const bigEnough = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width >= MIN_PHONE.w && r.height >= MIN_PHONE.h ? r : null;
+        };
+        for (const el of doc.querySelectorAll('div[style*="transform"]')) {
+          if (bigEnough(el)) return el;
+        }
+        const wrap = doc.querySelector(".relative.shrink-0");
+        return wrap && bigEnough(wrap) ? wrap : null;
+      }
+
+      /* Where the phone (plus the simulator's own toolbar, if drawn) sits in the app window. */
+      function measureSimCrop() {
+        const win = appFrame.contentWindow;
+        const doc = getDoc(win);
+        if (!doc) return null;
+
+        const frame = findPhone(doc);
+        if (!frame) return null;
+
+        const box = frame.getBoundingClientRect();
+        let left = box.left;
+        let top = box.top;
+        let right = box.right;
+        let bottom = box.bottom;
+
+        const toolbar = doc.querySelector("div.flex.items-center.gap-2");
+        if (toolbar) {
+          const t = toolbar.getBoundingClientRect();
+          if (t.width && t.height) {
+            left = Math.min(left, t.left);
+            top = Math.min(top, t.top);
+            right = Math.max(right, t.right);
+            bottom = Math.max(bottom, t.bottom);
+          }
+        }
+
+        left = Math.max(0, left - CROP_MARGIN);
+        top = Math.max(0, top - CROP_MARGIN);
+        right = Math.min(win.innerWidth, right + CROP_MARGIN);
+        bottom = Math.min(win.innerHeight, bottom + CROP_MARGIN);
+
+        const w = Math.round(right - left);
+        const h = Math.round(bottom - top);
+        if (w < MIN_PHONE.w || h < MIN_PHONE.h) return null;
+        return { left: Math.round(left), top: Math.round(top), w, h };
+      }
+
+      /* Measure once the app has painted; hydration can land a tick after the load event. */
+      function refreshSimCrop() {
+        clearTimeout(cropTimer);
+        const attempt = (tries) => {
+          simCrop = measureSimCrop();
+          layout();
+          if (!simCrop && tries < 12) cropTimer = setTimeout(() => attempt(tries + 1), 300);
+        };
+        attempt(0);
+      }
+
+      function fit() {
+        const sim = isSim();
+        const cropped = sim && simCrop;
+        const w = cropped ? simCrop.w : sim ? SIM_W : appW;
+        const h = cropped ? simCrop.h : sim ? SIM_H : appH;
+
+        const bezel = bezelWidth();
+        const frameW = w + bezel * 2;
+        const frameH = h + bezel * 2;
+        const availW = stage.clientWidth - 24;
+        const availH = stage.clientHeight - 24;
+        const oneToOne = actual.checked && !sim;
+
+        // A cropped phone is fitted to the width and scrolls; an unmeasured window fits whole.
+        const scale = oneToOne
+          ? 1
+          : cropped
+            ? Math.min(1, availW / frameW)
+            : Math.min(1, availW / frameW, availH / frameH);
+
+        const overflows = frameH * scale > availH + 1;
+        stage.classList.toggle("scroll", oneToOne || overflows);
+
+        // A scale(1) transform still makes a composited layer, so drop it when it adds nothing.
+        phone.style.transform = scale === 1 ? "none" : `scale(${scale})`;
+        scaler.style.width = frameW * scale + "px";
+        scaler.style.height = frameH * scale + "px";
+
+        const pct = Math.round(scale * 100);
+        meta.classList.toggle("warn", sim && !simCrop);
+        const line = sim
+          ? cropped
+            ? `simulator · ${pct}%${overflows ? " · scroll ↓" : ""}`
+            : `simulator not found · full window · ${pct}%`
+          : `${appW} × ${appH} · ${pct}%${oneToOne ? " (1:1)" : ""}`;
+        // The trailing theme is what the frame URL asks for; check it when a page looks stale.
+        meta.textContent = `${line} · ${darkMode ? "dark" : "light"}`;
+      }
+
+      function layout() {
+        const sim = isSim();
+        screenEl.classList.toggle("sim", sim);
+
+        if (sim) {
+          // No measurement means no crop: show the whole app window rather than a guess.
+          const crop = simCrop ?? { left: 0, top: 0, w: SIM_W, h: SIM_H };
+          appFrame.style.left = `${-crop.left}px`;
+          appFrame.style.top = `${-crop.top}px`;
+          appFrame.style.width = `${SIM_W}px`;
+          appFrame.style.height = `${SIM_H}px`;
+          screenEl.style.width = `${crop.w}px`;
+          screenEl.style.height = `${crop.h}px`;
+        } else {
+          appFrame.style.left = "";
+          appFrame.style.top = "";
+          appFrame.style.width = "";
+          appFrame.style.height = "";
+          screenEl.style.width = `${appW}px`;
+          screenEl.style.height = `${appH}px`;
+        }
+
+        for (const control of [device, wInput, hInput, actual]) control.disabled = sim;
+        openLink.href = source();
+        fit();
+      }
+
+      function load() {
+        simCrop = null;
+        layout();
+        appFrame.src = source();
+        if (isSim()) refreshSimCrop();
+        stage.scrollTop = 0;
+      }
+
+      // No theme work here: the frame URL already carries it, and writing classes while React
+      // hydrates makes it report an attribute mismatch.
+      appFrame.addEventListener("load", () => {
+        if (isSim()) refreshSimCrop();
+      });
+
+      lightBtn.addEventListener("click", () => setTheme(false));
+      darkBtn.addEventListener("click", () => setTheme(true));
+
+      viewSelect.addEventListener("change", load);
+
+      device.addEventListener("change", () => {
+        if (device.value === "custom") return;
+        setAppSize(...device.value.split("x").map(Number));
+      });
+
+      wInput.addEventListener("change", () => setAppSize(Number(wInput.value), appH));
+      hInput.addEventListener("change", () => setAppSize(appW, Number(hInput.value)));
+
+      actual.addEventListener("change", fit);
+
+      function setAppSize(w, h) {
+        appW = Math.max(280, Math.min(1400, Math.round(w) || appW));
+        appH = Math.max(400, Math.min(1600, Math.round(h) || appH));
+        wInput.value = appW;
+        hInput.value = appH;
+        const preset = [...device.options].find((o) => o.value === `${appW}x${appH}`);
+        device.value = preset ? preset.value : "custom";
+        layout();
+      }
+
+      document.getElementById("reload").addEventListener("click", load);
+
+      window.addEventListener("resize", fit);
+
+      // ?view=device and ?theme=dark|light set the state from a link; otherwise Dark.
+      const initial = new URLSearchParams(location.search);
+      if (initial.get("view") === "device") viewSelect.value = "device";
+      setTheme(initial.get("theme") !== "light");
+      // After parsing, so measuring the stage does not force a layout mid-load.
+      requestAnimationFrame(layout);
+      appFrame.src = source();
+      if (isSim()) refreshSimCrop();
+    </script>
+  </body>
+</html>
