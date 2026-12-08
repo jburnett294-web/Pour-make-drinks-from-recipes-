@@ -1,0 +1,26 @@
+                <div className="profile-top">
+                  <button
+                    type="button"
+                    className="profile-back"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      setProfileEditing(false);
+                    }}
+                    title="Back to Community"
+                    aria-label="Back to Community"
+                  >
+                    <CategoryIcon category="home" />
+                  </button>
+                  <button
+                    type="button"
+                    className="profile-minimise"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      setProfileEditing(false);
+                    }}
+                    title="Minimise your profile"
+                    aria-label="Minimise your profile"
+                  >
+                    <span aria-hidden="true">Minimise</span>
+                    <ChevronUpIcon />
+                  </button>

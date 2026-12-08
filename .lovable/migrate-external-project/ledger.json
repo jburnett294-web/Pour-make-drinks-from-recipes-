@@ -1,0 +1,1 @@
+[{"capability":"code","source":"archive","outcome":"migrate","status":"verified","next_action":null},{"capability":"database/auth","source":"none (browser localStorage only)","outcome":"not applicable","status":"verified","next_action":null}]

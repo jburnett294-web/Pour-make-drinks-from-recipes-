@@ -1,0 +1,102 @@
+import type { Ingredient, Recipe } from "./recipes";
+
+export const SUBSCRIPTION_PRICE = "$3.99";
+export const SINGLE_RECIPE_PRICE = "$0.99";
+export const MAX_SERVINGS = 12;
+/** Share of the glass height a complete drink fills. */
+const FULL_GLASS = 88;
+
+export type Access = { unlocked: boolean; owned: string[] };
+
+/** Community recipes need the subscription; alcoholic ones need it or a one-off purchase. */
+export function isLocked(recipe: Recipe, access: Access): boolean {
+  if (access.unlocked) return false;
+  if (recipe.cat === "comm") return true;
+  if (characterOf(recipe.ing).boozy && !access.owned.includes(recipe.id)) return true;
+  return !recipe.free && !recipe.na && !access.owned.includes(recipe.id);
+}
+
+/** What a drink is made of, read off the words in its own ingredient list. */
+export type DrinkCharacter = "healthy" | "sweet" | "boozy";
+
+// Whole words only: "ginger" must not read as gin, nor "rum" as part of "drumstick".
+const BOOZY_WORDS = new RegExp(
+  "\\b(?:" + [
+    "vodka", "gin", "tequila", "rum", "brandy", "cachaca", "cognac", "whisk(?:y|ey)", "bourbon",
+    "rye", "scotch", "mezcal", "sake", "soju", "absinthe", "vermouth", "prosecco", "champagne",
+    "cava", "wine", "sherry", "port", "beer", "cider", "lager", "ales?", "liqueur", "triple sec",
+    "curacao", "cointreau", "amaretto", "kahlua", "baileys", "schnapps", "aperol", "campari",
+    "chartreuse", "chambord", "midori", "pisco", "aquavit", "sambuca", "galliano",
+  ].join("|") + ")\\b",
+  "i",
+);
+// Sweet is a drink built on sugar: a syrup, honey, or a dessert ingredient.
+// Fruit alone is not sweet here, or every juice would land in the sweet category.
+const SWEET_WORDS = /syrup|grenadine|honey|sugar|agave|cola|lemonade|soda|root beer|nectar|liqueur|amaretto|sweet|jam|preserve|caramel|vanilla|maple|molasses|condensed milk|heavy cream|coconut cream|half-and-half|cream|date|banana|lychee|coconut milk|oat milk|chocolate|cocoa|marshmallow|toffee/i;
+const RICH_SWEET_WORDS = /\b(?:cola|heavy cream|coconut cream|half-and-half|condensed milk|cream soda|root beer|orange soda|grape soda|cherry soda|cherry cola|citrus soda|lemon-lime soda|spiced cherry soda)\b/i;
+const LIGHT_WORDS = /juice|water|tonic|sparkling|soda|ginger ale|tea|coffee|kombucha|lemonade|smoothie|cordial|infusion|press|fizz|milk|lassi|yogurt|yoghurt|buttermilk|nectar/i;
+
+// "Ginger ale" is a soft drink, so it is read out before the boozy words look at "ale".
+// Soft drinks whose names hold a wine or spirit word: they are read before the boozy check.
+const SOFT_DRINKS = /ginger ale|ginger beer|root beer|apple cider|maraschino cherry|maraschino/gi;
+
+const wordsOf = (ingredients: Array<{ n: string }>) =>
+  ingredients.map((item) => item.n).join(" ").replace(SOFT_DRINKS, "soft drink");
+
+export function characterOf(ingredients: Array<{ n: string }>): Record<DrinkCharacter, boolean> {
+  const words = wordsOf(ingredients);
+  const boozy = BOOZY_WORDS.test(words);
+  const sweet = SWEET_WORDS.test(words);
+  // A drink is one thing: what reads healthy never also reads sweet or boozy.
+  const light = LIGHT_WORDS.test(words);
+  const healthy = !boozy && !RICH_SWEET_WORDS.test(words) && light;
+  return { healthy, sweet: sweet && !healthy, boozy };
+}
+
+export function matchesFilter(recipe: Recipe, filter: string): boolean {
+  if (filter === "alc") return !recipe.na;
+  if (filter === "healthy" || filter === "boozy") return characterOf(recipe.ing)[filter];
+  if (filter === "sweet") return characterOf(recipe.ing).sweet && !matchesFilter(recipe, "sodas");
+  if (filter === "sodas") {
+    const words = wordsOf(recipe.ing);
+    const rawNames = recipe.ing.map((item) => item.n).join(" ");
+    return !BOOZY_WORDS.test(words) && /\b(?:soda|cola|root beer|ginger ale|ginger beer|tonic|seltzer|sparkling)\b/i.test(rawNames);
+  }
+  if (filter === "juices") {
+    const words = wordsOf(recipe.ing);
+    return !BOOZY_WORDS.test(words) && /\bjuice\b/i.test(words);
+  }
+  if (filter === "seasonal") {
+    return Boolean(
+      recipe.tag &&
+        /\b(?:seasonal|spring|summer|autumn|fall|winter|holiday|spiced|mulled)\b/i.test(recipe.tag),
+    );
+  }
+  if (filter === "comm") return recipe.cat === filter;
+  return true;
+}
+
+export function formatQty(ingredient: Ingredient, servings: number, oz: boolean): string {
+  const amount = ingredient.a * servings;
+  if (ingredient.u === "ml") {
+    return oz ? `${Math.round((amount / 29.5735) * 4) / 4} oz` : `${amount} mL`;
+  }
+  return `${amount} ${ingredient.u}`;
+}
+
+/** How much of the glass one liquid ingredient fills, in percent of glass height. */
+export function fillPercent(recipe: Recipe, index: number): number {
+  const ingredient = recipe.ing[index];
+  if (!ingredient) return 0;
+  const fillAmount = (item: Ingredient) => item.u === "ml" ? item.a : item.fillMl ?? 0;
+  const total = recipe.ing.reduce((sum, item) => sum + fillAmount(item), 0);
+  return total > 0 ? (fillAmount(ingredient) / total) * FULL_GLASS : 0;
+}
+
+export function statusText(recipe: Recipe, addedCount: number, stepsDone: number): string {
+  const left = recipe.ing.length - addedCount;
+  const stepsLeft = recipe.steps.length - stepsDone;
+  if (left === 0 && stepsLeft === 0) return `Ready to serve. Enjoy your ${recipe.name}.`;
+  if (left > 0) return `${left} ingredient${left > 1 ? "s" : ""} left to add`;
+  return `All ingredients in. ${stepsLeft} step${stepsLeft > 1 ? "s" : ""} to go`;
+}

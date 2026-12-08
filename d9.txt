@@ -1,0 +1,1590 @@
+[
+  {
+    "id": "hibiscusfizz",
+    "na": true,
+    "name": "Hibiscus Ginger Fizz",
+    "ing": [
+      "Ginger syrup:30ml",
+      "Water:210ml",
+      "Sparkling water:140ml",
+      "Ice:2cups",
+      "Hibiscus tea bags:2bags",
+      "Mint:4leaves"
+    ],
+    "steps": [
+      "Steep the hibiscus tea bags in hot water to make strong tea, then let it cool.",
+      "Stir the ginger syrup, tea and lime juice in the glass.",
+      "Add ice, top with sparkling water and garnish with fresh mint."
+    ]
+  },
+  {
+    "id": "coldbrewtonic",
+    "na": true,
+    "name": "Cold Brew Tonic",
+    "ing": [
+      "Tonic water:255ml",
+      "Cold brew coffee:125ml",
+      "Ice:2cups",
+      "Orange peel:1strip"
+    ],
+    "steps": [
+      "Fill the glass with ice.",
+      "Pour in the tonic water.",
+      "Slowly pour the cold brew over the top so it layers, then twist the orange peel over the drink and drop it in."
+    ]
+  },
+  {
+    "id": "cucumberbasil",
+    "na": true,
+    "name": "Cucumber Basil Cooler",
+    "ing": [
+      "Simple syrup:60ml",
+      "Sparkling water:320ml",
+      "Ice:2cups",
+      "Basil:4leaves"
+    ],
+    "steps": [
+      "Press the basil gently with the syrup in the glass.",
+      "Add the cucumber juice and lime juice.",
+      "Fill with ice and top with sparkling water.",
+      "Stir once and serve."
+    ]
+  },
+  {
+    "id": "spicedcider",
+    "na": true,
+    "name": "Spiced Apple Cider",
+    "ing": [
+      "Apple cider:365ml",
+      "Honey:15ml",
+      "Ice:2cups",
+      "Cinnamon stick:1stick",
+      "Whole cloves:3cloves",
+      "Orange peel:1strip"
+    ],
+    "steps": [
+      "Warm the cider in a small pot over low heat.",
+      "Add the cinnamon stick, cloves and orange peel.",
+      "Simmer gently for 10 minutes.",
+      "Strain into a mug and stir in the honey."
+    ]
+  },
+  {
+    "id": "cucumbermintinfusion0",
+    "na": true,
+    "name": "Cucumber Mint Infusion",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Mint:8leaves"
+    ],
+    "steps": [
+      "Muddle the mint with the cucumber slices.",
+      "Add the lime juice and ice.",
+      "Top with sparkling water and stir once."
+    ]
+  },
+  {
+    "id": "gingerlemondetox1",
+    "na": true,
+    "name": "Ginger Lemon Detox",
+    "ing": [
+      "Honey:15ml",
+      "Hot water:365ml",
+      "Ice:2cups",
+      "Fresh ginger:20g"
+    ],
+    "steps": [
+      "Grate the ginger into the mug.",
+      "Pour over the hot water and steep for 5 minutes.",
+      "Stir in the lemon juice and honey."
+    ]
+  },
+  {
+    "id": "watermeloncooler2",
+    "na": true,
+    "name": "Watermelon Cooler",
+    "ing": [
+      "Watermelon juice:340ml",
+      "Lime juice:40ml",
+      "Ice:2cups",
+      "Mint:5leaves"
+    ],
+    "steps": [
+      "Fill the glass with ice.",
+      "Pour over the watermelon and lime juice.",
+      "Add the mint and stir."
+    ]
+  },
+  {
+    "id": "greenapplehydrator3",
+    "na": true,
+    "name": "Green Apple Hydrator",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Stir the apple, cucumber and lemon juice together.",
+      "Top with sparkling water.",
+      "Serve cold."
+    ]
+  },
+  {
+    "id": "coconutwaterfresca4",
+    "na": true,
+    "name": "Coconut Water Fresca",
+    "ing": [
+      "Coconut water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Fill the glass with ice.",
+      "Pour in the coconut water and pineapple juice.",
+      "Squeeze the lime over the top and stir."
+    ]
+  },
+  {
+    "id": "beetrootboost5",
+    "na": true,
+    "name": "Beetroot Boost",
+    "ing": [
+      "Beetroot juice:240ml",
+      "Apple juice:140ml",
+      "Ice:2cups",
+      "Ginger:5g"
+    ],
+    "steps": [
+      "Stir the beetroot and carrot juice.",
+      "Add the orange juice and grated ginger.",
+      "Stir well and serve chilled."
+    ]
+  },
+  {
+    "id": "lemonbalmicedtea6",
+    "na": true,
+    "name": "Lemon Balm Iced Tea",
+    "ing": [
+      "Lemon balm tea:365ml",
+      "Honey:15ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Brew the tea and let it cool.",
+      "Stir in the honey and lemon juice.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "aloeveralimeade7",
+    "na": true,
+    "name": "Aloe Vera Limeade",
+    "ing": [
+      "Still water:355ml",
+      "Agave syrup:25ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Shake the aloe juice with the lime and agave.",
+      "Strain into a glass over ice.",
+      "Top with still water."
+    ]
+  },
+  {
+    "id": "chialimerefresher8",
+    "na": true,
+    "name": "Chia Lime Refresher",
+    "ing": [
+      "Still water:365ml",
+      "Honey:15ml",
+      "Ice:2cups",
+      "Chia seeds:15g"
+    ],
+    "steps": [
+      "Soak the chia seeds in the water for 20 minutes.",
+      "Stir in the lime juice and honey.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "cucumberkiwicrush9",
+    "na": true,
+    "name": "Cucumber Kiwi Crush",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Kiwi:2pieces"
+    ],
+    "steps": [
+      "Mash the kiwi in the glass.",
+      "Add cucumber and lime juice.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "hibiscuslimecooler10",
+    "na": true,
+    "name": "Hibiscus Lime Cooler",
+    "ing": [
+      "Hibiscus tea:360ml",
+      "Simple syrup:20ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Cool the brewed hibiscus tea.",
+      "Stir in the lime and syrup.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "mintygreentea11",
+    "na": true,
+    "name": "Minty Green Tea",
+    "ing": [
+      "Green tea:375ml",
+      "Honey:5ml",
+      "Ice:2cups",
+      "Mint:6leaves"
+    ],
+    "steps": [
+      "Brew the green tea.",
+      "Add the mint and steep 2 minutes.",
+      "Stir in honey and garnish with lemon."
+    ]
+  },
+  {
+    "id": "coconutlimeagua12",
+    "na": true,
+    "name": "Coconut Lime Agua",
+    "ing": [
+      "Coconut water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Combine the coconut water and cucumber juice.",
+      "Add lime juice.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "pomegranatespritz13",
+    "na": true,
+    "name": "Pomegranate Spritz",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Pomegranate seeds:1spoon"
+    ],
+    "steps": [
+      "Pour the pomegranate and lime juice into the glass.",
+      "Top with sparkling water.",
+      "Drop in the seeds."
+    ]
+  },
+  {
+    "id": "blueberryoatshake14",
+    "na": true,
+    "name": "Blueberry Oat Shake",
+    "ing": [
+      "Oat milk:360ml",
+      "Honey:20ml",
+      "Ice:2cups",
+      "Blueberries:80g",
+      "Banana:1piece"
+    ],
+    "steps": [
+      "Blend the blueberries, banana and oat milk.",
+      "Sweeten with honey.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "turmericgoldenmilk15",
+    "na": true,
+    "name": "Turmeric Golden Milk",
+    "ing": [
+      "Oat milk:365ml",
+      "Honey:15ml",
+      "Ice:2cups",
+      "Turmeric:3g",
+      "Cinnamon:1pinch"
+    ],
+    "steps": [
+      "Warm the oat milk gently.",
+      "Whisk in the turmeric and cinnamon.",
+      "Stir in honey before serving."
+    ]
+  },
+  {
+    "id": "cucumbercelerypress16",
+    "na": true,
+    "name": "Cucumber Celery Press",
+    "ing": [
+      "Cucumber juice:240ml",
+      "Celery juice:140ml",
+      "Ice:2cups",
+      "Sea salt:1pinch"
+    ],
+    "steps": [
+      "Stir the juices together.",
+      "Season with a pinch of salt.",
+      "Serve over crushed ice."
+    ]
+  },
+  {
+    "id": "grapefruitsparkler17",
+    "na": true,
+    "name": "Grapefruit Sparkler",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Rosemary:1sprig"
+    ],
+    "steps": [
+      "Pour the grapefruit juice over ice.",
+      "Top with sparkling water.",
+      "Garnish with rosemary."
+    ]
+  },
+  {
+    "id": "mangolassilight18",
+    "na": true,
+    "name": "Mango Lassi Light",
+    "ing": [
+      "Milk:250ml",
+      "Milk water:130ml",
+      "Ice:2cups",
+      "Mango:1piece",
+      "Yogurt:150g",
+      "Cardamom:1pinch"
+    ],
+    "steps": [
+      "Blend the mango with the yogurt and milk.",
+      "Add a pinch of cardamom.",
+      "Serve chilled."
+    ]
+  },
+  {
+    "id": "strawberrybasilwater19",
+    "na": true,
+    "name": "Strawberry Basil Water",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Strawberries:6pieces",
+      "Basil:4leaves"
+    ],
+    "steps": [
+      "Slice the strawberries into a glass.",
+      "Add the basil and water.",
+      "Squeeze the lemon over and chill."
+    ]
+  },
+  {
+    "id": "pineapplegingerrefresher20",
+    "na": true,
+    "name": "Pineapple Ginger Refresher",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Ginger:10g"
+    ],
+    "steps": [
+      "Muddle the ginger in the glass.",
+      "Add pineapple and lime juice.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "melonmintwater21",
+    "na": true,
+    "name": "Melon Mint Water",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Honeydew melon:150g",
+      "Mint:6leaves"
+    ],
+    "steps": [
+      "Mash the melon in the glass.",
+      "Add the mint and lime.",
+      "Top with still water and ice."
+    ]
+  },
+  {
+    "id": "orangecarrotzing22",
+    "na": true,
+    "name": "Orange Carrot Zing",
+    "ing": [
+      "Orange juice:260ml",
+      "Carrot juice:120ml",
+      "Ice:2cups",
+      "Ginger:5g",
+      "Turmeric:1pinch"
+    ],
+    "steps": [
+      "Stir the orange and carrot juice.",
+      "Add the ginger and turmeric.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "pearandfennelcooler23",
+    "na": true,
+    "name": "Pear and Fennel Cooler",
+    "ing": [
+      "Fennel syrup:45ml",
+      "Sparkling water:335ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Stir the pear juice with the fennel syrup.",
+      "Add lemon juice.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "raspberryleaficedcooler24",
+    "na": true,
+    "name": "Raspberry Leaf Iced Cooler",
+    "ing": [
+      "Raspberry leaf tea:250ml",
+      "Raspberry leaf tea water:130ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Cool the brewed tea.",
+      "Stir in the raspberry and lime juice.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "cucumberlimespritz25",
+    "na": true,
+    "name": "Cucumber Lime Spritz",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Mint:4leaves"
+    ],
+    "steps": [
+      "Stir the cucumber and lime juice.",
+      "Top with sparkling water.",
+      "Garnish with mint."
+    ]
+  },
+  {
+    "id": "cherryhibiscustea26",
+    "na": true,
+    "name": "Cherry Hibiscus Tea",
+    "ing": [
+      "Hibiscus tea:250ml",
+      "Hibiscus tea water:130ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Combine the cooled tea and cherry juice.",
+      "Add lemon juice.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "saltlimehydrator27",
+    "na": true,
+    "name": "Salt Lime Hydrator",
+    "ing": [
+      "Still water:375ml",
+      "Honey:5ml",
+      "Ice:2cups",
+      "Sea salt:1pinch"
+    ],
+    "steps": [
+      "Stir the honey into the water.",
+      "Add lime juice and salt.",
+      "Serve cold."
+    ]
+  },
+  {
+    "id": "applecinnamonwater28",
+    "na": true,
+    "name": "Apple Cinnamon Water",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Cinnamon stick:1stick"
+    ],
+    "steps": [
+      "Pour the apple juice over ice.",
+      "Add the cinnamon stick.",
+      "Top with still water."
+    ]
+  },
+  {
+    "id": "cantaloupecooler29",
+    "na": true,
+    "name": "Cantaloupe Cooler",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Cantaloupe:150g",
+      "Mint:4leaves"
+    ],
+    "steps": [
+      "Blend the melon with the water.",
+      "Add lime juice.",
+      "Strain over ice and garnish with mint."
+    ]
+  },
+  {
+    "id": "lemonthymewater30",
+    "na": true,
+    "name": "Lemon Thyme Water",
+    "ing": [
+      "Still water:365ml",
+      "Honey:15ml",
+      "Ice:2cups",
+      "Thyme:2sprigs"
+    ],
+    "steps": [
+      "Stir honey into the water.",
+      "Add lemon juice and thyme.",
+      "Chill for 10 minutes before serving."
+    ]
+  },
+  {
+    "id": "kaleapplecleanser31",
+    "na": true,
+    "name": "Kale Apple Cleanser",
+    "ing": [
+      "Kale juice:170ml",
+      "Apple juice:210ml",
+      "Ice:2cups",
+      "Ginger:5g"
+    ],
+    "steps": [
+      "Stir the kale and apple juice.",
+      "Add lemon and ginger.",
+      "Serve chilled."
+    ]
+  },
+  {
+    "id": "peachicedtea32",
+    "na": true,
+    "name": "Peach Iced Tea",
+    "ing": [
+      "Black tea:360ml",
+      "Honey:20ml",
+      "Ice:2cups",
+      "Peach:1piece"
+    ],
+    "steps": [
+      "Brew the tea and cool it.",
+      "Muddle the peach in a glass.",
+      "Add tea and honey, then ice."
+    ]
+  },
+  {
+    "id": "blackberrysagewater33",
+    "na": true,
+    "name": "Blackberry Sage Water",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Blackberries:8pieces",
+      "Sage:2leaves"
+    ],
+    "steps": [
+      "Lightly crush the blackberries.",
+      "Add sage and water.",
+      "Finish with lemon juice."
+    ]
+  },
+  {
+    "id": "cucumberlemondetox34",
+    "na": true,
+    "name": "Cucumber Lemon Detox",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Cucumber:1handful",
+      "Lemon:3slices",
+      "Mint:4leaves"
+    ],
+    "steps": [
+      "Add all of it to a glass.",
+      "Top with water.",
+      "Let it stand 5 minutes."
+    ]
+  },
+  {
+    "id": "coconutmangocooler35",
+    "na": true,
+    "name": "Coconut Mango Cooler",
+    "ing": [
+      "Coconut water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Mango:1piece"
+    ],
+    "steps": [
+      "Blend mango with coconut water.",
+      "Add lime juice.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "blueberrylemonade36",
+    "na": true,
+    "name": "Blueberry Lemonade",
+    "ing": [
+      "Simple syrup:35ml",
+      "Still water:345ml",
+      "Ice:2cups",
+      "Blueberries:60g"
+    ],
+    "steps": [
+      "Muddle the blueberries.",
+      "Add lemon, syrup and water.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "spicedpearwater37",
+    "na": true,
+    "name": "Spiced Pear Water",
+    "ing": [
+      "Warm water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Cloves:2cloves",
+      "Cinnamon:1pinch"
+    ],
+    "steps": [
+      "Warm the pear juice with the water.",
+      "Add the cloves and cinnamon.",
+      "Steep for 5 minutes."
+    ]
+  },
+  {
+    "id": "pineapplemintwater38",
+    "na": true,
+    "name": "Pineapple Mint Water",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Mint:6leaves"
+    ],
+    "steps": [
+      "Fill the glass with ice.",
+      "Add the pineapple juice.",
+      "Top with water and mint."
+    ]
+  },
+  {
+    "id": "gingerpeachfizz39",
+    "na": true,
+    "name": "Ginger Peach Fizz",
+    "ing": [
+      "Ginger beer:250ml",
+      "Peach juice:110ml",
+      "Lemon juice:20ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Pour the peach juice over ice.",
+      "Add the lemon juice.",
+      "Top with ginger beer."
+    ]
+  },
+  {
+    "id": "limecoriandercooler40",
+    "na": true,
+    "name": "Lime Coriander Cooler",
+    "ing": [
+      "Simple syrup:25ml",
+      "Sparkling water:355ml",
+      "Ice:2cups",
+      "Coriander:1handful"
+    ],
+    "steps": [
+      "Muddle the coriander with the syrup.",
+      "Add lime juice and ice.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "cucumberrosewater41",
+    "na": true,
+    "name": "Cucumber Rose Water",
+    "ing": [
+      "Rose water:20ml",
+      "Sparkling water:360ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Stir the cucumber juice with the rose water.",
+      "Add lime juice.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "tomatobasilhydrator42",
+    "na": true,
+    "name": "Tomato Basil Hydrator",
+    "ing": [
+      "Tomato juice:330ml",
+      "Lime juice:50ml",
+      "Ice:2cups",
+      "Basil:4leaves",
+      "Sea salt:1pinch"
+    ],
+    "steps": [
+      "Stir the tomato juice with the lemon.",
+      "Add salt and basil.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "grapeandrosemaryfizz43",
+    "na": true,
+    "name": "Grape and Rosemary Fizz",
+    "ing": [
+      "Rosemary syrup:30ml",
+      "Sparkling water:350ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Pour the grape juice into a glass.",
+      "Add the rosemary syrup.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "almonddateshake44",
+    "na": true,
+    "name": "Almond Date Shake",
+    "ing": [
+      "Almond milk:250ml",
+      "Almond milk water:130ml",
+      "Ice:2cups",
+      "Dates:3pieces",
+      "Cinnamon:1pinch"
+    ],
+    "steps": [
+      "Blend the almond milk with the dates.",
+      "Add cinnamon.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "elderflowerlemonpress45",
+    "na": true,
+    "name": "Elderflower Lemon Press",
+    "ing": [
+      "Elderflower cordial:35ml",
+      "Sparkling water:345ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Pour the cordial and lemon over ice.",
+      "Stir to combine.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "papayalimecooler46",
+    "na": true,
+    "name": "Papaya Lime Cooler",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Papaya:150g",
+      "Mint:4leaves"
+    ],
+    "steps": [
+      "Blend papaya with water.",
+      "Add lime juice.",
+      "Serve over ice with mint."
+    ]
+  },
+  {
+    "id": "cinnamonorangetea47",
+    "na": true,
+    "name": "Cinnamon Orange Tea",
+    "ing": [
+      "Black tea:360ml",
+      "Honey:20ml",
+      "Ice:2cups",
+      "Cinnamon stick:1stick"
+    ],
+    "steps": [
+      "Brew the tea with the cinnamon.",
+      "Stir in the orange juice.",
+      "Sweeten with honey."
+    ]
+  },
+  {
+    "id": "cucumbercoconutwater48",
+    "na": true,
+    "name": "Cucumber Coconut Water",
+    "ing": [
+      "Coconut water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Combine the two liquids.",
+      "Add lime juice.",
+      "Serve very cold."
+    ]
+  },
+  {
+    "id": "melonbasilwater49",
+    "na": true,
+    "name": "Melon Basil Water",
+    "ing": [
+      "Watermelon juice:330ml",
+      "Lime juice:50ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Pour the melon juice over ice.",
+      "Add basil and lime.",
+      "Stir gently."
+    ]
+  },
+  {
+    "id": "lemonverbenacooler50",
+    "na": true,
+    "name": "Lemon Verbena Cooler",
+    "ing": [
+      "Lemon verbena tea:365ml",
+      "Simple syrup:15ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Brew and cool the tea.",
+      "Stir in the lemon and syrup.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "strawberryoatsmoothie51",
+    "na": true,
+    "name": "Strawberry Oat Smoothie",
+    "ing": [
+      "Oat milk:360ml",
+      "Honey:20ml",
+      "Ice:2cups",
+      "Strawberries:8pieces"
+    ],
+    "steps": [
+      "Blend the strawberries with the oat milk.",
+      "Add honey to taste.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "asparagusandpearjuice52",
+    "na": true,
+    "name": "Asparagus and Pear Juice",
+    "ing": [
+      "Asparagus juice:180ml",
+      "Pear juice:200ml",
+      "Ice:2cups",
+      "Celery:1stick"
+    ],
+    "steps": [
+      "Stir the juices together.",
+      "Add the celery.",
+      "Serve chilled."
+    ]
+  },
+  {
+    "id": "cucumberfennelwater53",
+    "na": true,
+    "name": "Cucumber Fennel Water",
+    "ing": [
+      "Fennel water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Combine the cucumber and fennel.",
+      "Add lemon juice.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "sourcherrywater54",
+    "na": true,
+    "name": "Sour Cherry Water",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Pour the cherry juice over ice.",
+      "Top with water.",
+      "Add a squeeze of lime."
+    ]
+  },
+  {
+    "id": "rhubarbicedtea55",
+    "na": true,
+    "name": "Rhubarb Iced Tea",
+    "ing": [
+      "Rhubarb syrup:35ml",
+      "Black tea:345ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Stir the syrup into the cooled tea.",
+      "Add lemon juice.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "bananaalmondrefresher56",
+    "na": true,
+    "name": "Banana Almond Refresher",
+    "ing": [
+      "Almond milk:250ml",
+      "Almond milk water:130ml",
+      "Ice:2cups",
+      "Banana:1piece",
+      "Cocoa:3g"
+    ],
+    "steps": [
+      "Blend the banana with the almond milk.",
+      "Add cocoa.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "limeandcucumbertonic57",
+    "na": true,
+    "name": "Lime and Cucumber Tonic",
+    "ing": [
+      "Tonic water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Fill a glass with ice.",
+      "Add the cucumber and lime juice.",
+      "Top with tonic."
+    ]
+  },
+  {
+    "id": "passionfruitwater58",
+    "na": true,
+    "name": "Passionfruit Water",
+    "ing": [
+      "Still water:360ml",
+      "Honey:20ml",
+      "Ice:2cups",
+      "Passionfruit:2pieces"
+    ],
+    "steps": [
+      "Scoop the passionfruit into a glass.",
+      "Add water and honey.",
+      "Stir and add ice."
+    ]
+  },
+  {
+    "id": "mintlemonbarley59",
+    "na": true,
+    "name": "Mint Lemon Barley",
+    "ing": [
+      "Barley water:365ml",
+      "Simple syrup:15ml",
+      "Ice:2cups",
+      "Mint:6leaves"
+    ],
+    "steps": [
+      "Pour the barley water into a glass.",
+      "Stir in lemon and syrup.",
+      "Add mint and ice."
+    ]
+  },
+  {
+    "id": "celeryapplepress60",
+    "na": true,
+    "name": "Celery Apple Press",
+    "ing": [
+      "Celery juice:200ml",
+      "Apple juice:180ml",
+      "Ice:2cups",
+      "Sea salt:1pinch"
+    ],
+    "steps": [
+      "Stir the juices together.",
+      "Add a pinch of salt.",
+      "Serve cold."
+    ]
+  },
+  {
+    "id": "coconutpeachwater61",
+    "na": true,
+    "name": "Coconut Peach Water",
+    "ing": [
+      "Coconut water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Combine the coconut water and peach juice.",
+      "Add lime.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "cucumbersorrelcooler62",
+    "na": true,
+    "name": "Cucumber Sorrel Cooler",
+    "ing": [
+      "Sorrel syrup:40ml",
+      "Sparkling water:340ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Pour cucumber juice over ice.",
+      "Add the sorrel syrup.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "gingerturmericwater63",
+    "na": true,
+    "name": "Ginger Turmeric Water",
+    "ing": [
+      "Warm water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Ginger:10g",
+      "Turmeric:3g"
+    ],
+    "steps": [
+      "Grate the ginger and turmeric into the water.",
+      "Steep 5 minutes.",
+      "Stir in the lemon."
+    ]
+  },
+  {
+    "id": "watermelonbasilpress64",
+    "na": true,
+    "name": "Watermelon Basil Press",
+    "ing": [
+      "Watermelon juice:330ml",
+      "Lime juice:50ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Muddle the basil in the glass.",
+      "Add the melon juice.",
+      "Finish with lime and ice."
+    ]
+  },
+  {
+    "id": "applebeethydrator65",
+    "na": true,
+    "name": "Apple Beet Hydrator",
+    "ing": [
+      "Still water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Stir all the juices together.",
+      "Top with still water.",
+      "Serve chilled."
+    ]
+  },
+  {
+    "id": "lemonpoppywater66",
+    "na": true,
+    "name": "Lemon Poppy Water",
+    "ing": [
+      "Still water:365ml",
+      "Honey:15ml",
+      "Ice:2cups",
+      "Poppy seeds:5g"
+    ],
+    "steps": [
+      "Stir the honey into the water.",
+      "Add lemon juice.",
+      "Sprinkle in the poppy seeds."
+    ]
+  },
+  {
+    "id": "mangococonutcooler67",
+    "na": true,
+    "name": "Mango Coconut Cooler",
+    "ing": [
+      "Coconut water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Mango:1piece"
+    ],
+    "steps": [
+      "Blend mango with coconut water.",
+      "Add lime.",
+      "Pour over ice."
+    ]
+  },
+  {
+    "id": "icedrooibosorange68",
+    "na": true,
+    "name": "Iced Rooibos Orange",
+    "ing": [
+      "Rooibos tea:360ml",
+      "Honey:20ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Brew and cool the tea.",
+      "Stir in the orange juice.",
+      "Add honey and ice."
+    ]
+  },
+  {
+    "id": "pineapplecorianderpress69",
+    "na": true,
+    "name": "Pineapple Coriander Press",
+    "ing": [
+      "Sparkling water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups",
+      "Coriander:1handful"
+    ],
+    "steps": [
+      "Muddle the coriander.",
+      "Add pineapple and lime juice.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "fennelapplewater70",
+    "na": true,
+    "name": "Fennel Apple Water",
+    "ing": [
+      "Fennel water juice:300ml",
+      "Sparkling water:80ml",
+      "Ice:2cups"
+    ],
+    "steps": [
+      "Stir the juices.",
+      "Add lemon juice.",
+      "Serve over ice."
+    ]
+  },
+  {
+    "id": "blueberrybananaoat71",
+    "na": true,
+    "name": "Blueberry Banana Oat",
+    "ing": [
+      "Oat milk:370ml",
+      "Honey:10ml",
+      "Ice:2cups",
+      "Blueberries:60g",
+      "Banana:1piece"
+    ],
+    "steps": [
+      "Blend everything together.",
+      "Add ice if wanted.",
+      "Pour and serve."
+    ]
+  },
+  {
+    "id": "basilsmash100",
+    "na": false,
+    "name": "Basil Smash",
+    "ing": [
+      "Gin:50ml",
+      "Lemon juice:20ml",
+      "Simple syrup:15ml",
+      "Basil:6leaves"
+    ],
+    "steps": [
+      "Muddle the basil with the syrup.",
+      "Add gin and lemon juice.",
+      "Shake with ice and strain over fresh ice."
+    ]
+  },
+  {
+    "id": "spicedrumcider101",
+    "na": false,
+    "name": "Spiced Rum Cider",
+    "ing": [
+      "Spiced rum:40ml",
+      "Apple cider:150ml",
+      "Cinnamon stick:1stick",
+      "Honey:5ml"
+    ],
+    "steps": [
+      "Warm the cider with the cinnamon.",
+      "Add the rum.",
+      "Sweeten with honey."
+    ]
+  },
+  {
+    "id": "cucumbergincooler102",
+    "na": false,
+    "name": "Cucumber Gin Cooler",
+    "ing": [
+      "Gin:45ml",
+      "Cucumber juice:60ml",
+      "Tonic water:100ml"
+    ],
+    "steps": [
+      "Build the gin and juices over ice.",
+      "Stir well.",
+      "Top with tonic."
+    ]
+  },
+  {
+    "id": "mezcalpineapple103",
+    "na": false,
+    "name": "Mezcal Pineapple",
+    "ing": [
+      "Mezcal:40ml",
+      "Pineapple juice:80ml",
+      "Agave syrup:10ml"
+    ],
+    "steps": [
+      "Shake everything with ice.",
+      "Strain over a big cube.",
+      "Garnish with a pineapple leaf."
+    ]
+  },
+  {
+    "id": "aperolspritz104",
+    "na": false,
+    "name": "Aperol Spritz",
+    "ing": [
+      "Aperol:60ml",
+      "Prosecco:90ml",
+      "Sparkling water:30ml",
+      "Orange slice:1slice"
+    ],
+    "steps": [
+      "Fill a wine glass with ice.",
+      "Pour in the Aperol and prosecco.",
+      "Add a splash of soda and the orange."
+    ]
+  },
+  {
+    "id": "whiskeyginger105",
+    "na": false,
+    "name": "Whiskey Ginger",
+    "ing": [
+      "Whiskey:45ml",
+      "Ginger ale:120ml",
+      "Lime juice:10ml"
+    ],
+    "steps": [
+      "Pour the whiskey over ice.",
+      "Add the lime juice.",
+      "Top with ginger ale."
+    ]
+  },
+  {
+    "id": "espressomartini106",
+    "na": false,
+    "name": "Espresso Martini",
+    "ing": [
+      "Vodka:40ml",
+      "Coffee liqueur:20ml",
+      "Espresso:30ml",
+      "Simple syrup:10ml"
+    ],
+    "steps": [
+      "Shake everything hard with ice.",
+      "Double strain into a chilled glass.",
+      "Garnish with three coffee beans."
+    ]
+  },
+  {
+    "id": "palomarosa107",
+    "na": false,
+    "name": "Paloma Rosa",
+    "ing": [
+      "Tequila:45ml",
+      "Grapefruit juice:90ml",
+      "Sparkling water:60ml"
+    ],
+    "steps": [
+      "Build over ice in a tall glass.",
+      "Stir to combine.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "elderflowerginfizz108",
+    "na": false,
+    "name": "Elderflower Gin Fizz",
+    "ing": [
+      "Gin:40ml",
+      "Elderflower cordial:20ml",
+      "Lemon juice:15ml",
+      "Sparkling water:100ml"
+    ],
+    "steps": [
+      "Shake the gin, cordial and lemon.",
+      "Strain into a glass with ice.",
+      "Top with sparkling water."
+    ]
+  },
+  {
+    "id": "rumcoconutcooler109",
+    "na": false,
+    "name": "Rum Coconut Cooler",
+    "ing": [
+      "White rum:40ml",
+      "Coconut water:100ml",
+      "Pineapple juice:60ml"
+    ],
+    "steps": [
+      "Stir the rum with the juices.",
+      "Pour over ice.",
+      "Garnish with lime."
+    ]
+  },
+  {
+    "id": "vodkawatermelon110",
+    "na": false,
+    "name": "Vodka Watermelon",
+    "ing": [
+      "Vodka:40ml",
+      "Watermelon juice:150ml",
+      "Mint:4leaves"
+    ],
+    "steps": [
+      "Shake the vodka with the juices.",
+      "Strain over ice.",
+      "Add mint."
+    ]
+  },
+  {
+    "id": "negronisbagliato111",
+    "na": false,
+    "name": "Negroni Sbagliato",
+    "ing": [
+      "Campari:30ml",
+      "Sweet vermouth:30ml",
+      "Prosecco:90ml",
+      "Orange twist:1piece"
+    ],
+    "steps": [
+      "Pour the Campari and vermouth over ice.",
+      "Top with prosecco.",
+      "Twist the orange over the top."
+    ]
+  },
+  {
+    "id": "bourbonpeachsmash112",
+    "na": false,
+    "name": "Bourbon Peach Smash",
+    "ing": [
+      "Bourbon:45ml",
+      "Peach:1piece",
+      "Lemon juice:15ml",
+      "Simple syrup:10ml"
+    ],
+    "steps": [
+      "Muddle the peach with the syrup.",
+      "Add bourbon and lemon.",
+      "Shake and strain over ice."
+    ]
+  },
+  {
+    "id": "cucumbervodkamartini113",
+    "na": false,
+    "name": "Cucumber Vodka Martini",
+    "ing": [
+      "Vodka:60ml",
+      "Dry vermouth:10ml",
+      "Cucumber juice:10ml"
+    ],
+    "steps": [
+      "Stir the vodka, vermouth and cucumber over ice.",
+      "Strain into a chilled glass.",
+      "Garnish with cucumber."
+    ]
+  },
+  {
+    "id": "tequilasunrise114",
+    "na": false,
+    "name": "Tequila Sunrise",
+    "ing": [
+      "Tequila:45ml",
+      "Orange juice:120ml",
+      "Grenadine:10ml"
+    ],
+    "steps": [
+      "Pour the tequila and orange juice over ice.",
+      "Slowly add the grenadine.",
+      "Do not stir before serving."
+    ]
+  },
+  {
+    "id": "ginbasilgimlet115",
+    "na": false,
+    "name": "Gin Basil Gimlet",
+    "ing": [
+      "Gin:50ml",
+      "Lime juice:20ml",
+      "Basil syrup:15ml",
+      "Basil leaf:1leaf"
+    ],
+    "steps": [
+      "Shake everything hard with ice.",
+      "Double strain into a chilled glass.",
+      "Garnish with a basil leaf."
+    ]
+  },
+  {
+    "id": "rumpom116",
+    "na": false,
+    "name": "Rum Pom",
+    "ing": [
+      "Dark rum:40ml",
+      "Pomegranate juice:80ml",
+      "Simple syrup:5ml"
+    ],
+    "steps": [
+      "Shake the rum, juice and syrup.",
+      "Strain over fresh ice.",
+      "Add pomegranate seeds."
+    ]
+  },
+  {
+    "id": "mezcalcarrot117",
+    "na": false,
+    "name": "Mezcal Carrot",
+    "ing": [
+      "Mezcal:40ml",
+      "Carrot juice:80ml",
+      "Ginger syrup:10ml"
+    ],
+    "steps": [
+      "Shake everything with ice.",
+      "Strain over a big cube.",
+      "Garnish with a carrot ribbon."
+    ]
+  },
+  {
+    "id": "sloeginsoda118",
+    "na": false,
+    "name": "Sloe Gin Soda",
+    "ing": [
+      "Sloe gin:50ml",
+      "Soda water:120ml",
+      "Lemon juice:10ml"
+    ],
+    "steps": [
+      "Pour the sloe gin over ice.",
+      "Add lemon juice.",
+      "Top with soda."
+    ]
+  },
+  {
+    "id": "whiskeysour119",
+    "na": false,
+    "name": "Whiskey Sour",
+    "ing": [
+      "Whiskey:50ml",
+      "Lemon juice:25ml",
+      "Simple syrup:15ml",
+      "Egg white:1piece"
+    ],
+    "steps": [
+      "Dry shake, then shake with ice.",
+      "Strain over fresh ice.",
+      "Add a dash of bitters."
+    ]
+  },
+  {
+    "id": "mojitotradicional120",
+    "na": false,
+    "name": "Mojito Tradicional",
+    "ing": [
+      "White rum:45ml",
+      "Lime juice:25ml",
+      "Simple syrup:15ml",
+      "Mint:8leaves"
+    ],
+    "steps": [
+      "Muddle the mint with the syrup.",
+      "Add rum and lime.",
+      "Top with soda and ice."
+    ]
+  },
+  {
+    "id": "piscosour121",
+    "na": false,
+    "name": "Pisco Sour",
+    "ing": [
+      "Pisco:50ml",
+      "Lime juice:25ml",
+      "Simple syrup:15ml",
+      "Egg white:1piece"
+    ],
+    "steps": [
+      "Dry shake the ingredients.",
+      "Shake again with ice.",
+      "Strain and dot with bitters."
+    ]
+  },
+  {
+    "id": "ryehoneyhighball122",
+    "na": false,
+    "name": "Rye Honey Highball",
+    "ing": [
+      "Rye whiskey:45ml",
+      "Honey syrup:15ml",
+      "Lemon juice:15ml",
+      "Soda water:120ml"
+    ],
+    "steps": [
+      "Shake the rye, honey and lemon.",
+      "Strain over ice in a tall glass.",
+      "Top with soda."
+    ]
+  },
+  {
+    "id": "cambadosgintonic123",
+    "na": false,
+    "name": "Cambados Gin Tonic",
+    "ing": [
+      "Gin:50ml",
+      "Tonic water:150ml",
+      "Lemon peel:1strip",
+      "Juniper berries:3berries"
+    ],
+    "steps": [
+      "Fill a wine glass with ice.",
+      "Add the gin and tonic.",
+      "Garnish with lemon and juniper."
+    ]
+  }
+]

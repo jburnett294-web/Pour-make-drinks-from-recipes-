@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pour</string>
+    <string name="title_activity_main">Pour</string>
+    <string name="package_name">app.pour.drinks</string>
+    <string name="custom_url_scheme">app.pour.drinks</string>
+</resources>
