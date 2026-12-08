@@ -111,32 +111,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-/* The theme a page asks for in its URL, if any. */
-function themeFromSearch(searchStr: string): "dark" | "light" | undefined {
-  const value = new URLSearchParams(searchStr).get("theme");
+/* The theme the URL asks for, if any. */
+function themeFromSearch(params: URLSearchParams): "dark" | "light" | undefined {
+  const value = params.get("theme");
   return value === "dark" || value === "light" ? value : undefined;
 }
 
-/*
- * The html classes are rendered by the server, so hydration finds exactly what it expects:
- * - the theme from ?theme=dark|light, so the first paint is already right;
- * - "phone-sim" for ?embed=1, which the phone adds to its own frame before React gets there.
- */
-function shellClasses(searchStr: string): string | undefined {
-  const params = new URLSearchParams(searchStr);
-  const theme = themeFromSearch(searchStr);
-  const classes = [theme, params.get("embed") === "1" ? "phone-sim" : undefined].filter(
-    (value): value is string => Boolean(value),
-  );
-  return classes.length ? classes.join(" ") : undefined;
-}
-
 function RootShell({ children }: { children: ReactNode }) {
-  // State keeps the first URL's values: later clicks paint the classes themselves, and a
-  // re-render must not undo them.
+  // Only the first URL counts: later clicks paint the classes themselves, and a re-render
+  // must not undo them. The server renders these too, so hydration matches.
   const searchStr = useRouterState({ select: (state) => state.location.searchStr });
-  const [theme] = useState(() => themeFromSearch(searchStr));
-  const [classes] = useState(() => shellClasses(searchStr));
+  const [params] = useState(() => new URLSearchParams(searchStr));
+  const theme = themeFromSearch(params);
+  // "phone-sim" is for ?embed=1, the phone's own frame.
+  const classes =
+    [theme, params.get("embed") === "1" && "phone-sim"].filter(Boolean).join(" ") || undefined;
   return (
     <html lang="en" className={classes} data-pour-theme={theme}>
       <head>

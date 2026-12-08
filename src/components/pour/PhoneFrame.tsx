@@ -349,7 +349,9 @@ export function PhoneFrame({
 
   const scaledW = Math.round(FRAME_WIDTH * scale);
   const scaledH = Math.round(FRAME_HEIGHT * scale);
-  const darkChrome = screen !== "app" || (pageTheme ? pageTheme === "dark" : prefersDark);
+  // Pinned theme first, browser setting second.
+  const appIsDark = pageTheme ? pageTheme === "dark" : prefersDark;
+  const darkChrome = screen !== "app" || appIsDark;
 
   return (
     <div className="flex h-dvh w-full flex-col items-center justify-center gap-2.5 overflow-hidden bg-background px-4 py-2.5 select-none">
