@@ -33,6 +33,9 @@ const bootPlugin = () => ({
 export default defineConfig({
   plugins: [bootPlugin(), react(), tailwindcss(), tsConfigPaths(), viteSingleFile()],
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  // The phone build uses no file from public/: everything it needs is inlined.
+  // Copying public/ would only add unused files to the APK.
+  publicDir: false,
   build: {
     outDir: "mobile/www",
     emptyOutDir: true,
