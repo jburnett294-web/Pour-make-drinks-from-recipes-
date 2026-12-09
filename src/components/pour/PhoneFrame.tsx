@@ -27,7 +27,7 @@ const FRAME_HEIGHT = PHONE_HEIGHT + BEZEL_TOP + BEZEL_BOTTOM;
 
 // Saved developer tool: the "View as phone" button for a phone-width window.
 // Ask in the chat for developer mode to turn it on, and ask again to turn it off.
-export const DEVELOPER_MODE = true;
+export const DEVELOPER_MODE = false;
 
 type PhoneScreen = "home" | "launching" | "app" | "recents";
 
