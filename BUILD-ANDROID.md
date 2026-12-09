@@ -2,7 +2,7 @@
 
 The app is a web app, so the phone version is the same code wrapped in a small
 Android shell (Capacitor). The page is built into **one self-contained HTML file**
-(`mobile/www/index.html`, about 470 KB) with all its CSS and JavaScript inside it,
+(`mobile/www/index.html`, about 910 KB) with all its CSS and JavaScript inside it,
 and that file ships in the APK.
 
 ## What is already in the repo
@@ -11,12 +11,13 @@ and that file ships in the APK.
 | --- | --- |
 | `mobile/index.html`, `mobile/main.tsx` | The phone entry point: mounts the Pour screen with no router and no server. |
 | `vite.mobile.config.ts` | The single-file build. |
-| `capacitor.config.json` | App id `app.pour.drinks`, name **Pour**, web dir `mobile/www`. |
+| `capacitor.config.json` | App id `app.pour.drinks`, name **Pour - Drinks from recipes (Alpha Build v1.1)**, web dir `mobile/www`. |
 | `android/` | The generated Android project. |
 
 ## Build the APK
 
-You need **JDK 17 or newer** and the **Android SDK** (Android Studio installs both).
+You need **JDK 21** and the **Android SDK** (Android Studio installs both).
+JDK 17 does not work: the build fails with "invalid source release: 21".
 Point `ANDROID_HOME` at the SDK, then:
 
 ```sh
@@ -53,6 +54,9 @@ platform" link — click it.
 
 Run `npm run build:mobile` after changing the app, so the page inside the APK is
 current, then rebuild in Studio.
+
+`npm run apk` uses `gradlew.bat` on Windows and `./gradlew` on Linux and macOS,
+so the same command works on every system.
 
 ## After any change to the app
 
