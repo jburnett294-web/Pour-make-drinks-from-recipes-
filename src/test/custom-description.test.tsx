@@ -26,31 +26,44 @@ const openLab = () => {
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
 };
 
-it("offers a description below the drink's name", () => {
+it("offers an ingredient request below the drink's name", () => {
   openLab();
   const name = screen.getByLabelText("Name your drink");
-  const description = screen.getByLabelText("Describe how you make it");
-  expect(description.tagName).toBe("TEXTAREA");
+  const request = screen.getByLabelText("Tell me what you have");
+  expect(request.tagName).toBe("TEXTAREA");
   // It sits after the name field, not before it.
-  const order = [name, description].map((node) => Array.from(document.querySelectorAll("*")).indexOf(node));
+  const order = [name, request].map((node) => Array.from(document.querySelectorAll("*")).indexOf(node));
   expect(order[1]).toBeGreaterThan(order[0]!);
 });
 
-it("turns each line of the description into a step of the recipe", () => {
+it("builds the drink from the sentence", () => {
+  // Pour Plus is on: the sentence names a spirit.
+  localStorage.setItem("pourPlus", "1");
   openLab();
-  fireEvent.change(screen.getByLabelText("Name your drink"), { target: { value: "Mint Smash" } });
-  fireEvent.change(screen.getByLabelText("Describe how you make it"), {
-    target: { value: "Muddle the mint with the syrup.\nAdd the rum and lime.\nFill with ice and stir." },
+  const request = screen.getByLabelText("Tell me what you have");
+  fireEvent.change(request, {
+    target: { value: "hey I have strawberries, limes, tequila and mango juice. What can I make?" },
   });
-  // The description is kept with the drink, and the field itself is all the lab says.
-  expect(screen.queryByText(/Your recipe will show/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Build my drink" }));
+
+  // The name, the pours and the steps all come from the sentence.
+  expect((screen.getByLabelText("Name your drink") as HTMLInputElement).value).toBe(
+    "Tequila Mango Sour",
+  );
+  const layers = document.querySelectorAll(".custom-layer");
+  expect(layers.length).toBeGreaterThan(0);
+  expect(document.querySelector(".custom-visual")?.textContent).toContain("Tequila Mango Sour");
+  // Each colour layer has a wing that names its ingredient.
+  const wings = Array.from(document.querySelectorAll(".custom-wing")).map((node) => node.textContent);
+  expect(wings).toContain("Tequila");
+  expect(wings).toHaveLength(3);
+  // The strawberry is a garnish, so it has no layer and no wing.
+  expect(wings).not.toContain("Strawberry");
 });
 
-it("says nothing under the description", () => {
+it("cannot build an empty request", () => {
   openLab();
-  fireEvent.change(screen.getByLabelText("Describe how you make it"), { target: { value: "Stir everything over ice." } });
-  expect((screen.getByLabelText("Describe how you make it") as HTMLTextAreaElement).value).toBe("Stir everything over ice.");
-  // Nothing else is printed under it.
-  expect(screen.queryByText(/Each line becomes a step/)).toBeNull();
-  expect(screen.queryByText(/Each seasoning pinch counts/)).toBeNull();
+  expect((screen.getByRole("button", { name: "Build my drink" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Tell me what you have"), { target: { value: "  " } });
+  expect((screen.getByRole("button", { name: "Build my drink" }) as HTMLButtonElement).disabled).toBe(true);
 });

@@ -17,7 +17,7 @@ it("puts the ingredient sub-dropdowns inside a top-level Ingredients dropdown", 
   const labels = Array.from(document.querySelectorAll(".custom-controls .custom-name-label")).map(
     (label) => label.textContent,
   );
-  expect(labels).toEqual(["Name your drink", "Describe how you make it"]);
+  expect(labels).toEqual(["Name your drink", "Tell me what you have"]);
 
   const dropdown = document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown");
   expect(dropdown).toBeTruthy();

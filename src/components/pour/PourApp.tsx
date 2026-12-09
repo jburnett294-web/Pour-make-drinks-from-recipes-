@@ -8,11 +8,14 @@ import {
   SUBSCRIPTION_PRICE,
   fillPercent,
   formatQty,
+  glassFor,
   isLocked,
   characterOf,
   matchesFilter,
   statusText,
 } from "@/lib/pour";
+import { planDrink } from "@/lib/drink-builder";
+import { DrinkRequest } from "@/components/pour/DrinkRequest";
 import { showsPlayground } from "@/lib/pour-view";
 import {
   CARBONATED,
@@ -66,6 +69,7 @@ const CUSTOM_INGREDIENTS = [
   { id: "flavored-vodka", label: "Flavored vodka", color: "#D4EEF5", category: "liquors" },
   { id: "bourbon", label: "Bourbon", color: "#B96A3B", category: "liquors" },
   { id: "triple-sec", label: "Triple sec", color: "#E0A82E", category: "liqueurs" },
+  { id: "orange-liqueur", label: "Orange liqueur", color: "#E89136", category: "liqueurs" },
   { id: "coffee-liqueur", label: "Coffee liqueur", color: "#684331", category: "liqueurs" },
   { id: "amaretto", label: "Amaretto", color: "#9B5B3B", category: "liqueurs" },
   { id: "elderflower", label: "Elderflower liqueur", color: "#D8D7A3", category: "liqueurs" },
@@ -187,6 +191,8 @@ const CUSTOM_INGREDIENTS = [
   { id: "sphere-ice", label: "Sphere ice", color: "#A9DFEF", category: "ice" },
   { id: "crushed-ice", label: "Crushed ice", color: "#D7F2F7", category: "ice" },
 ] as const;
+// The spell helper offers only bar names, so an ingredient word always wins.
+const SPELL_WORDS = CUSTOM_INGREDIENTS.map((ingredient) => ingredient.label);
 // Liquors, liqueurs, wine and bitters sit together in their own section of the list.
 const ALCOHOL_GROUPS = new Set(["liquors", "liqueurs", "wines", "bitters"]);
 const CUSTOM_INGREDIENT_GROUPS = [
@@ -206,12 +212,6 @@ const CUSTOM_INGREDIENT_GROUPS = [
   // Non-liquid ingredients and garnishes at the bottom.
   { id: "seasonings", label: "Seasonings" },
   { id: "garnishes", label: "Garnishes" },
-] as const;
-const CUSTOM_GLASS_MARKS = [
-  { id: "martini", label: "Martini", ounces: 6, color: "#C084FC" },
-  { id: "rocks", label: "Rocks", ounces: 8, color: "#54D6B0" },
-  { id: "highball", label: "Highball", ounces: 12, color: "#60A5FA" },
-  { id: "shaker", label: "Boston tin", ounces: 16, color: "#E0A82E" },
 ] as const;
 
 type CommunityMadeDrink = {
@@ -560,6 +560,9 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   type Pour = (typeof CUSTOM_INGREDIENTS)[number] & { amount?: number };
   const [pours, setPours] = useState<Pour[]>([]);
   const [drinkName, setDrinkName] = useState("");
+  // What the reader typed about the ingredients they have, and the steps the
+  // builder wrote from it. The steps are kept with the drink, one line each.
+  const [drinkRequest, setDrinkRequest] = useState("");
   const [drinkDescription, setDrinkDescription] = useState("");
   const [pourAmount, setPourAmount] = useState(0.5);
   // Half an ounce and up for liquids; one and up for pinches, dashes, leaves and garnishes.
@@ -577,6 +580,17 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     // Half a cup is still "cup", not "cups".
     const plural = value > 1;
     return `${count} ${plural ? UNIT_WORDS[unit][1] : UNIT_WORDS[unit][0]}`;
+  };
+  // What one pour adds, read the way the list beside the glass shows it.
+  const pourAmountLabel = (pour: Pour) => {
+    const amount = pour.amount ?? 0.5;
+    if (POURED_CATEGORIES.has(pour.category)) {
+      return `${Number.isInteger(amount) ? amount : amount.toFixed(1)} oz`;
+    }
+    if (pour.category === "ice") return `${fractionOf(Math.max(HALF_CUP, amount))} cup`;
+    const unit = UNIT_OF_CATEGORY[pour.category] ?? "piece";
+    const count = Math.max(1, Math.round(amount));
+    return `${count} ${UNIT_WORDS[unit][count === 1 ? 0 : 1]}`;
   };
   // How much of one ingredient is in the glass now, in that ingredient's own unit.
   const pouredOf = (id: string) =>
@@ -613,13 +627,34 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     return total;
   }, 0);
   const totalOzLabel = Number.isInteger(totalOz) ? `${totalOz}` : totalOz.toFixed(1);
-  const targetGlass = CUSTOM_GLASS_MARKS.find((mark) => mark.ounces === totalOz);
-  // A drink can be served once the pour has reached one of the glass lines:
-  // Martini, Rocks, Highball or the Boston tin. Past the smallest line it serves
-  // in the custom glass, so anything that is genuinely a drink can be served.
-  const servedGlass = targetGlass?.label ?? "Custom glass";
-  const smallestLine = Math.min(...CUSTOM_GLASS_MARKS.map((mark) => mark.ounces));
-  const canServe = pours.length > 0 && totalOz >= smallestLine;
+  // The glass follows what is in it. There are no marked lines to hit any more, so
+  // any drink with something in it can be mixed and served.
+  const servedGlass = glassFor(totalOz);
+  const canServe = pours.length > 0 && totalOz > 0;
+  // A wing runs from each colour layer out to the name of that ingredient.
+  // Garnishes and bitters add no layer, so they get no wing.
+  const wingPours = pours
+    .filter((pour) => pour.category !== "garnishes" && pour.category !== "bitters")
+    .slice(0, 8);
+  let wingBase = 0;
+  const wings = wingPours.map((pour) => {
+    const amount = pour.amount ?? 0.5;
+    // The same scale the layers use, so the line touches its own colour band.
+    // The liquid stops 2% above the wrap's bottom, at the glass's rim line.
+    const attach = 98 - ((wingBase + amount / 2) / 18) * 100;
+    wingBase += amount;
+    return { key: `${pour.id}-${wingBase}`, label: pour.label, color: pour.color, attach, labelY: attach };
+  });
+  // Spread the labels down the right side, level with the middle of the liquid, so
+  // every wing has room and no two names overlap.
+  wings.sort((a, b) => a.labelY - b.labelY);
+  const wingGap = Math.min(12, 88 / Math.max(1, wings.length - 1));
+  const wingSpan = wingGap * Math.max(0, wings.length - 1);
+  const wingMean = wings.reduce((sum, wing) => sum + wing.attach, 0) / Math.max(1, wings.length);
+  const wingStart = Math.max(4, Math.min(wingMean - wingSpan / 2, 96 - wingSpan));
+  wings.forEach((wing, index) => {
+    wing.labelY = Math.max(4, Math.min(96, wingStart + index * wingGap));
+  });
   const character = characterOfPours(pours);
   const makeSavedDrink = (): CommunityMadeDrink => ({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -636,7 +671,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
       unit: POURED_CATEGORIES.has(pour.category) ? "oz" : (UNIT_OF_CATEGORY[pour.category] ?? "piece"),
     })),
     totalOz,
-    glass: targetGlass?.label ?? "Custom glass",
+    glass: servedGlass,
     method: mixMethod,
   });
 
@@ -676,7 +711,31 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
       setFeedback("Your drink is mixed and ready to serve.");
     }, mixing === "shake" ? 900 : 1150);
     return () => window.clearTimeout(timer);
-  }, [targetGlass, mixing]);
+  }, [mixing]);
+
+  // Reads the sentence, pours what it names, and writes the drink's steps for it.
+  const buildFromRequest = () => {
+    const plan = planDrink(drinkRequest, CUSTOM_INGREDIENTS);
+    if (!plan) {
+      setFeedback("Name at least one ingredient and I will build the drink.");
+      return;
+    }
+    // Alcohol stays behind Pour Plus, whichever way the ingredient gets in the glass.
+    if (!isSubscriber && plan.pours.some((pour) => ALCOHOL_GROUPS.has(pour.category))) {
+      onRequestSubscription();
+      return;
+    }
+    setPours(plan.pours.map((pour) => ({ ...pour }) as Pour));
+    setDrinkName(plan.name);
+    setDrinkDescription(plan.steps.join("\n"));
+    setMixMethod(plan.method);
+    setMixing(null);
+    setMixed(false);
+    setServed(false);
+    setSaveDestination(null);
+    setSaveDialogOpen(false);
+    setFeedback(`${plan.totalOz} oz in a ${plan.glass.toLowerCase()}. Mix and serve when it looks right.`);
+  };
 
   const addIngredient = (ingredient: (typeof CUSTOM_INGREDIENTS)[number], amount = 0.5) => {
     if (pours.length >= 32 || mixing) return;
@@ -813,7 +872,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
         <header className="custom-heading">
           <p>Pour</p>
           <h1 id="custom-title">Build a custom drink</h1>
-          <span>Match the pour to a cocktail glass or the smaller Boston shaker tin.</span>
+          <span>Tell the builder what you have, or pour it yourself, one ingredient at a time.</span>
         </header>
         <div className="custom-game">
           <section className="custom-visual" aria-label="Your custom glass">
@@ -824,23 +883,52 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                   <div
                     key={`${pour.id}-${index}`}
                     className="custom-layer"
-                    style={{ background: pour.color }}
+                    // A measured pour fills its ounces of the 18 oz glass. A garnish adds nothing.
+                    style={{
+                      background: pour.color,
+                      height: `calc(${(((pour.amount ?? 0.5) / 18) * 100).toFixed(4)}% + 1px)`,
+                    }}
                   />
                 ))}
               </div>
-              {CUSTOM_GLASS_MARKS.map((mark) => (
-                <div
-                  key={mark.id}
-                  className="custom-target"
-                  style={{
-                    bottom: `${(mark.ounces / 18) * 100}%`,
-                    borderColor: mark.color,
-                  }}
-                >
-                  <span style={{ background: mark.color }}>{mark.label} · {mark.ounces} oz</span>
-                </div>
-              ))}
+              {/* The glass wears the recipes book's shape: one clean outline, with no
+                  marked lines across it. */}
+              <svg
+                className="custom-glass-outline"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M2 2H98L89 98H11Z" />
+              </svg>
               </div>
+              {/* Each wing bends out of its colour band and ends at the ingredient's name. */}
+              {wings.length > 0 ? (
+                <div className="custom-wings">
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    {wings.map((wing) => (
+                      <path
+                        key={wing.key}
+                        d={`M100 ${wing.attach.toFixed(2)} L 112 ${wing.labelY.toFixed(2)} L 116 ${wing.labelY.toFixed(2)}`}
+                        stroke={wing.color}
+                      />
+                    ))}
+                  </svg>
+                  {wings.map((wing) => (
+                    <span
+                      key={wing.key}
+                      className="custom-wing"
+                      style={{
+                        top: `${wing.labelY.toFixed(2)}%`,
+                        color: `color-mix(in srgb, ${wing.color} 70%, var(--foreground))`,
+                      }}
+                      aria-hidden="true"
+                    >
+                      {wing.label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               {mixing === "stir" ? (
                 <svg className="custom-spoon" viewBox="0 0 30 110" fill="none" aria-hidden="true">
                   <path d="M15 4v72" stroke="#8B5A35" strokeWidth="6" strokeLinecap="round" />
@@ -851,6 +939,18 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
             </div>
             <p className="custom-fill">{totalOzLabel} / 18 oz capacity</p>
             <strong>{drinkName.trim() || "Your Custom Mix"}</strong>
+            {/* What the builder found, with the amount of each ingredient. */}
+            {pours.length > 0 ? (
+              <ul className="custom-pour-list" aria-label="Ingredients and amounts in your drink">
+                {pours.map((pour, index) => (
+                  <li key={`${pour.id}-${index}`}>
+                    <i style={{ background: pour.color }} aria-hidden="true" />
+                    <span>{pour.label}</span>
+                    <b>{pourAmountLabel(pour)}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </section>
           <section className="custom-controls" aria-label="Custom drink controls">
             <label className="custom-name-label" htmlFor="custom-drink-name">Name your drink</label>
@@ -862,18 +962,12 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
               placeholder="Your Custom Mix"
               onChange={(event) => setDrinkName(event.target.value)}
             />
-            <div className="custom-description-box">
-            <label className="custom-name-label" htmlFor="custom-drink-description">Describe how you make it</label>
-            <textarea
-              id="custom-drink-description"
-              className="custom-description"
-              value={drinkDescription}
-              maxLength={600}
-              rows={3}
-              placeholder={"One step per line, e.g.\nMuddle the mint with the syrup.\nAdd the rum and lime, then fill with ice."}
-              onChange={(event) => setDrinkDescription(event.target.value)}
+            <DrinkRequest
+              value={drinkRequest}
+              labels={SPELL_WORDS}
+              onChange={setDrinkRequest}
+              onBuild={buildFromRequest}
             />
-            </div>
             <div className="custom-ingredients">
               <details
                 className="custom-ingredients-dropdown"
@@ -1051,7 +1145,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
             <button type="button" className="custom-save-close" aria-label="Close save options" onClick={() => setSaveDialogOpen(false)}>×</button>
             <p className="custom-save-eyebrow">Drink is served</p>
             <h2 id="custom-save-title">{drinkName.trim() || "Your Custom Mix"}</h2>
-            <p className="custom-save-summary">Method: {mixMethod === "shake" ? "Shaken" : "Stirred"} · Glass: {targetGlass?.label ?? "Custom"} · Size: {totalOzLabel} oz</p>
+            <p className="custom-save-summary">Method: {mixMethod === "shake" ? "Shaken" : "Stirred"} · Glass: {servedGlass} · Size: {totalOzLabel} oz</p>
             <div className="custom-save-dialog-actions">
               <button
                 type="button"

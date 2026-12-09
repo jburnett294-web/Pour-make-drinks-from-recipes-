@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fillPercent, formatQty, isLocked, statusText } from "@/lib/pour";
+import { fillPercent, formatQty, isAlcoholic, isLocked, matchesFilter, statusText } from "@/lib/pour";
 import { DIRTY_SODA_IDS, RECIPES, type Recipe } from "@/lib/recipes";
 
 function recipe(id: string): Recipe {
@@ -36,6 +36,36 @@ describe("recipe locks", () => {
       true,
     );
     expect(isLocked(recipe("hibiscusfizz"), { unlocked: true, owned: [] })).toBe(false);
+  });
+});
+
+describe("one rule for alcoholic", () => {
+  it("keeps a non-alcoholic drink out of Boozy and out of the lock", () => {
+    const naBoozy: Recipe = {
+      ...recipe("dirtycherrycola"),
+      id: "test-na-rum",
+      na: true,
+      free: false,
+      ing: [{ n: "Rum extract", a: 2, u: "dashes" }],
+    };
+    expect(isAlcoholic(naBoozy)).toBe(false);
+    expect(matchesFilter(naBoozy, "boozy")).toBe(false);
+    expect(matchesFilter(naBoozy, "alc")).toBe(false);
+    expect(isLocked(naBoozy, { unlocked: false, owned: [] })).toBe(false);
+  });
+
+  it("puts the same drinks in Boozy and in Alcoholic", () => {
+    for (const r of RECIPES) {
+      expect(matchesFilter(r, "boozy")).toBe(isAlcoholic(r));
+      expect(matchesFilter(r, "alc")).toBe(isAlcoholic(r));
+    }
+  });
+
+  it("locks every drink the Boozy filter shows", () => {
+    for (const r of RECIPES) {
+      if (!matchesFilter(r, "boozy") || r.cat === "comm") continue;
+      expect(isLocked(r, { unlocked: false, owned: [] })).toBe(true);
+    }
   });
 });
 

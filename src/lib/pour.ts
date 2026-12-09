@@ -12,8 +12,7 @@ export type Access = { unlocked: boolean; owned: string[] };
 export function isLocked(recipe: Recipe, access: Access): boolean {
   if (access.unlocked) return false;
   if (recipe.cat === "comm") return true;
-  // A drink marked non-alcoholic never locks on a spirit word in its ingredients.
-  if (!recipe.na && characterOf(recipe.ing).boozy && !access.owned.includes(recipe.id)) return true;
+  if (isAlcoholic(recipe) && !access.owned.includes(recipe.id)) return true;
   return !recipe.free && !recipe.na && !access.owned.includes(recipe.id);
 }
 
@@ -54,11 +53,27 @@ export function characterOf(ingredients: Array<{ n: string }>): Record<DrinkChar
   return { healthy, sweet: sweet && !healthy, boozy };
 }
 
+/** The glass a mix is served in, read off how much is in it. */
+export function glassFor(totalOz: number): string {
+  if (totalOz >= 8) return "Highball glass";
+  if (totalOz >= 4) return "Rocks glass";
+  return "Cocktail glass";
+}
+
+/**
+ * The one rule for an alcoholic drink: its ingredients name a spirit, and it is
+ * not marked non-alcoholic. The Boozy filter, the Alcoholic filter and the lock
+ * all read this, so a drink can never sit in Boozy and still open as soft.
+ */
+export function isAlcoholic(recipe: Recipe): boolean {
+  return !recipe.na && characterOf(recipe.ing).boozy;
+}
+
 export function matchesFilter(recipe: Recipe, filter: string): boolean {
-  if (filter === "alc") return !recipe.na;
+  if (filter === "alc") return isAlcoholic(recipe);
   // The free juices are their own category, like the sodas, so they do not fill Healthy.
   if (filter === "healthy") return !JUICE_IDS.has(recipe.id) && characterOf(recipe.ing).healthy;
-  if (filter === "boozy") return characterOf(recipe.ing).boozy;
+  if (filter === "boozy") return isAlcoholic(recipe);
   if (filter === "sweet") return characterOf(recipe.ing).sweet && !matchesFilter(recipe, "sodas");
   if (filter === "sodas") {
     const words = wordsOf(recipe.ing);
