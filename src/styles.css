@@ -210,6 +210,16 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes dropdown-open {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes community-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes screen-exit {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(-12px) scale(0.99); }
@@ -347,7 +357,9 @@
   .mrow { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
 
   .community-screen { position: fixed; inset: 0; z-index: 40; overflow-y: auto; padding: max(24px, env(safe-area-inset-top, 0px)) clamp(16px, 5vw, 64px) 40px; background: var(--background); color: var(--foreground); }
-  .community-screen, .custom-screen, .all-drinks-inline { animation: screen-enter 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .custom-screen, .all-drinks-inline { animation: screen-enter 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* Community glides in over whatever was open, which fades away underneath it. */
+  .community-screen { animation: community-enter 0.34s cubic-bezier(0.4, 0, 0.2, 1) both; will-change: opacity, transform; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
   .community-screen.exiting, .custom-screen.exiting, .all-drinks-inline.exiting { animation: screen-exit 0.2s ease-in both; pointer-events: none; }
   .community-menu { position: relative; max-width: 860px; margin: 0 auto; }
   .community-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); }
@@ -397,7 +409,12 @@
   .community-recipe-copy small { color: var(--muted-foreground); }
   .community-recipe .lk { width: 18px; height: 18px; }
   .all-drink-recipe { justify-content: flex-start; }
-  .all-drink-entry { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; min-width: 0; }
+  .all-drink-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-width: 0; }
+  .all-drink-actions { display: flex; align-items: stretch; gap: 6px; }
+  .drink-favorite { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: 44px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--muted-foreground); }
+  .drink-favorite svg { width: 18px; height: 18px; }
+  .drink-favorite.on { color: var(--primary); border-color: var(--primary); }
+  .drink-favorite:hover, .drink-favorite:focus-visible { color: var(--primary); border-color: var(--primary); }
   .all-drink-entry .all-drink-recipe { width: auto; min-width: 0; }
   /* Every drink row ends with a bin: it takes the drink off the list. */
   .drink-remove { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: 44px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--muted-foreground); }
@@ -460,8 +477,12 @@
   .sidebar-add-custom { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; align-items: center; justify-content: center; padding: 0; border: 1px dashed var(--primary); border-radius: 50%; background: var(--card); color: var(--primary); }
   .sidebar-add-custom:hover, .sidebar-add-custom.open { background: var(--primary); color: var(--background); border-style: solid; }
   .custom-pin-picker { position: absolute; left: calc(100% + 10px); top: 120px; z-index: 30; display: flex; flex-direction: column; width: 250px; max-height: 55vh; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-card); }
-  .custom-pin-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-  .custom-pin-picker-heading button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); font-size: 1.2rem; }
+  .custom-pin-picker-heading { display: flex; align-items: center; justify-content: center; padding: 12px 12px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+  .custom-pin-picker-heading strong { font-size: 1.02rem; letter-spacing: 0.01em; }
+  .custom-pin-picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .custom-pin-search { flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; }
+  .custom-pin-search::placeholder { color: var(--muted-foreground); }
+  .custom-pin-empty { margin: 6px 4px; color: var(--muted-foreground); }
   .custom-pin-picker-list { display: grid; gap: 6px; padding: 8px; overflow-y: auto; }
   .custom-pin-option { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); text-align: left; }
   .custom-pin-option.selected { border-color: var(--primary); color: var(--primary); }
@@ -469,7 +490,6 @@
   .custom-pin-empty { display: grid; gap: 8px; padding: 12px; color: var(--muted-foreground); }
   .custom-pin-empty p { margin: 0; }
   /* The recipe list is long, so the picker gives it the room and keeps a way back to the book. */
-  .custom-pin-picker-foot { flex: none; padding: 8px; border-top: 1px solid var(--border); }
   .custom-home { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 auto 8px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--card); color: var(--foreground); }
   .custom-home svg { display: block; }
   /* The drinks game's rail icon reads selected while the playground is open, and
@@ -573,10 +593,17 @@
   .custom-ingredients-dropdown { border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--card) 76%, transparent); overflow: hidden; }
   .custom-ingredients-dropdown > summary { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 46px; padding: 7px 11px; background: var(--card); color: var(--foreground); font-size: 0.9rem; font-weight: 800; cursor: pointer; list-style: none; }
   .custom-ingredients-dropdown > summary::-webkit-details-marker { display: none; }
-  .custom-ingredients-dropdown > summary::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; transition: transform 0.18s ease; }
+  .custom-ingredients-dropdown > summary::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; transition: transform 0.22s cubic-bezier(0.22, 0.9, 0.3, 1); }
   .custom-ingredients-dropdown[open] > summary { border-bottom: 1px solid var(--border); }
   .custom-ingredients-dropdown[open] > summary::after { transform: rotate(180deg); }
   .custom-ingredients-dropdown > .custom-splashes { padding: 6px 10px 6px 6px; }
+  /* Every list opens with a short slide down and a fade, at all three levels. */
+  .custom-ingredients-dropdown[open] > .custom-splashes,
+  .custom-ingredient-section[open] > .custom-ingredient-section-body,
+  .custom-ingredient-group[open] > .custom-splash-group {
+    animation: dropdown-open 0.24s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+    transform-origin: top;
+  }
   .custom-controls > .custom-ingredients > .custom-name-label { display: block; margin: 14px 0 6px; font-size: 0.9rem; font-weight: 700; color: var(--foreground); }
   .custom-name-label { display: block; margin-bottom: 6px; font-weight: 700; }
   .custom-name { box-sizing: border-box; width: 100%; max-width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); }
@@ -613,11 +640,28 @@
   /* A thin, floating bar that never narrows the rows. */
   .custom-splashes > .custom-ingredient-group { min-height: var(--custom-row); }
   .custom-splashes > .custom-ingredient-group > summary { box-sizing: border-box; height: var(--custom-row); min-height: var(--custom-row); }
+  /* Liquors, liqueurs, wine and bitters live in one titled section of the list. */
+  .custom-ingredient-section { flex: none; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--card) 60%, transparent); }
+  /* The Alcohol heading scrolls with the list, like the groups under it. */
+  .custom-ingredient-section > summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 7px 11px; border-radius: 12px; background: var(--card); color: var(--foreground); font-size: 0.9rem; font-weight: 800; cursor: pointer; list-style: none; }
+  .custom-ingredient-section > summary::-webkit-details-marker { display: none; }
+  /* The Alcohol heading reads green for a subscriber, and sits grey while it is locked. */
+  .custom-section-label { color: inherit; }
+  .custom-section-label.unlocked { color: var(--primary); }
+  .custom-section-label.locked { color: var(--muted-foreground); }
+  .custom-ingredient-section > summary::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; transition: transform 0.22s cubic-bezier(0.22, 0.9, 0.3, 1); }
+  .custom-ingredient-section[open] > summary::after { transform: rotate(180deg); }
+  .custom-ingredient-section-body { display: flex; flex-direction: column; gap: var(--custom-gap); padding: 6px; }
+  /* The search above the groups lists matches from every group at once. */
+  .custom-ingredient-search-row { padding: 6px 6px 0; }
+  .custom-ingredient-search { width: 100%; height: 38px; padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; }
+  .custom-ingredient-search::placeholder { color: var(--muted-foreground); }
+  .custom-ingredient-note { margin: 4px; color: var(--muted-foreground); }
   .custom-ingredient-group { flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--card) 76%, transparent); }
   .custom-ingredient-group > summary { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 7px 11px; background: var(--card); color: var(--foreground); font-size: 0.9rem; font-weight: 800; cursor: pointer; list-style: none; }
   .custom-group-lock { display: inline-flex; align-items: center; margin-left: auto; margin-right: 8px; color: var(--primary); }
   .custom-ingredient-group > summary::-webkit-details-marker { display: none; }
-  .custom-ingredient-group > summary::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; transition: transform 0.18s ease; }
+  .custom-ingredient-group > summary::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; transition: transform 0.22s cubic-bezier(0.22, 0.9, 0.3, 1); }
   .custom-ingredient-group[open] > summary::after { transform: rotate(180deg); }
   .custom-splash-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 6px 6px; }
   .custom-splash { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); text-align: left; }
@@ -914,6 +958,12 @@
     .g, .layer { transition: none; }
     .ingredient-word-glow { animation: none; text-shadow: 0 0 5px var(--primary); }
     .main > .stage, .main > .panel, .community-screen, .custom-screen, .all-drinks-inline { animation: none; }
+    .custom-ingredients-dropdown > .custom-splashes,
+    .custom-ingredient-section > .custom-ingredient-section-body,
+    .custom-ingredient-group > .custom-splash-group { animation: none; }
+    .custom-ingredients-dropdown > summary::after,
+    .custom-ingredient-section > summary::after,
+    .custom-ingredient-group > summary::after { transition: none; }
     .stage.action-shake .glass, .stage.action-stir .spoon { animation-duration: 1ms; }
   }
 }

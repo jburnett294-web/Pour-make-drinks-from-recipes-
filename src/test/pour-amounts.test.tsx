@@ -20,6 +20,8 @@ beforeEach(() => {
 });
 
 const openLab = () => {
+  // Pour Plus is on: a spirit cannot go in the glass without it.
+  localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
@@ -84,8 +86,15 @@ it("keeps the amounts as chips on the list, with the unit mark on every row", ()
   expect(list.firstElementChild).toBe(row);
   for (const rowButton of Array.from(list.querySelectorAll<HTMLButtonElement>(".custom-splash"))) {
     expect(rowButton.querySelector(".custom-splash-amount svg"), rowButton.textContent ?? "").toBeTruthy();
-    expect(rowButton.querySelector(".custom-splash-amount span")?.textContent).toBe("+1");
   }
+  // The badge counts what is already in the glass, not the next tap.
+  const badges = () =>
+    Array.from(list.querySelectorAll(".custom-splash-amount span")).map((node) => node.textContent);
+  expect(badges().every((text) => text === "0")).toBe(true);
+  fireEvent.click(list.querySelectorAll<HTMLButtonElement>(".custom-splash")[0]!);
+  expect(badges()[0]).toBe("1");
+  fireEvent.click(list.querySelectorAll<HTMLButtonElement>(".custom-splash")[0]!);
+  expect(badges()[0]).toBe("2");
 });
 
 it("measures ice in cups, half a cup and up, without filling the glass", () => {
@@ -100,10 +109,9 @@ it("measures ice in cups, half a cup and up, without filling the glass", () => {
     expect(iceRow.getAttribute("aria-label"), iceRow.textContent ?? "").toContain("cup");
     expect(iceRow.textContent).not.toContain("portion");
   }
-  // A cup of ice is eight ounces of the glass, so it fills the capacity.
+  // Shaker ice is strained out of a shaken drink, so a cup adds nothing to the capacity.
   const before = fill();
   fireEvent.click(within(row).getByRole("button", { name: "+1 cup" }));
   fireEvent.click(screen.getByRole("button", { name: /Add 1 cup of Crushed ice/ }));
-  expect(fill()).not.toBe(before);
-  expect(fill()).toBe("8 / 18 oz capacity");
+  expect(fill()).toBe(before);
 });

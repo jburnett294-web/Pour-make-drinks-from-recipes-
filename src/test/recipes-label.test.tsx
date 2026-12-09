@@ -43,7 +43,7 @@ it("heads the book Recipes while the category chip stays All drinks", () => {
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
 });
 
-it("keeps the Recipes heading and shows the 10 dirty sodas even when filter starts as comm", () => {
+it("keeps the Recipes heading and shows the ten sodas even when filter starts as comm", () => {
   render(
     <PourApp
       drinkId="__playground"
@@ -58,9 +58,11 @@ it("keeps the Recipes heading and shows the 10 dirty sodas even when filter star
   const entries = Array.from(document.querySelectorAll(".all-drink-entry strong")).map(
     (node) => node.textContent ?? "",
   );
+  // The book's own ten drinks, and none of the community's.
   expect(entries).toHaveLength(10);
   for (const name of entries) {
     expect(name).toMatch(/^Dirty /);
+    // No drink is named after a shop-bought brand.
     expect(name.toLowerCase()).not.toMatch(
       /\b(?:coke|coca-cola|pepsi|dr\.?\s*pepper|sprite|7up|fanta|mountain dew)\b/,
     );
@@ -79,6 +81,7 @@ it("makes all 10 default drinks non-removable in All drinks and Sodas, keeps sod
   );
   const categories = screen.getByRole("group", { name: "Drink categories" });
 
+  // All drinks and Sodas both hold the ten that come with Pour, and none can be removed.
   for (const catName of ["All drinks", "Sodas"]) {
     fireEvent.click(within(categories).getByRole("button", { name: catName }));
     const entries = Array.from(document.querySelectorAll(".all-drink-entry"));
@@ -87,10 +90,13 @@ it("makes all 10 default drinks non-removable in All drinks and Sodas, keeps sod
     expect(entries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
   }
 
+  // The other categories hold no soda, and say so instead of drawing an empty page.
   for (const emptyCat of ["Healthy", "Sweet", "Juices", "Seasonal"]) {
     fireEvent.click(within(categories).getByRole("button", { name: emptyCat }));
     expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(0);
-    expect(screen.queryByText(/The 10 drinks that come with Pour/)).toBeNull();
+    expect(
+      screen.getByText(/No drinks here yet\. Make and save a drink in the Pour Playground/),
+    ).toBeTruthy();
   }
 
   const boozyChip = within(categories).getByRole("button", { name: "Boozy" });
@@ -98,10 +104,9 @@ it("makes all 10 default drinks non-removable in All drinks and Sodas, keeps sod
   fireEvent.click(boozyChip);
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
 
-  const margarita = RECIPES.find((item) => item.id === "margarita")!;
-  expect(isLocked(margarita, { unlocked: false, owned: [] })).toBe(true);
-  expect(isLocked({ ...margarita, na: true, free: true }, { unlocked: false, owned: [] })).toBe(
-    true,
-  );
-  expect(isLocked(margarita, { unlocked: true, owned: [] })).toBe(false);
+  // The community's own drinks need Pour Plus, and only Pour Plus.
+  const shared = RECIPES.find((item) => item.cat === "comm")!;
+  expect(isLocked(shared, { unlocked: false, owned: [] })).toBe(true);
+  expect(isLocked({ ...shared, na: true, free: true }, { unlocked: false, owned: [] })).toBe(true);
+  expect(isLocked(shared, { unlocked: true, owned: [] })).toBe(false);
 });

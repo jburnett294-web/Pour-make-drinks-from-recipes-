@@ -17,6 +17,19 @@ const DEFAULTS = [
   "Coconut Lime Hydrator",
 ];
 
+const seedSavedDrink = () => {
+  const drink = {
+    id: "testfizz1",
+    name: "Test Fizz",
+    ingredients: [{ id: "lime", label: "Lime juice", color: "#ccc", ounces: 2, amount: 2, unit: "oz" }],
+    totalOz: 2,
+    glass: "Highball · 12 oz",
+    method: "shake",
+  };
+  localStorage.setItem("pourPersonalMade", JSON.stringify([drink]));
+  return drink;
+};
+
 const openBook = (filter: string) =>
   render(<PourApp drinkId="__playground" filter={filter} onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
 const categories = () => screen.getByRole("group", { name: "Drink categories" });
@@ -44,47 +57,78 @@ beforeEach(() => {
   });
 });
 
-it("opens each character category on the free drinks that belong to it, with no bin on them", () => {
-  for (const label of ["Healthy", "Sweet", "Boozy"]) {
+it("lists the ten free drinks in Sodas, with a mark where a bin would be", () => {
+  // Boozy asks for Pour Plus, so the categories open with the unlock saved.
+  localStorage.setItem("pourPlus", "1");
+  const saved = [
+    { id: "s1", name: "Soother", labels: ["Lime juice", "Water"] },
+    { id: "s2", name: "Sweeter", labels: ["Grenadine", "Coconut cream"] },
+    { id: "s3", name: "Spirit Mix", labels: ["Gin", "Lime juice"] },
+  ];
+  localStorage.setItem(
+    "pourPersonalMade",
+    JSON.stringify(
+      saved.map((drink) => ({
+        id: drink.id,
+        name: drink.name,
+        ingredients: drink.labels.map((label, index) => ({
+          id: `${drink.id}-${index}`,
+          label,
+          color: "#ccc",
+          ounces: 2,
+          amount: 2,
+          unit: "oz",
+        })),
+        totalOz: drink.labels.length * 2,
+        glass: "Highball · 12 oz",
+        method: "shake",
+      })),
+    ),
+  );
+
+  // Each character category lists only drinks you saved that read that way.
+  for (const [label, own] of [
+    ["Healthy", "Soother"],
+    ["Sweet", "Sweeter"],
+    ["Boozy", "Spirit Mix"],
+  ] as const) {
     const app = openBook(label.toLowerCase());
-    fireEvent.click(within(categories()).getByRole("button", { name: label }));
-
-    const listed = rows();
-    const locked = listed.filter((row) => row.kept).map((row) => row.name);
-    // Every free drink that belongs in this category is there, in name order, first.
-    const expected = DEFAULTS.filter((name) => {
-      const recipe = RECIPES.find((item) => item.name === name)!;
-      return characterOf(recipe.ing)[label.toLowerCase() as "healthy" | "sweet" | "boozy"];
-    }).sort((a, b) => a.localeCompare(b));
-    expect(locked).toEqual(expected);
-    // The ten free drinks are all healthy, so only Healthy holds them.
-    if (label === "Healthy") expect(locked.length).toBeGreaterThan(0);
-    else expect(locked).toEqual([]);
-    expect(listed.slice(0, locked.length).every((row) => row.kept)).toBe(true);
-
-    // Everything after them keeps its bin, and nothing locked has one.
-    expect(listed.slice(locked.length).every((row) => row.bin)).toBe(true);
-    expect(listed.filter((row) => row.kept).every((row) => !row.bin)).toBe(true);
-    expect(screen.getByText(/drinks that come with Pour/)).toBeTruthy();
+    const names = rows().map((row) => row.name);
+    expect(names).toContain(own);
+    // The ten sodas read none of these, so they stay in Sodas.
+    expect(names.some((name) => /^Dirty /.test(name))).toBe(false);
+    // Your own drink has a bin; a free drink never does.
+    expect(rows().find((row) => row.name === own)?.bin).toBe(true);
     app.unmount();
   }
+
+  const app = openBook("sodas");
+  const listed = rows();
+  expect(listed).toHaveLength(10);
+  expect(listed.every((row) => row.kept)).toBe(true);
+  expect(listed.every((row) => !row.bin)).toBe(true);
+  // The ten are the dirty sodas that come with the free app.
+  expect(listed.every((row) => /^Dirty /.test(row.name))).toBe(true);
+  app.unmount();
 });
 
-it("will not remove a free drink, but removes one that was added later", () => {
-  openBook("healthy");
-  fireEvent.click(within(categories()).getByRole("button", { name: "Healthy" }));
+it("will not remove a free drink, but removes one you saved", () => {
+  const saved = seedSavedDrink();
+  openBook("all");
 
   // No bin exists for a free drink, so there is nothing to click.
-  expect(screen.queryByRole("button", { name: /^Remove Almond Honey Sip from your drinks$/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Remove Dirty Cherry Cola from your drinks$/ })).toBeNull();
   // Nothing is drawn where the bin would be: the column is simply empty.
-  const row = Array.from(document.querySelectorAll(".all-drink-entry")).find((entry) => entry.textContent?.includes("Almond Honey Sip"))!;
+  const row = Array.from(document.querySelectorAll(".all-drink-entry")).find((entry) =>
+    entry.textContent?.includes("Dirty Cherry Cola"),
+  )!;
   expect(row.querySelector(".drink-kept")?.childElementCount).toBe(0);
 
-  // One of the extras can still go, and stays gone after a reload.
+  // The drink you saved can go, and the ten free drinks stay.
   const before = rows().length;
-  const extra = rows().find((row) => row.bin)!;
-  fireEvent.click(screen.getByRole("button", { name: `Remove ${extra.name} from your drinks` }));
+  expect(before).toBe(11);
+  fireEvent.click(screen.getByRole("button", { name: `Remove ${saved.name} from your drinks` }));
   expect(rows().length).toBe(before - 1);
-  expect(rows().some((row) => row.name === extra.name)).toBe(false);
-  expect(rows().filter((row) => row.kept).length).toBe(10);
+  expect(rows().some((entry) => entry.name === saved.name)).toBe(false);
+  expect(rows().filter((entry) => entry.kept).length).toBe(10);
 });

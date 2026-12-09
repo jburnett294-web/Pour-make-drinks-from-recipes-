@@ -29,16 +29,20 @@ const listed = () =>
 
 it("narrows the list to drinks whose name matches", () => {
   openBook();
-  expect(listed().length).toBeGreaterThan(10);
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
 
-  fireEvent.change(search(), { target: { value: "aloe" } });
-  expect(listed()).toEqual(["Aloe Vera Limeade"]);
-  expect(screen.getByText(/1 drink matching “aloe”/)).toBeTruthy();
+  fireEvent.change(search(), { target: { value: "grape" } });
+  expect(document.querySelectorAll(".all-drink-entry strong")[0]?.textContent).toBe("Dirty Grape Soda");
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(1);
+  expect(screen.getByText(/1 drink matching “grape”/)).toBeTruthy();
 
   // Not case-sensitive, and matches anywhere in the name.
-  fireEvent.change(search(), { target: { value: "BEET" } });
-  expect(listed().every((name) => name.toLowerCase().includes("beet"))).toBe(true);
-  expect(listed().length).toBeGreaterThan(0);
+  fireEvent.change(search(), { target: { value: "COLA" } });
+  const names = Array.from(document.querySelectorAll(".all-drink-entry strong")).map(
+    (node) => node.textContent ?? "",
+  );
+  expect(names.sort()).toEqual(["Dirty Cherry Cola", "Dirty Classic Cola"]);
+  expect(names.every((name) => name.toLowerCase().includes("cola"))).toBe(true);
 });
 
 it("says when nothing matches, and clears back to the whole list", () => {
@@ -50,20 +54,20 @@ it("says when nothing matches, and clears back to the whole list", () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Clear the search" }));
   expect((search() as HTMLInputElement).value).toBe("");
-  expect(listed().length).toBeGreaterThan(10);
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
 });
 
 it("only searches inside the category that is open", () => {
   openBook();
-  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: /^Healthy/ }));
-  const inCategory = listed();
-  expect(inCategory.length).toBeGreaterThan(0);
+  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: /^Sodas/ }));
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
 
   // A drink outside the category does not show, even though the book holds it.
-  fireEvent.change(search(), { target: { value: "a" } });
-  const narrowed = listed();
-  expect(narrowed.length).toBeLessThanOrEqual(inCategory.length);
-  expect(narrowed.every((name) => name.toLowerCase().includes("a"))).toBe(true);
+  fireEvent.change(search(), { target: { value: "grape" } });
+  const narrowed = Array.from(document.querySelectorAll(".all-drink-entry strong")).map(
+    (node) => node.textContent ?? "",
+  );
+  expect(narrowed).toEqual(["Dirty Grape Soda"]);
 
   // Changing category empties the box.
   fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: /^Sweet/ }));

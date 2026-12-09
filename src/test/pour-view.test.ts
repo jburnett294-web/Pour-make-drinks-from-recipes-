@@ -12,9 +12,9 @@ describe("the playground is the home screen", () => {
     expect(showsPlayground("no-such-drink")).toBe(true);
   });
 
-  it("keeps the margarita page as its own address instead of the home default", () => {
-    expect(cleanSearch("margarita", "all")).toEqual({ drink: "margarita" });
-    expect(showsPlayground("margarita")).toBe(false);
+  it("keeps a drink page as its own address instead of the home default", () => {
+    expect(cleanSearch("dirtycherrycola", "all")).toEqual({ drink: "dirtycherrycola" });
+    expect(showsPlayground("dirtycherrycola")).toBe(false);
   });
 
   it("keeps a chosen category while dropping back to the playground", () => {

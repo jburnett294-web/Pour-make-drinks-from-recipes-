@@ -52,7 +52,9 @@ it("keeps a drink you filed in a category when it leaves the list", () => {
   fireEvent.click(within(categories()).getByRole("button", { name: /^All drinks/ }));
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-  expect(screen.getAllByRole("button", { name: /from your drinks$/ }).length).toBeGreaterThan(5);
+  // The ten sodas have no bin, so the column is empty on every row.
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
+  expect(screen.queryAllByRole("button", { name: /from your drinks$/ })).toHaveLength(0);
 
   // Opening the category shows what it holds, and nothing else.
   fireEvent.click(within(categories()).getByRole("button", { name: /^Party/ }));

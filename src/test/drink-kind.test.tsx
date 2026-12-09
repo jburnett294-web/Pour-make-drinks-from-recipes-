@@ -33,19 +33,14 @@ beforeEach(() => {
 
 it("names each row by what the drink is, not by its alcohol", () => {
   openBook();
-  // The free drinks are all tall glasses, and say what they are.
-  expect(subtitle("Almond Honey Sip")).toBe("Tall glass · Healthy");
-  expect(subtitle("Kiwi Spinach Starter")).toBe("Tall glass · Healthy");
+  // The ten drinks the free app comes with are tall glasses of soda, and say so.
+  expect(subtitle("Dirty Cherry Cola")).toBe("Tall glass · Sodas");
+  expect(subtitle("Dirty Cream Soda")).toBe("Tall glass · Sodas");
   expect(screen.queryByText(/Non-alcoholic/)).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Boozy" }));
   const kinds = Array.from(document.querySelectorAll(".all-drink-entry small")).map((node) => node.textContent ?? "");
-  expect(kinds.length).toBeGreaterThan(0);
-  expect(kinds.every((text) => /· (Healthy|Sweet|Boozy)$/.test(text))).toBe(true);
-
-  fireEvent.click(screen.getByRole("button", { name: "Sweet" }));
-  const sweet = Array.from(document.querySelectorAll(".all-drink-entry small")).map((node) => node.textContent ?? "");
-  expect(sweet.every((text) => /· (Healthy|Sweet|Boozy)$/.test(text))).toBe(true);
+  expect(kinds).toHaveLength(10);
+  expect(kinds.every((text) => /· Sodas$/.test(text))).toBe(true);
 });
 
 it("reads the same word the playground marks do", () => {

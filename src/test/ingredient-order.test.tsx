@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
@@ -15,7 +15,7 @@ it("keeps the wines and vermouths with the other alcohol", () => {
   fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
 
   const groups = Array.from(
-    document.querySelectorAll(".custom-splashes > .custom-ingredient-group"),
+    document.querySelectorAll(".custom-splashes .custom-ingredient-group"),
   ).map((group) => group.querySelector("summary")?.textContent?.trim() ?? "");
   const at = (label: string) => groups.indexOf(label);
 
@@ -24,6 +24,9 @@ it("keeps the wines and vermouths with the other alcohol", () => {
   expect(at("Wines & vermouths")).toBeGreaterThan(at("Liqueurs"));
   expect(at("Wines & vermouths")).toBeLessThan(at("Juices"));
   expect(at("Wines & vermouths")).toBeLessThan(at("Syrups & sweeteners"));
+  // Ice sits above the pours, and the soft ingredients follow it.
+  expect(at("Ice")).toBeLessThan(at("Juices"));
+  expect(at("Ice")).toBeGreaterThan(at("Bitters"));
   // Non-liquid ingredients and garnishes sit at the bottom after liquids.
   for (const liquid of [
     "Liquors",
@@ -35,10 +38,118 @@ it("keeps the wines and vermouths with the other alcohol", () => {
     "Syrups & sweeteners",
     "Other essentials",
   ]) {
-    for (const nonLiquid of ["Herbs", "Seasonings", "Ice", "Garnishes"]) {
+    for (const nonLiquid of ["Herbs", "Seasonings", "Garnishes"]) {
       expect(at(nonLiquid)).toBeGreaterThan(at(liquid));
     }
   }
   // Listed once only.
   expect(groups.filter((label) => label === "Wines & vermouths")).toHaveLength(1);
+
+  // The four alcohol groups sit together in their own section of the list.
+  const section = document.querySelector<HTMLElement>(".custom-splashes > .custom-ingredient-section")!;
+  expect(section.querySelector("summary")?.textContent).toContain("Alcohol");
+  const inSection = Array.from(section.querySelectorAll(".custom-ingredient-group")).map(
+    (group) => group.querySelector("summary")?.textContent?.trim() ?? "",
+  );
+  expect(inSection).toEqual(["Liquors", "Liqueurs", "Wines & vermouths", "Bitters"]);
+});
+
+it("shows the Alcohol heading green for a subscriber and grey while it is locked", () => {
+  const label = () => {
+    render(
+      <PourApp
+        drinkId="__playground"
+        filter="all"
+        onPick={() => {}}
+        onHome={() => {}}
+        onFilter={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+    return document.querySelector<HTMLElement>(".custom-ingredient-section > summary span")!;
+  };
+
+  // No Pour Plus: the heading is grey, like the rest of what the paywall holds.
+  expect(label().className).toContain("locked");
+  cleanup();
+
+  localStorage.setItem("pourPlus", "1");
+  expect(label().className).toContain("unlocked");
+  localStorage.removeItem("pourPlus");
+  cleanup();
+});
+
+it("finds an ingredient from the search above the groups", () => {
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  // Before typing, the list shows its groups and no search results.
+  expect(document.querySelector(".custom-ingredient-section")).toBeTruthy();
+
+  const search = screen.getByLabelText("Search ingredients");
+  fireEvent.change(search, { target: { value: "gin" } });
+  const found = Array.from(document.querySelectorAll(".custom-splash")).map(
+    (button) => button.textContent ?? "",
+  );
+  expect(found.length).toBeGreaterThan(0);
+  expect(found.some((text) => /Gin/.test(text))).toBe(true);
+  // The groups step aside while the search lists matches from all of them.
+  expect(document.querySelector(".custom-ingredient-section")).toBeNull();
+
+  fireEvent.change(search, { target: { value: "zzzz" } });
+  expect(screen.getByText(/No ingredients match/)).toBeTruthy();
+
+  // Clearing the box brings the groups back.
+  fireEvent.change(search, { target: { value: "" } });
+  expect(document.querySelector(".custom-ingredient-section")).toBeTruthy();
+});
+
+it("keeps the whole alcohol section shut until Pour Plus is on", () => {
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+
+  const section = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
+  expect(section.open).toBe(false);
+
+  // A tap asks for Pour Plus, and leaves the section closed.
+  fireEvent.click(section.querySelector<HTMLElement>("summary")!);
+  expect(section.open).toBe(false);
+  expect(document.querySelector(".modal.open")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+  expect(document.querySelector(".modal.open")).toBeNull();
+
+  // With Pour Plus it opens on a tap.
+  localStorage.setItem("pourPlus", "1");
+  cleanup();
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  const openSection = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
+  expect(openSection.open).toBe(true);
+  fireEvent.click(openSection.querySelector<HTMLElement>("summary")!);
+  expect(openSection.open).toBe(false);
+  localStorage.removeItem("pourPlus");
+  cleanup();
 });

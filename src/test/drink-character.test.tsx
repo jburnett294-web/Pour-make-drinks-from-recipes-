@@ -3,6 +3,8 @@ import { expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
 const openLab = () => {
+  // Pour Plus is on: a spirit cannot go in the glass without it.
+  localStorage.setItem("pourPlus", "1");
   // Close the All drinks book to get to the playground behind it.
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));

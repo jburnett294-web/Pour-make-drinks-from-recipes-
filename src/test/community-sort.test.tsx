@@ -7,11 +7,15 @@ const SLOW = { timeout: 90000 };
 
 const openCommunity = () => {
   fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
-  fireEvent.click(screen.getAllByRole("button", { name: /^Subscribe for/i })[0]!);
-  act(() => {
-    vi.advanceTimersByTime(1300);
-  });
-  fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
+  // The unlock is saved in the browser, so a later test starts with Community open.
+  const subscribe = screen.queryAllByRole("button", { name: /^Subscribe for/i })[0];
+  if (subscribe) {
+    fireEvent.click(subscribe);
+    act(() => {
+      vi.advanceTimersByTime(1300);
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
+  }
   act(() => {
     vi.advanceTimersByTime(400);
   });

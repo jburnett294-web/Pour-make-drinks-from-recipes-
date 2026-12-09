@@ -3,6 +3,8 @@ import { expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
 const openLab = () => {
+  // Pour Plus is on: a spirit cannot go in the glass without it.
+  localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
 };
@@ -36,19 +38,22 @@ it("will not serve before a glass line is reached", () => {
   expect(document.querySelector(".custom-fill")?.textContent).toBe("0.5 / 18 oz capacity");
   expect(serve().disabled).toBe(true);
 
-  // Half a cup of ice adds four ounces: still short of the six-ounce Martini line.
+  // Shaker ice is strained out, so half a cup still leaves the drink at half an ounce.
   fireEvent.click(screen.getByText("Ice"));
   add(/Add \S+ cup of Crushed ice/);
-  expect(document.querySelector(".custom-fill")?.textContent).toBe("4.5 / 18 oz capacity");
+  expect(document.querySelector(".custom-fill")?.textContent).toBe("0.5 / 18 oz capacity");
   expect(serve().disabled).toBe(true);
 
   // Past six ounces the drink can be served; between lines it goes in the custom glass.
   fireEvent.click(screen.getByText("Liquors"));
   fireEvent.click(amountChip("Liquors", "+2 oz"));
   add(/Add 2 oz of Bourbon/);
-  expect(document.querySelector(".custom-fill")?.textContent).toBe("6.5 / 18 oz capacity");
+  expect(document.querySelector(".custom-fill")?.textContent).toBe("2.5 / 18 oz capacity");
   add(/Add 2 oz of Bourbon/);
-  expect(document.querySelector(".custom-fill")?.textContent).toBe("8.5 / 18 oz capacity");
+  expect(document.querySelector(".custom-fill")?.textContent).toBe("4.5 / 18 oz capacity");
+  expect(serve().disabled).toBe(true);
+  add(/Add 2 oz of Bourbon/);
+  expect(document.querySelector(".custom-fill")?.textContent).toBe("6.5 / 18 oz capacity");
   // Between lines, it is served in the custom glass.
   expect(serve().disabled).toBe(false);
   fireEvent.click(serve());

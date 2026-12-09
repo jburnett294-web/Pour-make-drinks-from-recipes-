@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { fillPercent, formatQty, isLocked, statusText } from "@/lib/pour";
-import { RECIPES, type Recipe } from "@/lib/recipes";
+import { DIRTY_SODA_IDS, RECIPES, type Recipe } from "@/lib/recipes";
 
 function recipe(id: string): Recipe {
   const found = RECIPES.find((r) => r.id === id);
@@ -12,16 +12,10 @@ function recipe(id: string): Recipe {
 describe("recipe locks", () => {
   const none = { unlocked: false, owned: [] };
 
-  it("keeps non-alcoholic recipes free", () => {
-    expect(isLocked(recipe("lemonade"), none)).toBe(false);
-    expect(isLocked(recipe("kiwispinachstarter"), none)).toBe(false);
-  });
-
-  it("locks alcoholic recipes until bought one by one", () => {
-    expect(isLocked(recipe("margarita"), none)).toBe(true);
-    const owned = { unlocked: false, owned: ["margarita"] };
-    expect(isLocked(recipe("margarita"), owned)).toBe(false);
-    expect(isLocked(recipe("mojito"), owned)).toBe(true);
+  it("keeps the app's own drinks open without a checkout", () => {
+    for (const id of DIRTY_SODA_IDS) {
+      expect(isLocked(recipe(id), none)).toBe(false);
+    }
   });
 
   it("opens community recipes only with the subscription", () => {
@@ -29,7 +23,6 @@ describe("recipe locks", () => {
       true,
     );
     expect(isLocked(recipe("hibiscusfizz"), { unlocked: true, owned: [] })).toBe(false);
-    expect(isLocked(recipe("margarita"), { unlocked: true, owned: [] })).toBe(false);
   });
 });
 
@@ -42,8 +35,12 @@ describe("amounts", () => {
     expect(formatQty({ n: "Mint", a: 8, u: "leaves" }, 2, true)).toBe("16 leaves");
   });
 
-  it("fills the glass to 88% once every liquid is in", () => {
-    const r = recipe("margarita");
+  it("fills the glass bar by bar until every liquid is in", () => {
+    const r = recipe("dirtycherrycola");
+    // Cola, cream, grenadine: the lime wedge and the ice add no liquid.
+    const bars = r.ing.map((_ingredient, index) => Number(fillPercent(r, index).toFixed(1)));
+    expect(bars).toEqual([74.1, 9.3, 4.6, 0, 0]);
+    // The three liquids fill 88% of the glass between them.
     const total = r.ing.reduce((sum, _i, k) => sum + fillPercent(r, k), 0);
     expect(total).toBeCloseTo(88);
   });
@@ -51,13 +48,13 @@ describe("amounts", () => {
 
 describe("status line", () => {
   it("counts down ingredients, then steps, then says ready", () => {
-    const r = recipe("margarita");
-    // The Margarita has five ingredients and three steps, so the counts follow that.
-    expect(r.ing).toHaveLength(5);
-    expect(r.steps).toHaveLength(3);
-    expect(statusText(r, 0, 0)).toBe("5 ingredients left to add");
-    expect(statusText(r, 2, 0)).toBe("3 ingredients left to add");
-    expect(statusText(r, 5, 2)).toBe("All ingredients in. 1 step to go");
-    expect(statusText(r, 5, 3)).toBe("Ready to serve. Enjoy your Margarita.");
+    const r = recipe("dirtycherrycola");
+    const total = r.ing.length;
+    expect(total).toBeGreaterThan(0);
+    expect(r.steps.length).toBeGreaterThan(1);
+    expect(statusText(r, 0, 0)).toBe(`${total} ingredients left to add`);
+    expect(statusText(r, 2, 0)).toBe(`${total - 2} ingredients left to add`);
+    expect(statusText(r, total, r.steps.length - 1)).toBe("All ingredients in. 1 step to go");
+    expect(statusText(r, total, r.steps.length)).toBe(`Ready to serve. Enjoy your ${r.name}.`);
   });
 });

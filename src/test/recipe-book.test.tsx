@@ -35,7 +35,7 @@ describe("recipe book screen", () => {
   it("opens a recipe from the book", () => {
     const picked: string[] = [];
     renderApp({ onPick: (id) => picked.push(id) });
-    fireEvent.click(screen.getByRole("button", { name: "Margarita" }));
-    expect(picked).toEqual(["margarita"]);
+    fireEvent.click(screen.getByRole("button", { name: "Dirty Cherry Cola" }));
+    expect(picked).toEqual(["dirtycherrycola"]);
   });
 });

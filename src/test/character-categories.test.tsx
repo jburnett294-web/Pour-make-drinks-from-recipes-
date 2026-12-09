@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 import { RECIPES } from "@/lib/recipes";
-import { characterOf } from "@/lib/pour";
+import { characterOf, matchesFilter } from "@/lib/pour";
+import { DIRTY_SODA_IDS } from "@/lib/recipes";
 
 const openBook = () =>
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
@@ -37,14 +38,55 @@ it("adds Healthy, Sweet and Boozy as the default categories, which cannot be rem
   }
 });
 
-it("lists exactly the drinks that read that way", () => {
+const savedDrink = (id: string, name: string, labels: string[]) => ({
+  id,
+  name,
+  ingredients: labels.map((label, index) => ({
+    id: `${id}-${index}`,
+    label,
+    color: "#ccc",
+    ounces: 2,
+    amount: 2,
+    unit: "oz",
+  })),
+  totalOz: labels.length * 2,
+  glass: "Highball · 12 oz",
+  method: "shake",
+});
+
+it("lists exactly the drinks that read that way, the sodas and your own alike", () => {
+  // Boozy sits behind Pour Plus, so its list opens with the unlock saved.
+  localStorage.setItem("pourPlus", "1");
+  const saved = [
+    savedDrink("s1", "Soother", ["Lime juice", "Water"]),
+    savedDrink("s2", "Sweeter", ["Grenadine", "Coconut cream"]),
+    savedDrink("s3", "Spirit Mix", ["Gin", "Lime juice"]),
+  ];
+  localStorage.setItem("pourPersonalMade", JSON.stringify(saved));
   openBook();
+
+  // The book holds the ten sodas, then the drinks saved in this browser.
+  const book = [
+    ...RECIPES.filter((recipe) => DIRTY_SODA_IDS.has(recipe.id)),
+    ...saved.map((drink) => ({
+      name: drink.name,
+      ing: drink.ingredients.map((ingredient) => ({ n: ingredient.label })),
+    })),
+  ].map((recipe) => recipe as never);
+
+  const mine = { Healthy: "Soother", Sweet: "Sweeter", Boozy: "Spirit Mix" } as const;
   for (const [label, key] of [["Healthy", "healthy"], ["Sweet", "sweet"], ["Boozy", "boozy"]] as const) {
     fireEvent.click(within(categories()).getByRole("button", { name: label }));
     expect(screen.getByRole("heading", { name: label })).toBeTruthy();
-    const expected = RECIPES.filter((recipe) => characterOf(recipe.ing)[key]).map((recipe) => recipe.name).sort();
+    const expected = book
+      .filter((recipe) => matchesFilter(recipe, key))
+      .map((recipe) => (recipe as { name: string }).name)
+      .sort();
     expect(listed().sort()).toEqual(expected);
-    expect(expected.length).toBeGreaterThan(0);
+    // A soda reads none of these three, so no soda lands in them.
+    expect(expected.some((name) => /^Dirty /.test(name))).toBe(false);
+    // Your own drinks are filed by what they read.
+    expect(expected).toContain(mine[label]);
   }
 });
 
@@ -83,12 +125,15 @@ it("draws each category with the same mark the playground uses", () => {
   expect(within(categories()).getByRole("button", { name: "Sweet" }).querySelectorAll(".category-icon svg circle")).toHaveLength(1);
 });
 
-it("leaves boozy drinks out of Healthy, and a spirit in Boozy", () => {
+it("keeps the sodas out of the healthy, sweet and boozy lists", () => {
+  localStorage.setItem("pourPlus", "1");
   openBook();
-  fireEvent.click(within(categories()).getByRole("button", { name: "Healthy" }));
-  expect(listed()).not.toContain("Margarita");
+  for (const label of ["Healthy", "Sweet", "Boozy"]) {
+    fireEvent.click(within(categories()).getByRole("button", { name: label }));
+    // Sodas are their own category, so none of the ten reads as one of these.
+    expect(listed()).toEqual([]);
+  }
 
-  fireEvent.click(within(categories()).getByRole("button", { name: "Boozy" }));
-  expect(listed()).toContain("Margarita");
-  expect(listed()).not.toContain("Aloe Vera Limeade");
+  fireEvent.click(within(categories()).getByRole("button", { name: "Sodas" }));
+  expect(listed()).toHaveLength(10);
 });
