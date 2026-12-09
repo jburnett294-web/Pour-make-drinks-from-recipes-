@@ -1,4 +1,4 @@
-import type { Ingredient, Recipe } from "./recipes";
+import { JUICE_IDS, type Ingredient, type Recipe } from "./recipes";
 
 export const SUBSCRIPTION_PRICE = "$3.99";
 export const SINGLE_RECIPE_PRICE = "$0.99";
@@ -55,7 +55,9 @@ export function characterOf(ingredients: Array<{ n: string }>): Record<DrinkChar
 
 export function matchesFilter(recipe: Recipe, filter: string): boolean {
   if (filter === "alc") return !recipe.na;
-  if (filter === "healthy" || filter === "boozy") return characterOf(recipe.ing)[filter];
+  // The free juices are their own category, like the sodas, so they do not fill Healthy.
+  if (filter === "healthy") return !JUICE_IDS.has(recipe.id) && characterOf(recipe.ing).healthy;
+  if (filter === "boozy") return characterOf(recipe.ing).boozy;
   if (filter === "sweet") return characterOf(recipe.ing).sweet && !matchesFilter(recipe, "sodas");
   if (filter === "sodas") {
     const words = wordsOf(recipe.ing);

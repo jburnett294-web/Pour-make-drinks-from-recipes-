@@ -1,7 +1,8 @@
 <!-- Pour's start-up screen, shown while the app's page loads. The build inlines it. -->
 <div id="pour-boot" class="pour-boot" aria-hidden="true">
   <div class="pour-boot-inner">
-    <img class="pour-boot-mark" src="{{MARK}}" alt="" />
+    <span class="pour-boot-glow" aria-hidden="true"></span>
+    <img class="pour-boot-mark" src="{{MARK}}" alt="" width="128" height="128" />
     <img class="pour-boot-word" src="{{WORD}}" alt="Pour" />
     <div class="pour-boot-bar"><span></span></div>
   </div>
@@ -12,14 +13,21 @@
     background: #0d1520; transition: opacity 520ms ease, visibility 520ms ease;
   }
   .pour-boot.done { opacity: 0; visibility: hidden; }
-  .pour-boot-inner { display: grid; justify-items: center; gap: 18px; }
-  .pour-boot-mark { width: 132px; height: 132px; display: block; animation: pour-boot-pop 900ms cubic-bezier(.2,.9,.25,1) both; }
-  .pour-boot-word { width: 210px; height: auto; display: block; animation: pour-boot-rise 700ms ease 260ms both; }
-  .pour-boot-bar { width: 132px; height: 3px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.12); }
-  .pour-boot-bar span { display: block; height: 100%; width: 40%; border-radius: 999px; background: #9ec95b; animation: pour-boot-fill 1100ms ease-in-out infinite; }
-  @keyframes pour-boot-pop { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: scale(1); } }
-  @keyframes pour-boot-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @keyframes pour-boot-fill { 0% { transform: translateX(-110%); } 100% { transform: translateX(320%); } }
+  .pour-boot-inner { position: relative; display: grid; justify-items: center; gap: 16px; }
+  /* A soft green light behind the lime, so it sits on the screen instead of floating. */
+  .pour-boot-glow { position: absolute; top: -40px; width: 264px; height: 264px; border-radius: 50%; background: radial-gradient(circle, rgba(158,201,91,.20), rgba(158,201,91,0) 74%); }
+  .pour-boot-mark { position: relative; width: 128px; height: 128px; display: block; animation: pour-boot-pop 800ms cubic-bezier(.22,.9,.28,1) both; }
+  .pour-boot-word { width: 196px; height: auto; display: block; margin-top: 2px; animation: pour-boot-rise 620ms cubic-bezier(.22,.9,.28,1) 220ms both; }
+  .pour-boot-bar { position: relative; width: 128px; height: 3px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.14); }
+  .pour-boot-bar span { display: block; height: 100%; width: 42%; border-radius: 999px; background: linear-gradient(90deg, #7fb544, #b6dd63); animation: pour-boot-fill 1100ms ease-in-out infinite; }
+  @keyframes pour-boot-pop { 0% { opacity: 0; transform: scale(.86); } 62% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes pour-boot-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pour-boot-fill {
+    0% { transform: translateX(-120%); opacity: 0; }
+    18% { opacity: 1; }
+    74% { opacity: 1; }
+    100% { transform: translateX(320%); opacity: 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .pour-boot-mark, .pour-boot-word, .pour-boot-bar span { animation: none; }
   }

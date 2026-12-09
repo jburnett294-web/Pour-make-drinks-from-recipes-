@@ -43,7 +43,7 @@ it("heads the book Recipes while the category chip stays All drinks", () => {
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
 });
 
-it("keeps the Recipes heading and shows the ten sodas even when filter starts as comm", () => {
+it("keeps the Recipes heading and shows the free drinks even when filter starts as comm", () => {
   render(
     <PourApp
       drinkId="__playground"
@@ -58,18 +58,23 @@ it("keeps the Recipes heading and shows the ten sodas even when filter starts as
   const entries = Array.from(document.querySelectorAll(".all-drink-entry strong")).map(
     (node) => node.textContent ?? "",
   );
-  // The book's own ten drinks, and none of the community's.
-  expect(entries).toHaveLength(10);
+  // The book's own drinks, and none of the community's.
+  expect(entries).toHaveLength(40);
   for (const name of entries) {
-    expect(name).toMatch(/^Dirty /);
     // No drink is named after a shop-bought brand.
     expect(name.toLowerCase()).not.toMatch(
       /\b(?:coke|coca-cola|pepsi|dr\.?\s*pepper|sprite|7up|fanta|mountain dew)\b/,
     );
   }
+  // The ten sodas, juices, sweet and healthy drinks, and nothing else.
+  expect(entries.sort()).toEqual(
+    RECIPES.filter((recipe) => recipe.free)
+      .map((recipe) => recipe.name)
+      .sort(),
+  );
 });
 
-it("makes all 10 default drinks non-removable in All drinks and Sodas, keeps sodas out of Sweet, and locks Boozy behind the paywall", () => {
+it("makes all 40 default drinks non-removable and locks Boozy behind the paywall", () => {
   render(
     <PourApp
       drinkId="__playground"
@@ -81,17 +86,17 @@ it("makes all 10 default drinks non-removable in All drinks and Sodas, keeps sod
   );
   const categories = screen.getByRole("group", { name: "Drink categories" });
 
-  // All drinks and Sodas both hold the ten that come with Pour, and none can be removed.
-  for (const catName of ["All drinks", "Sodas"]) {
+  // All drinks holds the 40 that come with Pour; each drink category holds ten.
+  for (const [catName, count] of [["All drinks", 40], ["Sodas", 10], ["Juices", 10], ["Sweet", 10], ["Healthy", 10]] as const) {
     fireEvent.click(within(categories).getByRole("button", { name: catName }));
     const entries = Array.from(document.querySelectorAll(".all-drink-entry"));
-    expect(entries).toHaveLength(10);
+    expect(entries).toHaveLength(count);
     expect(entries.every((entry) => Boolean(entry.querySelector(".drink-kept")))).toBe(true);
     expect(entries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
   }
 
-  // The other categories hold no soda, and say so instead of drawing an empty page.
-  for (const emptyCat of ["Healthy", "Sweet", "Juices", "Seasonal"]) {
+  // The other categories hold none of them, and say so instead of drawing an empty page.
+  for (const emptyCat of ["Seasonal"]) {
     fireEvent.click(within(categories).getByRole("button", { name: emptyCat }));
     expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(0);
     expect(

@@ -29,7 +29,7 @@ const listed = () =>
 
 it("narrows the list to drinks whose name matches", () => {
   openBook();
-  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 
   fireEvent.change(search(), { target: { value: "grape" } });
   expect(document.querySelectorAll(".all-drink-entry strong")[0]?.textContent).toBe("Dirty Grape Soda");
@@ -54,7 +54,7 @@ it("says when nothing matches, and clears back to the whole list", () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Clear the search" }));
   expect((search() as HTMLInputElement).value).toBe("");
-  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 });
 
 it("only searches inside the category that is open", () => {

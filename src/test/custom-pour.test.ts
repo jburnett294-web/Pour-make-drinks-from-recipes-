@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 // The Pour Playground measures a pour by its ingredient group: a measured pour adds
-// 0.5 oz to the glass, and seasonings, herbs, bitters and garnishes add a portion
+// 0.5 oz to the glass, and seasonings, bitters and garnishes add a portion
 // without changing the fill. These are the rules the "Serve" button depends on:
 // the total must land exactly on a marked glass line.
 const GLASS_MARKS = [6, 8, 12, 16];
 
 const MEASURED = ["liquors", "liqueurs", "juices", "mixers", "wines", "syrups", "other", "ice"];
-const PORTIONS = ["seasonings", "herbs", "bitters", "garnishes"];
+const PORTIONS = ["seasonings", "bitters", "garnishes"];
 
 function totalOz(categories: string[]): number {
   return categories.reduce((total, category) => total + (PORTIONS.includes(category) ? 0 : 0.5), 0);
@@ -24,7 +24,7 @@ describe("custom drink pours", () => {
     expect(MEASURED.every((category) => totalOz([category]) === 0.5)).toBe(true);
   });
 
-  it("adds nothing for seasonings, herbs, bitters and garnishes", () => {
+  it("adds nothing for seasonings, bitters and garnishes", () => {
     expect(PORTIONS.every((category) => totalOz([category]) === 0)).toBe(true);
     expect(totalOz(["liquors", "seasonings", "garnishes"])).toBe(0.5);
   });

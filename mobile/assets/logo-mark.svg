@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Pour's lime, drawn as a vector so every icon size stays sharp.
+       Flat layers only: a dark rind, a light rind, the pith and eight wedges. -->
+  <defs>
+    <linearGradient id="rind" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3D8A3F"/>
+      <stop offset="1" stop-color="#2A6832"/>
+    </linearGradient>
+    <linearGradient id="rindLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93C45A"/>
+      <stop offset="1" stop-color="#6FA845"/>
+    </linearGradient>
+    <radialGradient id="pith" cx="50%" cy="42%" r="62%">
+      <stop offset="0" stop-color="#F4F9DC"/>
+      <stop offset="1" stop-color="#E4F0B8"/>
+    </radialGradient>
+    <linearGradient id="flesh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BCD94C"/>
+      <stop offset="1" stop-color="#9AC62F"/>
+    </linearGradient>
+    <path id="wedge" d="M486.1 430 L394.1 138.1 A392 392 0 0 1 629.9 138.1 L537.9 430 A86 86 0 0 0 486.1 430 Z"/>
+  </defs>
+
+  <circle cx="512" cy="512" r="500" fill="url(#rind)"/>
+  <circle cx="512" cy="512" r="476" fill="url(#rindLight)"/>
+  <circle cx="512" cy="512" r="452" fill="url(#pith)"/>
+
+  <g fill="url(#flesh)">
+    <use href="#wedge"/>
+    <use href="#wedge" transform="rotate(45 512 512)"/>
+    <use href="#wedge" transform="rotate(90 512 512)"/>
+    <use href="#wedge" transform="rotate(135 512 512)"/>
+    <use href="#wedge" transform="rotate(180 512 512)"/>
+    <use href="#wedge" transform="rotate(225 512 512)"/>
+    <use href="#wedge" transform="rotate(270 512 512)"/>
+    <use href="#wedge" transform="rotate(315 512 512)"/>
+  </g>
+
+  <!-- A soft sheen on the top half of the rind, then the pale centre. -->
+  <path d="M120 512a392 392 0 0 1 784 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="52" fill="#F1F7D2"/>
+</svg>

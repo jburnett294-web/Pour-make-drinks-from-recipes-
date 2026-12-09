@@ -81,11 +81,11 @@ it("takes a drink you saved off the list and keeps it off", () => {
   expect(screen.queryAllByRole("button", { name: saved.name })).toHaveLength(0);
   expect(JSON.parse(localStorage.getItem("pourRemovedDrinks") ?? "[]")).toEqual([`custom-${saved.id}`]);
 
-  // A fresh visit does not bring it back, and the ten free drinks are still there.
+  // A fresh visit does not bring it back, and the free drinks are still there.
   first.unmount();
   openBook();
   expect(screen.queryAllByRole("button", { name: saved.name })).toHaveLength(0);
-  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 });
 
 it("keeps the bin beside every drink you saved, inside your own categories too", () => {

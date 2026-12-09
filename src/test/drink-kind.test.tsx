@@ -33,14 +33,19 @@ beforeEach(() => {
 
 it("names each row by what the drink is, not by its alcohol", () => {
   openBook();
-  // The ten drinks the free app comes with are tall glasses of soda, and say so.
+  // The drinks the free app comes with are tall glasses of soda or juice, and say so.
   expect(subtitle("Dirty Cherry Cola")).toBe("Tall glass · Sodas");
   expect(subtitle("Dirty Cream Soda")).toBe("Tall glass · Sodas");
+  expect(subtitle("Orange Sunrise Juice")).toBe("Tall glass · Juices");
+  expect(subtitle("Cocoa Cream Sip")).toBe("Mug · Sweet");
+  expect(subtitle("Daily Green Hydrator")).toBe("Tall glass · Healthy");
   expect(screen.queryByText(/Non-alcoholic/)).toBeNull();
 
   const kinds = Array.from(document.querySelectorAll(".all-drink-entry small")).map((node) => node.textContent ?? "");
-  expect(kinds).toHaveLength(10);
-  expect(kinds.every((text) => /· Sodas$/.test(text))).toBe(true);
+  expect(kinds).toHaveLength(40);
+  expect(kinds.filter((text) => /· Sodas$/.test(text))).toHaveLength(10);
+  expect(kinds.filter((text) => /· Juices$/.test(text))).toHaveLength(10);
+  expect(kinds.filter((text) => /· Sweet$/.test(text))).toHaveLength(10);
 });
 
 it("reads the same word the playground marks do", () => {

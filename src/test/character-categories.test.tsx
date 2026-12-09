@@ -3,7 +3,7 @@ import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 import { RECIPES } from "@/lib/recipes";
 import { characterOf, matchesFilter } from "@/lib/pour";
-import { DIRTY_SODA_IDS } from "@/lib/recipes";
+import { FREE_DRINK_IDS } from "@/lib/recipes";
 
 const openBook = () =>
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
@@ -65,9 +65,9 @@ it("lists exactly the drinks that read that way, the sodas and your own alike", 
   localStorage.setItem("pourPersonalMade", JSON.stringify(saved));
   openBook();
 
-  // The book holds the ten sodas, then the drinks saved in this browser.
+  // The book holds the free drinks, then the drinks saved in this browser.
   const book = [
-    ...RECIPES.filter((recipe) => DIRTY_SODA_IDS.has(recipe.id)),
+    ...RECIPES.filter((recipe) => FREE_DRINK_IDS.has(recipe.id)),
     ...saved.map((drink) => ({
       name: drink.name,
       ing: drink.ingredients.map((ingredient) => ({ n: ingredient.label })),
@@ -76,8 +76,11 @@ it("lists exactly the drinks that read that way, the sodas and your own alike", 
 
   const mine = { Healthy: "Soother", Sweet: "Sweeter", Boozy: "Spirit Mix" } as const;
   for (const [label, key] of [["Healthy", "healthy"], ["Sweet", "sweet"], ["Boozy", "boozy"]] as const) {
-    fireEvent.click(within(categories()).getByRole("button", { name: label }));
-    expect(screen.getByRole("heading", { name: label })).toBeTruthy();
+    const chip = within(categories()).getByRole("button", { name: label });
+    fireEvent.click(chip);
+    // The heading stays Recipes; the chip shows which category is open.
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
     const expected = book
       .filter((recipe) => matchesFilter(recipe, key))
       .map((recipe) => (recipe as { name: string }).name)
@@ -125,15 +128,17 @@ it("draws each category with the same mark the playground uses", () => {
   expect(within(categories()).getByRole("button", { name: "Sweet" }).querySelectorAll(".category-icon svg circle")).toHaveLength(1);
 });
 
-it("keeps the sodas out of the healthy, sweet and boozy lists", () => {
+it("keeps each free drink in its own category", () => {
   localStorage.setItem("pourPlus", "1");
   openBook();
-  for (const label of ["Healthy", "Sweet", "Boozy"]) {
+  for (const label of ["Boozy"]) {
     fireEvent.click(within(categories()).getByRole("button", { name: label }));
-    // Sodas are their own category, so none of the ten reads as one of these.
+    // A soda, a juice, a sweet drink and a healthy drink each read one category.
     expect(listed()).toEqual([]);
   }
 
-  fireEvent.click(within(categories()).getByRole("button", { name: "Sodas" }));
-  expect(listed()).toHaveLength(10);
+  for (const label of ["Sodas", "Juices", "Sweet", "Healthy"]) {
+    fireEvent.click(within(categories()).getByRole("button", { name: label }));
+    expect(listed()).toHaveLength(10);
+  }
 });

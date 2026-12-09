@@ -312,6 +312,9 @@
   .g { position: absolute; opacity: 0; transform: translateY(-30px) scale(0.5); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.3, 1.4, 0.4, 1); }
   .g.on { opacity: 1; transform: none; }
   .g svg { display: block; width: 100%; height: auto; overflow: visible; }
+  /* The drink's name sits beside the glass on a phone, under it on a desktop card. */
+  .stage-copy { min-width: 0; }
+  .stage-title { margin: 0 0 2px; font-size: 1.05rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
   .status { margin: 14px 0 0; font-weight: 600; min-height: 3em; }
 
   .panel h2 { margin: 0 0 2px; }
@@ -800,6 +803,7 @@
     .stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 48px); z-index: 10; display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; min-width: 0; min-height: 206px; margin-bottom: 4px; padding: 18px 14px; text-align: left; border-radius: 14px; box-shadow: var(--shadow-card); }
     .glass-wrap { width: clamp(74px, 20vw, 106px); height: clamp(115px, 29vw, 149px); margin: 0; flex: none; }
     .glass { width: 100%; height: 100%; margin: 0; }
+    .stage-title { font-size: 1.02rem; }
     .status { margin: 8px 0 0; min-height: 0; font-size: 0.94rem; line-height: 1.35; }
     .panel { min-width: 0; font-size: 0.9rem; }
     .panel h2 { font-size: 1.2rem; line-height: 1.15; }
@@ -983,6 +987,46 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   display: none;
 }
 
+/* The page draws both shells. The window width picks one on the first paint, before any
+   script runs, so no width flashes the other shell. A click then adds is-shown or
+   is-hidden to keep one shell up: the phone view on a narrow window, the desktop view. */
+.pour-app-shell {
+  display: contents;
+}
+
+@media (min-width: 761px) {
+  .pour-app-shell {
+    display: none;
+  }
+
+  .pour-narrow-only {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .pour-frame-shell {
+    display: none;
+  }
+
+  .pour-wide-only {
+    display: none !important;
+  }
+}
+
+.pour-app-shell.is-shown {
+  display: contents !important;
+}
+
+.pour-app-shell.is-hidden,
+.pour-frame-shell.is-hidden {
+  display: none !important;
+}
+
+.pour-frame-shell.is-shown {
+  display: flex !important;
+}
+
 @media (max-width: 760px) {
   html,
   html *,
@@ -1000,8 +1044,9 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 }
 
 @keyframes pour-boot-pop {
-  from { opacity: 0; transform: scale(0.82); }
-  to { opacity: 1; transform: scale(1); }
+  0% { opacity: 0; transform: scale(0.86); }
+  62% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 @keyframes pour-boot-rise {
@@ -1010,8 +1055,10 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 }
 
 @keyframes pour-boot-fill {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(320%); }
+  0% { transform: translateX(-120%); opacity: 0; }
+  18% { opacity: 1; }
+  74% { opacity: 1; }
+  100% { transform: translateX(320%); opacity: 0; }
 }
 
 @keyframes pour-phone-open {

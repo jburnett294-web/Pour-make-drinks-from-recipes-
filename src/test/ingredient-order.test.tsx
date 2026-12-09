@@ -38,9 +38,20 @@ it("keeps the wines and vermouths with the other alcohol", () => {
     "Syrups & sweeteners",
     "Other essentials",
   ]) {
-    for (const nonLiquid of ["Herbs", "Seasonings", "Garnishes"]) {
+    for (const nonLiquid of ["Seasonings", "Garnishes"]) {
       expect(at(nonLiquid)).toBeGreaterThan(at(liquid));
     }
+  }
+  // The herbs share the garnishes group: one list, with the Garnishes title.
+  expect(groups).not.toContain("Herbs");
+  const garnishGroup = Array.from(
+    document.querySelectorAll<HTMLElement>(".custom-splashes .custom-ingredient-group"),
+  ).find((group) => group.querySelector("summary")?.textContent?.trim() === "Garnishes")!;
+  const garnishLabels = Array.from(garnishGroup.querySelectorAll(".custom-splash span")).map(
+    (node) => node.textContent ?? "",
+  );
+  for (const herb of ["Basil leaves", "Mint leaves", "Rosemary sprig", "Thyme sprig"]) {
+    expect(garnishLabels).toContain(herb);
   }
   // Listed once only.
   expect(groups.filter((label) => label === "Wines & vermouths")).toHaveLength(1);

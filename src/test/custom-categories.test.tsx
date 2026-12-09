@@ -34,7 +34,8 @@ it("adds a category of your own and opens it", () => {
   // It is a chip in the category row, empty and open.
   const chip = within(categories()).getByRole("button", { name: /^Sunday drinks/ });
   expect(chip.getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("heading", { name: "Sunday drinks" })).toBeTruthy();
+  // The heading stays Recipes; the chip carries the category.
+  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   expect(screen.getByText(/Nothing filed here yet/)).toBeTruthy();
   // It survives a reload: it is kept in this browser.
   expect(JSON.parse(localStorage.getItem("pourCategories") ?? "[]")).toHaveLength(1);
@@ -45,15 +46,15 @@ it("keeps a drink you filed in a category when it leaves the list", () => {
   fireEvent.change(screen.getByRole("textbox", { name: "New category name" }), { target: { value: "Party" } });
   fireEvent.click(screen.getByRole("button", { name: "Add this category" }));
   // The new category opens straight away, and it starts empty.
-  expect(screen.getByRole("heading", { name: "Party" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   expect(screen.getByText(/Nothing filed here yet/)).toBeTruthy();
 
   // Back to All drinks, where a row can be filed.
   fireEvent.click(within(categories()).getByRole("button", { name: /^All drinks/ }));
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-  // The ten sodas have no bin, so the column is empty on every row.
-  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
+  // The free drinks have no bin, so the column is empty on every row.
+  expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
   expect(screen.queryAllByRole("button", { name: /from your drinks$/ })).toHaveLength(0);
 
   // Opening the category shows what it holds, and nothing else.

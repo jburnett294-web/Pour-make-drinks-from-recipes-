@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 
-import pourIcon from "../../../mobile/assets/icon-192.png";
 import pourLogoMark from "../../../mobile/assets/logo-mark.png";
 import pourLogoWordmark from "../../../mobile/assets/logo-wordmark.png";
 
@@ -25,6 +24,10 @@ const BEZEL_TOP = 14;
 const BEZEL_BOTTOM = 48;
 const FRAME_WIDTH = PHONE_WIDTH + BEZEL_X * 2;
 const FRAME_HEIGHT = PHONE_HEIGHT + BEZEL_TOP + BEZEL_BOTTOM;
+
+// Saved developer tool: the "View as phone" button for a phone-width window.
+// Ask in the chat for developer mode to turn it on, and ask again to turn it off.
+export const DEVELOPER_MODE = true;
 
 type PhoneScreen = "home" | "launching" | "app" | "recents";
 
@@ -48,8 +51,14 @@ export function PhoneFrame({
   onSyncSearch,
   desktopView,
 }: PhoneFrameProps) {
-  const [mode, setMode] = useState<"phone" | "desktop">("phone");
-  const [isNativeMobile, setIsNativeMobile] = useState(false);
+  // Null lets CSS pick the shell by window width, before any script runs. A click then
+  // pins one shell: the phone view, or the app view.
+  const [pinned, setPinned] = useState<"frame" | "app" | null>(null);
+  // Two gates: the dev server, and the saved developer mode. The phone's own page
+  // (?embed=1) renders the app alone, so this chip never shows inside the phone.
+  // Both terms are build-time constants, so a production build turns the chip off in
+  // the bundle itself instead of hiding it at run time.
+  const devTools = import.meta.env.DEV && DEVELOPER_MODE;
   const [scale, setScale] = useState(1);
   const [screen, setScreen] = useState<PhoneScreen>(hasInitialDeepLink ? "launching" : "home");
   const [appMounted, setAppMounted] = useState(hasInitialDeepLink);
@@ -110,7 +119,6 @@ export function PhoneFrame({
     const updateLayout = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      setIsNativeMobile(w <= 760);
 
       const availW = Math.max(280, w - 32);
       const availH = Math.max(360, h - 76);
@@ -313,11 +321,14 @@ export function PhoneFrame({
     setScreen("home");
   }, []);
 
-  if (isNativeMobile || mode === "desktop") {
-    return (
-      <>
-        {!isNativeMobile ? (
-          <div className="fixed top-3 right-3 z-50 flex items-center gap-1.5 rounded-xl border border-border bg-card/95 p-1 shadow-md backdrop-blur">
+  // The page draws both shells, so the first paint is right at every width: CSS shows the
+  // app view on a narrow window and the framed phone on a wide one, before any script runs.
+  // A click then pins one shell: the phone view on a narrow window, or the desktop view.
+  const appShell = pinned === "frame" ? "is-hidden" : pinned === "app" ? "is-shown" : "";
+  const frameShell = pinned === "frame" ? "is-shown" : pinned === "app" ? "is-hidden" : "";
+  const appView = (
+    <div className={`pour-app-shell ${appShell}`}>
+      <div className="pour-wide-only fixed top-3 right-3 z-50 flex items-center gap-1.5 rounded-xl border border-border bg-card/95 p-1 shadow-md backdrop-blur">
             <button
               type="button"
               onClick={() => {
@@ -325,7 +336,7 @@ export function PhoneFrame({
                 setIframeLoaded(false);
                 setReloadKey((k) => k + 1);
                 window.scrollTo(0, 0);
-                setMode("phone");
+                setPinned(null);
               }}
               className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
             >
@@ -340,12 +351,25 @@ export function PhoneFrame({
               <Monitor className="h-3.5 w-3.5" />
               Desktop
             </button>
+      </div>
+      {devTools ? (
+        // A phone-sized window can still ask for the framed view, in developer mode only.
+        <div className="pour-narrow-only fixed top-3 right-3 z-50 flex items-center gap-1.5 rounded-xl border border-border bg-card/95 p-1 shadow-md backdrop-blur">
+            <button
+              type="button"
+              onClick={() => {
+                setPinned("frame");
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              View as phone
+            </button>
           </div>
-        ) : null}
-        {desktopView}
-      </>
-    );
-  }
+      ) : null}
+      {desktopView}
+    </div>
+  );
 
   const scaledW = Math.round(FRAME_WIDTH * scale);
   const scaledH = Math.round(FRAME_HEIGHT * scale);
@@ -354,8 +378,32 @@ export function PhoneFrame({
   const darkChrome = screen !== "app" || appIsDark;
 
   return (
-    <div className="flex h-dvh w-full flex-col items-center justify-center gap-2.5 overflow-hidden bg-background px-4 py-2.5 select-none">
+    <>
+      {appView}
+      <div
+        className={`pour-frame-shell ${frameShell} flex h-dvh w-full flex-col items-center justify-center gap-2.5 overflow-hidden bg-background px-4 py-2.5 select-none`}
+      >
       <div className="flex items-center gap-2">
+        {devTools ? (
+          // In developer mode the phone view has one way out, where the way in sits.
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                const frameSearch = iframeRef.current?.contentWindow?.location.search;
+                if (typeof frameSearch === "string") onSyncSearch?.(frameSearch);
+              } catch {
+                // ignore cross-origin check
+              }
+              setIframeLoaded(false);
+              setPinned("app");
+            }}
+            className="fixed top-3 right-3 z-50 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground shadow-md backdrop-blur transition-colors hover:text-foreground"
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            Exit phone view
+          </button>
+        ) : (
         <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1 shadow-sm">
           <button
             type="button"
@@ -375,7 +423,7 @@ export function PhoneFrame({
                 // ignore cross-origin check
               }
               setIframeLoaded(false);
-              setMode("desktop");
+              setPinned("app");
             }}
             className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
@@ -383,6 +431,7 @@ export function PhoneFrame({
             Desktop
           </button>
         </div>
+        )}
 
         <button
           type="button"
@@ -506,7 +555,7 @@ export function PhoneFrame({
                     >
                       <span className="flex h-16 w-16 items-center justify-center bg-transparent transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
                         <img
-                          src={pourIcon}
+                          src={pourLogoMark}
                           alt="Pour"
                           className="h-full w-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]"
                         />
@@ -530,7 +579,7 @@ export function PhoneFrame({
                       className="flex h-12 w-12 items-center justify-center bg-transparent transition-transform duration-150 hover:scale-105 active:scale-95"
                     >
                       <img
-                        src={pourIcon}
+                        src={pourLogoMark}
                         alt="Pour"
                         className="h-full w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]"
                       />
@@ -590,19 +639,38 @@ export function PhoneFrame({
                     animation: "pour-phone-open 240ms cubic-bezier(.2,.9,.25,1) both",
                   }}
                 >
-                  <div className="grid justify-items-center gap-6">
+                  <div className="relative grid justify-items-center gap-5">
+                    {/* A soft green light behind the lime, so it sits on the screen. */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-11 h-[264px] w-[264px] rounded-full"
+                      style={{
+                        background:
+                          "radial-gradient(circle, rgba(158,201,91,0.20), rgba(158,201,91,0) 74%)",
+                      }}
+                    />
+                    <img
+                      src={pourLogoMark}
+                      alt=""
+                      className="relative block h-24 w-24 object-contain"
+                      style={{
+                        animation: "pour-boot-pop 800ms cubic-bezier(.22,.9,.28,1) both",
+                      }}
+                    />
                     <img
                       src={pourLogoWordmark}
                       alt="Pour"
-                      className="block h-auto w-[220px] object-contain"
+                      className="relative block h-auto w-[196px] object-contain"
                       style={{
-                        animation: "pour-boot-pop 850ms cubic-bezier(.2,.9,.25,1) both",
+                        animation:
+                          "pour-boot-rise 620ms cubic-bezier(.22,.9,.28,1) 220ms both",
                       }}
                     />
-                    <div className="h-[3px] w-[132px] overflow-hidden rounded-full bg-white/12">
+                    <div className="relative h-[3px] w-[128px] overflow-hidden rounded-full bg-white/14">
                       <span
-                        className="block h-full w-[40%] rounded-full bg-[#9ec95b]"
+                        className="block h-full w-[42%] rounded-full"
                         style={{
+                          background: "linear-gradient(90deg, #7fb544, #b6dd63)",
                           animation: "pour-boot-fill 1100ms ease-in-out infinite",
                         }}
                       />
@@ -618,7 +686,7 @@ export function PhoneFrame({
                     <div className="w-full max-w-[270px] overflow-hidden rounded-3xl border border-white/15 bg-[#14202e] shadow-2xl">
                       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
                         <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                          <img src={pourIcon} alt="" className="h-5 w-5 rounded-md" />
+                          <img src={pourLogoMark} alt="" className="h-5 w-5" />
                           <span>Pour</span>
                         </div>
                         <button
@@ -710,6 +778,7 @@ export function PhoneFrame({
         </div>
       </div>
     </div>
+    </>
   );
 }
 

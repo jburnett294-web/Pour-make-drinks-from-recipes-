@@ -37,8 +37,8 @@ it("keeps the recipes picker to the book's drinks, with no way into the book", (
   fireEvent.click(screen.getByRole("button", { name: "Add a custom drink to the side menu" }));
   const picker = screen.getByRole("dialog", { name: "Add drinks to the side menu" });
   const options = within(picker).getAllByRole("button", { name: / to the side menu$/ });
-  // The book's ten sodas, and nothing else from the app.
-  expect(options).toHaveLength(10);
+  // The free app's own drinks, and nothing else from the app.
+  expect(options).toHaveLength(40);
   // The search is the only tool: the button that led into the book is gone.
   expect(within(picker).queryByRole("button", { name: "Browse recipes" })).toBeNull();
   expect(within(picker).getByLabelText("Search recipes to add")).toBeTruthy();

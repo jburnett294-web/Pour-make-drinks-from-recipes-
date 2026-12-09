@@ -15,7 +15,7 @@ function buildEmbedUrl(searchStr: string): string {
   return query ? `/?${query}` : "/?embed=1";
 }
 
-const title = "Pour: make drinks from recipes";
+const title = "Pour - Drinks made from recipes (Alpha Build v1.1)";
 const description =
   "Pick a drink, add each ingredient and watch the glass fill. Cocktails, limeades, wellness drinks and community recipes, step by step.";
 
@@ -24,7 +24,8 @@ const description =
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): RouteSearch => {
     const base = cleanSearch(search["drink"], search["filter"]);
-    const embed = search["embed"] === "1" ? { embed: "1" } : {};
+    // The router reads a bare "1" in the address as the number 1, so compare as text.
+    const embed = String(search["embed"]) === "1" ? { embed: "1" } : {};
     // A pinned theme stays in the URL, so the page and its frames open in it.
     const raw = search["theme"];
     const theme: { theme?: Theme } = raw === "dark" || raw === "light" ? { theme: raw } : {};

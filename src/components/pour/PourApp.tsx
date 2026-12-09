@@ -14,7 +14,15 @@ import {
   statusText,
 } from "@/lib/pour";
 import { showsPlayground } from "@/lib/pour-view";
-import { CARBONATED, DIRTY_SODA_IDS, GARNISHES, RECIPES, type Recipe } from "@/lib/recipes";
+import {
+  CARBONATED,
+  DIRTY_SODA_IDS,
+  FREE_DRINK_IDS,
+  GARNISHES,
+  JUICE_IDS,
+  RECIPES,
+  type Recipe,
+} from "@/lib/recipes";
 
 type FilterOption = { id: string; label: string; paid: boolean; builtin?: boolean };
 type CustomCategory = { id: string; label: string; members: string[] };
@@ -33,8 +41,8 @@ const FILTERS: FilterOption[] = [
 ];
 // These are screens and the built-in drink categories, so they cannot be taken away.
 const LOCKED_FILTERS = new Set(["all", "comm", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal"]);
-// All 10 default drinks in the current categories come with the free version and cannot be removed.
-const DEFAULT_RECIPE_IDS = DIRTY_SODA_IDS;
+// The sodas and the juices come with the free version, so they cannot be removed.
+const DEFAULT_RECIPE_IDS = FREE_DRINK_IDS;
 const BOOK_EMPTY_CATEGORIES = new Set(["all", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal"]);
 
 const DEFAULT_RECIPE = RECIPES[0] as Recipe;
@@ -143,10 +151,11 @@ const CUSTOM_INGREDIENTS = [
   { id: "chocolate-bitters", label: "Chocolate bitters", color: "#594034", category: "bitters" },
   { id: "grapefruit-bitters", label: "Grapefruit bitters", color: "#D78B68", category: "bitters" },
   { id: "orange-bitters", label: "Orange bitters", color: "#C9782F", category: "bitters" },
-  { id: "basil", label: "Basil leaves", color: "#448D53", category: "herbs" },
-  { id: "mint", label: "Mint leaves", color: "#42A86B", category: "herbs" },
-  { id: "rosemary", label: "Rosemary sprig", color: "#52774D", category: "herbs" },
-  { id: "thyme", label: "Thyme sprig", color: "#809553", category: "herbs" },
+  // Herbs sit with the garnishes: one group on the list, not two.
+  { id: "basil", label: "Basil leaves", color: "#448D53", category: "garnishes" },
+  { id: "mint", label: "Mint leaves", color: "#42A86B", category: "garnishes" },
+  { id: "rosemary", label: "Rosemary sprig", color: "#52774D", category: "garnishes" },
+  { id: "thyme", label: "Thyme sprig", color: "#809553", category: "garnishes" },
   { id: "blackberries", label: "Blackberries", color: "#63344D", category: "garnishes" },
   { id: "cocktail-cherry", label: "Cocktail cherry", color: "#BA263D", category: "garnishes" },
   { id: "cucumber-ribbon", label: "Cucumber ribbon", color: "#87B95B", category: "garnishes" },
@@ -195,7 +204,6 @@ const CUSTOM_INGREDIENT_GROUPS = [
   { id: "syrups", label: "Syrups & sweeteners" },
   { id: "other", label: "Other essentials" },
   // Non-liquid ingredients and garnishes at the bottom.
-  { id: "herbs", label: "Herbs" },
   { id: "seasonings", label: "Seasonings" },
   { id: "garnishes", label: "Garnishes" },
 ] as const;
@@ -472,6 +480,8 @@ function CategoryIcon({ category }: { category: string }) {
 function drinkKind(recipe: Recipe): string {
   // A dirty soda is a soda first: its taste does not make it a Sweet drink here.
   if (DIRTY_SODA_IDS.has(recipe.id)) return "Sodas";
+  // The free juices are juices first, even though their fruit reads healthy.
+  if (JUICE_IDS.has(recipe.id)) return "Juices";
   const character = characterOf(recipe.ing);
   if (character.boozy) return "Boozy";
   if (character.sweet) return "Sweet";
@@ -511,7 +521,6 @@ const POURED_CATEGORIES = new Set(["liquors", "liqueurs", "juices", "mixers", "w
 const UNIT_OF_CATEGORY: Record<string, "pinch" | "dash" | "piece" | "garnish" | "cup"> = {
   seasonings: "pinch",
   bitters: "dash",
-  herbs: "piece",
   garnishes: "garnish",
   ice: "cup",
 };
@@ -535,9 +544,6 @@ const fractionOf = (value: number) => {
 
 function IngredientUnitIcon({ category }: { category: string }) {
   if (category === "seasonings") return <OpenHandIcon />;
-  if (category === "herbs") {
-    return <svg className="ingredient-unit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5C12 3.5 5 6 5 13a6 6 0 0 0 6 6c7 0 9.5-7 9.5-15.5Z" /><path d="M3.5 21c3-5 6.5-8.5 12-12" /></svg>;
-  }
   if (category === "bitters") {
     return <svg className="ingredient-unit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5S6.5 10 6.5 14.5a5.5 5.5 0 0 0 11 0C17.5 10 12 3.5 12 3.5Z" /><path d="M9.5 15.5a2.5 2.5 0 0 0 2.5 2.5" /></svg>;
   }
@@ -814,7 +820,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
             <div className="custom-glass-wrap">
               <div className={`custom-glass${mixing === "shake" ? " shake" : ""}`}>
               <div className="custom-liquid">
-                {pours.filter((pour) => pour.category !== "garnishes" && pour.category !== "bitters" && pour.category !== "herbs").map((pour, index) => (
+                {pours.filter((pour) => pour.category !== "garnishes" && pour.category !== "bitters").map((pour, index) => (
                   <div
                     key={`${pour.id}-${index}`}
                     className="custom-layer"
@@ -1243,18 +1249,17 @@ function Stage({
   added,
   round,
   status,
+  title,
   actionAnimation,
-  delayedGarnishIndices,
-  completedGarnishIndices,
   onActionAnimationEnd,
 }: {
   recipe: Recipe;
   added: number[];
   round: number;
   status: string;
+  /** The drink's name, shown beside the glass when it is open. */
+  title?: string;
   actionAnimation: "shake" | "stir" | null;
-  delayedGarnishIndices: number[];
-  completedGarnishIndices: number[];
   onActionAnimationEnd: () => void;
 }) {
   let filled = 0;
@@ -1291,11 +1296,9 @@ function Stage({
           {fizzy && filled > 0 ? BUBBLES.map((style, n) => <i key={n} style={style} />) : null}
         </div>
         <div className="gar">
+          {/* A garnish lands on the glass the moment its ingredient is added. */}
           {added.flatMap((k) => {
             const ingredientName = recipe.ing[k]?.n ?? "";
-            const delayed = delayedGarnishIndices.includes(k);
-            if (delayed && !completedGarnishIndices.includes(k)) return [];
-            if (!delayed && ["Cinnamon", "Orange peel"].includes(ingredientName)) return [];
             return (GARNISHES[ingredientName] ?? []).map((piece, n) => (
               <Garnish key={`${round}-${k}-${n}`} piece={piece} />
             ));
@@ -1318,10 +1321,32 @@ function Stage({
           </svg>
         ) : null}
       </div>
-      <p className="status" aria-live="polite">
-        {status}
-      </p>
+      <div className="stage-copy">
+        {title ? <h2 className="stage-title">{title}</h2> : null}
+        <p className="status" aria-live="polite">
+          {status}
+        </p>
+      </div>
     </div>
+  );
+}
+
+function BackArrowIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="m11 18-6-6 6-6" />
+    </svg>
   );
 }
 
@@ -1355,18 +1380,6 @@ function Maker({
   );
   const actionStepsDone = actionStepIndices.every((index) => completedActionSteps.includes(index));
   const garnishStepSet = new Set(garnishStepIndices);
-  const delayedGarnishIndices = Array.from(
-    new Set(
-      garnishStepIndices.flatMap((index) => stepIngredientIndices(recipe, recipe.steps[index] ?? "")),
-    ),
-  );
-  const completedGarnishIndices = Array.from(
-    new Set(
-      garnishStepIndices
-        .filter((index) => steps.includes(index))
-        .flatMap((index) => stepIngredientIndices(recipe, recipe.steps[index] ?? "")),
-    ),
-  );
   useEffect(() => {
     const ingredientValidSteps = new Set(
       steps.filter((stepIndex) =>
@@ -1429,10 +1442,9 @@ function Maker({
         recipe={recipe}
         added={added}
         round={round}
+        title={recipe.name}
         status={statusText(recipe, added.length, steps.length)}
         actionAnimation={actionQueue[0]?.type ?? null}
-        delayedGarnishIndices={delayedGarnishIndices}
-        completedGarnishIndices={completedGarnishIndices}
         onActionAnimationEnd={finishActionAnimation}
       />
       <div className="panel">
@@ -1623,7 +1635,7 @@ function Locked({ recipe, onPay, onOpen }: { recipe: Recipe; onPay: (mode: PayMo
   if (recipe.free) {
     return (
       <>
-        <Stage recipe={recipe} added={[]} round={0} status="Open this drink" actionAnimation={null} delayedGarnishIndices={[]} completedGarnishIndices={[]} onActionAnimationEnd={() => {}} />
+        <Stage recipe={recipe} added={[]} round={0} status="Open this drink" actionAnimation={null} onActionAnimationEnd={() => {}} />
         <div className="panel">
           <p className="meta">Free to make</p>
           <div className="lockcard">
@@ -1639,7 +1651,7 @@ function Locked({ recipe, onPay, onOpen }: { recipe: Recipe; onPay: (mode: PayMo
   }
   return (
     <>
-      <Stage recipe={recipe} added={[]} round={0} status="Unlock to make this drink" actionAnimation={null} delayedGarnishIndices={[]} completedGarnishIndices={[]} onActionAnimationEnd={() => {}} />
+      <Stage recipe={recipe} added={[]} round={0} status="Unlock to make this drink" actionAnimation={null} onActionAnimationEnd={() => {}} />
       <div className="panel">
         <p className="meta">Pour Plus recipe</p>
         <div className="lock">
@@ -1816,6 +1828,8 @@ export function PourApp({
   // screen is really open, and the recipe behind them must not paint in that gap.
   const inTransition = communityLeaving || bookExiting || bookHandingOver;
   const customOpen = showsPlayground(drinkId) && !selectedMadeDrink && !communityOpen && !allDrinksOpen && !inTransition;
+  // A drink is open: the rail's recipes icon leads back to the book you picked it from.
+  const recipeOpen = !customOpen && !showingBook && !showingCommunity && !inTransition;
   const [sideOpen, setSideOpen] = useState(false);
   const [pinPickerOpen, setPinPickerOpen] = useState(false);
   // The search beside the picker's heading, which narrows the drinks it lists.
@@ -1863,6 +1877,26 @@ export function PourApp({
     setAllDrinksOpen(false);
     onHome();
   }, [onHome]);
+  // The drink the rail's back arrow leads back to, so the book opens on its own row.
+  const bookReturnId = useRef<string | null>(null);
+  useEffect(() => {
+    const wanted = bookReturnId.current;
+    if (!showingBook || !wanted) return;
+    bookReturnId.current = null;
+    // One frame later the book has drawn its rows and can be scrolled to the drink.
+    const frame = requestAnimationFrame(() => {
+      const row = Array.from(document.querySelectorAll<HTMLElement>(".all-drink-entry")).find(
+        (entry) => entry.getAttribute("data-recipe-id") === wanted,
+      );
+      row?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showingBook]);
+  const returnToBook = () => {
+    bookReturnId.current = selectedMadeDrink ? `custom-${selectedMadeDrink.id}` : recipe.id;
+    setAllDrinksOpen(true);
+    onHome();
+  };
   const saveProfileName = () => {
     const name = profileDraft.trim() || "Guest";
     setProfileName(name);
@@ -2231,7 +2265,7 @@ export function PourApp({
   // Taking a drink off the list: it leaves the book, the rail's flyout and any favourites,
   // and stays off until it is put back by clearing this browser's save.
   const removeRecipe = (id: string) => {
-    // The ten the free app comes with stay put.
+    // The drinks the free app comes with stay put.
     if (DEFAULT_RECIPE_IDS.has(id)) return;
     if (personalMadeDrinks.some((drink) => drink.id === id)) {
       removePersonalDrink(id);
@@ -2506,10 +2540,10 @@ export function PourApp({
     communitySort === "recent" ? communityRecent : communitySort === "downloaded" ? communityDownloaded : communityLoved;
   const communityBoard = communityOrdered.slice(0, communityShown);
 
-  // The book holds the ten drinks that come with Pour, plus the drinks you save yourself.
+  // The book holds the drinks that come with Pour, plus the drinks you save yourself.
   const bookRecipes = useMemo(
     () => [
-      ...RECIPES.filter((drink) => DIRTY_SODA_IDS.has(drink.id)),
+      ...RECIPES.filter((drink) => FREE_DRINK_IDS.has(drink.id)),
       ...personalMadeDrinks.map((drink) => savedDrinkToRecipe(drink)),
     ],
     [personalMadeDrinks],
@@ -2560,27 +2594,28 @@ export function PourApp({
     if (!wanted) return orderedRecipes;
     return orderedRecipes.filter((item) => item.name.toLowerCase().includes(wanted));
   }, [orderedRecipes, recipeSearch]);
-  const bookHeading = bookFilter === "all"
-    ? "Recipes"
-    : allFilters.find((item) => item.id === bookFilter)?.label ?? "Recipes";
+  // The book always calls itself Recipes: the category chips carry the choice.
+  const bookHeading = "Recipes";
 
-  const renderFilter = (f: (typeof FILTERS)[number]) => {
+  const renderFilter = (f: (typeof FILTERS)[number], rail = false) => {
     // Community and Recipes are screens, so their chips stay pressed while that
     // screen shows; the other categories follow the current filter.
     const on = f.id === "comm" ? showingCommunity : f.id === "all" ? showingBook : f.id === activeFilter && !showingCommunity && !showingBook;
+    // With a drink open, the rail's recipes icon is a back arrow to the book.
+    const back = rail && recipeOpen && f.id === "all";
     return (
       <button
         key={f.id}
         type="button"
-        className="chip"
-        title={f.label}
-        aria-label={f.label}
-        aria-pressed={on}
-        aria-expanded={on && (listOpen || (f.id === "all" && showingBook))}
-        onClick={() => chooseFilter(f.id)}
+        className={back ? "chip back" : "chip"}
+        title={back ? "Back to the recipes" : f.label}
+        aria-label={back ? "Back to the recipes" : f.label}
+        aria-pressed={back ? false : on}
+        aria-expanded={back ? false : on && (listOpen || (f.id === "all" && showingBook))}
+        onClick={back ? returnToBook : () => chooseFilter(f.id)}
       >
         <span className="category-icon">
-          <CategoryIcon category={f.id} />
+          {back ? <BackArrowIcon /> : <CategoryIcon category={f.id} />}
         </span>
         <span className="category-label">{f.label}</span>
         {f.paid ? (
@@ -3075,7 +3110,7 @@ export function PourApp({
               </p>
             ) : null}
             <div className="community-recipes all-drink-recipes">
-              {/* Locked drinks sink, and the free app's ten stay at the top of Healthy,
+              {/* Locked drinks sink, and the free app's own stay at the top of Healthy,
                   Sweet and Boozy. */}
               {[...foundRecipes]
                 .sort((a, b) => Number(isLocked(a, access)) - Number(isLocked(b, access))
@@ -3084,7 +3119,7 @@ export function PourApp({
                 .map((r) => {
                   const isFavorite = favoriteDrinkIds.includes(r.id);
                   return (
-                  <div key={r.id} className="all-drink-entry">
+                  <div key={r.id} className="all-drink-entry" data-recipe-id={r.id}>
                     <button
                       type="button"
                       className="community-recipe all-drink-recipe"
@@ -3174,8 +3209,8 @@ export function PourApp({
           <CategoryIcon category="home" />
         </button>
         <div className="tabs filters" role="group" aria-label="Drink navigation">
-          {FILTERS.filter((f) => f.id === "all").map(renderFilter)}
-          {FILTERS.filter((f) => f.id === "comm").map(renderFilter)}
+          {FILTERS.filter((f) => f.id === "all").map((f) => renderFilter(f, true))}
+          {FILTERS.filter((f) => f.id === "comm").map((f) => renderFilter(f, true))}
           {anyPurchase ? (
             <button type="button" className="chip end-demo" title="End demo: reset purchases" aria-label="End demo: reset purchases" onClick={relock}>
               <svg className="category-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

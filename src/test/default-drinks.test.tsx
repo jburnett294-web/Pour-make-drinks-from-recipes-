@@ -124,11 +124,11 @@ it("will not remove a free drink, but removes one you saved", () => {
   )!;
   expect(row.querySelector(".drink-kept")?.childElementCount).toBe(0);
 
-  // The drink you saved can go, and the ten free drinks stay.
+  // The drink you saved can go, and the free drinks stay.
   const before = rows().length;
-  expect(before).toBe(11);
+  expect(before).toBe(41);
   fireEvent.click(screen.getByRole("button", { name: `Remove ${saved.name} from your drinks` }));
   expect(rows().length).toBe(before - 1);
   expect(rows().some((entry) => entry.name === saved.name)).toBe(false);
-  expect(rows().filter((entry) => entry.kept).length).toBe(10);
+  expect(rows().filter((entry) => entry.kept).length).toBe(40);
 });
