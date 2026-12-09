@@ -15,7 +15,7 @@ function buildEmbedUrl(searchStr: string): string {
   return query ? `/?${query}` : "/?embed=1";
 }
 
-const title = "Pour - Drinks made from recipes (Alpha Build v1.1)";
+const title = "Pour - Drinks from recipes (Alpha Build v1.1)";
 const description =
   "Pick a drink, add each ingredient and watch the glass fill. Cocktails, limeades, wellness drinks and community recipes, step by step.";
 
