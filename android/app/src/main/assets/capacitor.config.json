@@ -1,6 +1,6 @@
 {
 	"appId": "app.pour.drinks",
-	"appName": "Pour - Drinks made from recipes (Alpha Build v1.0)",
+	"appName": "Pour - Drinks made from recipes (Alpha Build v1.1)",
 	"webDir": "mobile/www",
 	"android": {
 		"allowMixedContent": false
