@@ -37,14 +37,23 @@ const render = (drink: string, filter: string) => {
 // The start-up screen, drawn before the app's own first frame and faded out once it is up.
 const boot = document.createElement("div");
 boot.innerHTML = `${BOOT_HTML}`;
-document.body.appendChild(boot.firstElementChild!);
+// Append the whole start-up screen, so nothing in it is left behind.
+document.body.append(...Array.from(boot.childNodes));
+const bootStartedAt = Date.now();
 const finishBoot = () => {
   const screen = document.getElementById("pour-boot");
   if (!screen) return;
-  screen.classList.add("done");
-  window.setTimeout(() => screen.remove(), 600);
+  // Hold the screen until the word mark has come in, so no animation is cut short.
+  const wait = Math.max(0, 1100 - (Date.now() - bootStartedAt));
+  window.setTimeout(() => {
+    screen.classList.add("done");
+    window.setTimeout(() => {
+      screen.remove();
+      document.documentElement.classList.remove("pour-booting");
+    }, 600);
+  }, wait);
 };
-if (document.readyState === "complete") window.setTimeout(finishBoot, 700);
-else window.addEventListener("load", () => window.setTimeout(finishBoot, 700));
+if (document.readyState === "complete") finishBoot();
+else window.addEventListener("load", finishBoot);
 
 render(search.drink ?? PLAYGROUND_DRINK, search.filter ?? DEFAULT_FILTER);
