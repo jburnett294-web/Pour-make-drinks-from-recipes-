@@ -12,7 +12,8 @@ export type Access = { unlocked: boolean; owned: string[] };
 export function isLocked(recipe: Recipe, access: Access): boolean {
   if (access.unlocked) return false;
   if (recipe.cat === "comm") return true;
-  if (characterOf(recipe.ing).boozy && !access.owned.includes(recipe.id)) return true;
+  // A drink marked non-alcoholic never locks on a spirit word in its ingredients.
+  if (!recipe.na && characterOf(recipe.ing).boozy && !access.owned.includes(recipe.id)) return true;
   return !recipe.free && !recipe.na && !access.owned.includes(recipe.id);
 }
 
@@ -81,7 +82,10 @@ export function matchesFilter(recipe: Recipe, filter: string): boolean {
 export function formatQty(ingredient: Ingredient, servings: number, oz: boolean): string {
   const amount = ingredient.a * servings;
   if (ingredient.u === "ml") {
-    return oz ? `${Math.round((amount / 29.5735) * 4) / 4} oz` : `${amount} mL`;
+    if (!oz) return `${amount} mL`;
+    // A real amount never reads "0 oz": the smallest shown is a quarter ounce.
+    const quarters = Math.round((amount / 29.5735) * 4);
+    return `${(amount > 0 && quarters === 0 ? 1 : quarters) / 4} oz`;
   }
   return `${amount} ${ingredient.u}`;
 }
@@ -96,8 +100,9 @@ export function fillPercent(recipe: Recipe, index: number): number {
 }
 
 export function statusText(recipe: Recipe, addedCount: number, stepsDone: number): string {
-  const left = recipe.ing.length - addedCount;
-  const stepsLeft = recipe.steps.length - stepsDone;
+  // Counts stop at zero, so a step or an ingredient added twice never shows a minus.
+  const left = Math.max(0, recipe.ing.length - addedCount);
+  const stepsLeft = Math.max(0, recipe.steps.length - stepsDone);
   if (left === 0 && stepsLeft === 0) return `Ready to serve. Enjoy your ${recipe.name}.`;
   if (left > 0) return `${left} ingredient${left > 1 ? "s" : ""} left to add`;
   return `All ingredients in. ${stepsLeft} step${stepsLeft > 1 ? "s" : ""} to go`;

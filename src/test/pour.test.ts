@@ -18,6 +18,19 @@ describe("recipe locks", () => {
     }
   });
 
+  it("does not lock a non-alcoholic drink that names a spirit", () => {
+    const naBoozy: Recipe = {
+      ...recipe("dirtycherrycola"),
+      id: "test-na-rum",
+      na: true,
+      free: false,
+      ing: [{ n: "Rum extract", a: 2, u: "dashes" }],
+    };
+    expect(isLocked(naBoozy, none)).toBe(false);
+    // The same drink without the non-alcoholic mark still locks.
+    expect(isLocked({ ...naBoozy, na: false }, none)).toBe(true);
+  });
+
   it("opens community recipes only with the subscription", () => {
     expect(isLocked(recipe("hibiscusfizz"), { unlocked: false, owned: ["hibiscusfizz"] })).toBe(
       true,
@@ -33,6 +46,13 @@ describe("amounts", () => {
     expect(formatQty(tequila, 3, false)).toBe("180 mL");
     expect(formatQty(tequila, 1, true)).toBe("2 oz");
     expect(formatQty({ n: "Mint", a: 8, u: "leaves" }, 2, true)).toBe("16 leaves");
+  });
+
+  it("shows a quarter ounce for a small amount, never zero", () => {
+    expect(formatQty({ n: "Bitters", a: 1, u: "ml" }, 1, true)).toBe("0.25 oz");
+    expect(formatQty({ n: "Bitters", a: 5, u: "ml" }, 1, true)).toBe("0.25 oz");
+    expect(formatQty({ n: "Bitters", a: 0, u: "ml" }, 1, true)).toBe("0 oz");
+    expect(formatQty({ n: "Bitters", a: 1, u: "ml" }, 1, false)).toBe("1 mL");
   });
 
   it("fills the glass bar by bar until every liquid is in", () => {
@@ -56,5 +76,15 @@ describe("status line", () => {
     expect(statusText(r, 2, 0)).toBe(`${total - 2} ingredients left to add`);
     expect(statusText(r, total, r.steps.length - 1)).toBe("All ingredients in. 1 step to go");
     expect(statusText(r, total, r.steps.length)).toBe(`Ready to serve. Enjoy your ${r.name}.`);
+  });
+
+  it("never counts below zero", () => {
+    const r = recipe("dirtycherrycola");
+    expect(statusText(r, r.ing.length, r.steps.length + 2)).toBe(
+      `Ready to serve. Enjoy your ${r.name}.`,
+    );
+    expect(statusText(r, r.ing.length + 3, r.steps.length - 1)).toBe(
+      "All ingredients in. 1 step to go",
+    );
   });
 });
