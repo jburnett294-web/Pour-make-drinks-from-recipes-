@@ -6,8 +6,8 @@ const openLab = () => {
   // Pour Plus is on: a spirit cannot go in the glass without it.
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
-  fireEvent.click(screen.getByText("Ice"));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(document.querySelector('[data-ingredient-group="ice"] > summary')!);
 };
 
 const fill = () => document.querySelector(".custom-fill")?.textContent ?? "";
@@ -40,7 +40,7 @@ it("fills the glass with ice once the drink is stirred, because the ice stays in
   for (let tap = 0; tap < 3; tap += 1) fireEvent.click(juice()[0]!);
   expect(fill()).toBe("6 / 18 oz capacity");
 
-  fireEvent.click(screen.getByText("Ice"));
+  fireEvent.click(document.querySelector('[data-ingredient-group="ice"] > summary')!);
   fireEvent.click(iceChip("+1 cup"));
   fireEvent.click(screen.getByRole("button", { name: /Add 1 cup of Crushed ice/ }));
   // Still shaken, so the ice adds nothing yet.

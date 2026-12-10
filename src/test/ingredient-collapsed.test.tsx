@@ -4,7 +4,7 @@ import { PourApp } from "@/components/pour/PourApp";
 
 it("opens the playground with every ingredient list collapsed", () => {
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
 
   const lists = Array.from(document.querySelectorAll<HTMLDetailsElement>(".custom-splashes > .custom-ingredient-group"));
   expect(lists.length).toBeGreaterThan(5);

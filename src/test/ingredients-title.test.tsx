@@ -12,7 +12,7 @@ it("puts the ingredient sub-dropdowns inside a top-level Ingredients dropdown", 
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
 
   const labels = Array.from(document.querySelectorAll(".custom-controls .custom-name-label")).map(
     (label) => label.textContent,
@@ -25,8 +25,11 @@ it("puts the ingredient sub-dropdowns inside a top-level Ingredients dropdown", 
 
   const summary = screen.getByText("Ingredients").closest("summary");
   expect(summary?.parentElement).toBe(dropdown);
-  expect(summary?.nextElementSibling?.className).toContain("custom-splashes");
-  expect(screen.getByRole("group", { name: "Ingredients" })).toBe(summary?.nextElementSibling);
+  // The search sits between the header and the list, out of the scroll area.
+  expect(summary?.nextElementSibling?.className).toContain("custom-ingredient-search-row");
+  const list = summary?.nextElementSibling?.nextElementSibling;
+  expect(list?.className).toContain("custom-splashes");
+  expect(screen.getByRole("group", { name: "Ingredients" })).toBe(list);
 
   fireEvent.click(summary!);
   expect(dropdown?.open).toBe(true);

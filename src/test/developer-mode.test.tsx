@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { DEVELOPER_MODE, PhoneFrame } from "@/components/pour/PhoneFrame";
 import { Route } from "@/routes/index";
 
-// Developer mode adds a "View as phone" chip to the app view at a phone-width window.
-// The same chip turns into "Exit phone view" on the framed phone, so the way out sits
-// where the way in was. These tests keep a later edit from breaking that silently.
+// Developer mode adds one dev menu to the page: a Phone/Desktop switch, Home, relaunch,
+// the theme button and the scroll-speed slider. The same menu shows in both views, so the
+// way out of the phone sits where the way in was. These tests keep a later edit from
+// breaking that silently.
 
 const APP_MARKER = "app-view";
 
@@ -33,39 +34,45 @@ describe("developer mode phone view", () => {
     expect(screen.getByTestId(APP_MARKER)).toBeTruthy();
   });
 
-  it("shows the chip only while the saved developer mode is on", () => {
+  it("shows the dev menu only while the saved developer mode is on", () => {
     renderFrame();
-    // Guards the switch itself: the chip must never show while mode is off.
+    // Guards the switch itself: the menu must never show while mode is off.
     if (DEVELOPER_MODE) {
-      expect(screen.getByRole("button", { name: "View as phone" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Phone" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Desktop" })).toBeTruthy();
+      expect(screen.getByLabelText("Scroll speed")).toBeTruthy();
     } else {
-      expect(screen.queryByRole("button", { name: "View as phone" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Exit phone view" })).toBeNull();
+      // The public build has no dev menu at all. The plain chips may still sit in the
+      // page for the other view, so the menu itself is the thing to check.
+      expect(screen.queryByTestId("dev-menu")).toBeNull();
+      expect(screen.queryByLabelText("Scroll speed")).toBeNull();
     }
   });
 
   it.runIf(DEVELOPER_MODE)("pins the phone view, then the app view again", () => {
     const shells = renderFrame();
-    fireEvent.click(screen.getByRole("button", { name: "View as phone" }));
+    fireEvent.click(screen.getByRole("button", { name: "Phone" }));
 
     expect(shells.frame.className).toContain("is-shown");
     expect(shells.app.className).toContain("is-hidden");
 
-    fireEvent.click(screen.getByRole("button", { name: "Exit phone view" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desktop" }));
 
     expect(shells.app.className).toContain("is-shown");
     expect(shells.frame.className).toContain("is-hidden");
   });
 
-  it.runIf(DEVELOPER_MODE)("opens the phone view again after an exit", () => {
+  it.runIf(DEVELOPER_MODE)("keeps one menu in both views", () => {
     const shells = renderFrame();
-    fireEvent.click(screen.getByRole("button", { name: "View as phone" }));
-    fireEvent.click(screen.getByRole("button", { name: "Exit phone view" }));
-    // The exit leaves the page in its desktop mode, which must not block the way back in.
-    fireEvent.click(screen.getByRole("button", { name: "View as phone" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desktop" }));
+    // The menu does not move or leave when the format changes.
+    expect(screen.getByRole("button", { name: "Phone" })).toBeTruthy();
+    expect(screen.getByLabelText("Scroll speed")).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "Phone" }));
     expect(shells.frame.className).toContain("is-shown");
-    expect(shells.app.className).toContain("is-hidden");
+    expect(screen.getByRole("button", { name: "Desktop" })).toBeTruthy();
+    expect(screen.getByLabelText("Scroll speed")).toBeTruthy();
   });
 
   it("keeps the embed flag from the address, as a number or as text", () => {

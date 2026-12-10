@@ -1,0 +1,61 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
+import { expect, it } from "vitest";
+
+import { PourApp } from "@/components/pour/PourApp";
+
+// A drink opened from Community goes back to Community, so the rail's own
+// Community chip becomes the back arrow.
+
+function App() {
+  const [drink, setDrink] = useState("");
+  return (
+    <PourApp
+      drinkId={drink}
+      filter="comm"
+      onPick={setDrink}
+      onHome={() => setDrink("")}
+      onFilter={() => {}}
+    />
+  );
+}
+
+const rail = () => document.querySelector("#side") as HTMLElement;
+
+const openCommunityDrink = () => {
+  localStorage.setItem("pourPlus", "1");
+  render(<App />);
+  // Open Community from the rail, then pick a drink from its board.
+  fireEvent.click(within(rail()).getByRole("button", { name: "Community" }));
+  const card = [...document.querySelectorAll(".community-recipes button")].find((button) =>
+    button.textContent?.includes("Cucumber Rose Water"),
+  );
+  fireEvent.click(card!);
+};
+
+it("turns the rail's Community chip into a back arrow", async () => {
+  openCommunityDrink();
+  // Community fades out before the drink screen takes over.
+  const back = await waitFor(() =>
+    within(rail()).getByRole("button", { name: "Back to Community" }),
+  );
+  // The arrow sits in the Community chip's place.
+  const paths = Array.from(back.querySelectorAll("svg path"));
+  // The arrow comes first; the chip's lock mark may follow it.
+  expect(paths.slice(0, 2).map((path) => path.getAttribute("d"))).toEqual([
+    "M19 12H5",
+    "m11 18-6-6 6-6",
+  ]);
+  // The recipes chip stays a book: this drink did not come from the book.
+  expect(within(rail()).queryByRole("button", { name: "Back to the recipes" })).toBeNull();
+});
+
+it("takes the arrow back to Community", async () => {
+  openCommunityDrink();
+  const back = await waitFor(() =>
+    within(rail()).getByRole("button", { name: "Back to Community" }),
+  );
+  fireEvent.click(back);
+  expect(document.querySelector(".community-screen")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Back to Community" })).toBeNull();
+});

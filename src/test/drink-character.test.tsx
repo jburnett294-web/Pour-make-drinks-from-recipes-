@@ -7,7 +7,7 @@ const openLab = () => {
   localStorage.setItem("pourPlus", "1");
   // Close the All drinks book to get to the playground behind it.
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
 };
 
@@ -35,21 +35,30 @@ it("sits the three marks above Shake and Stir", () => {
   expect(group.parentElement).toBe(shake.closest(".custom-mix-actions")!.parentElement);
 });
 
-it("lights healthy for a juice and boozy for a spirit", () => {
+it("lets the maker mark the mix, and the ingredients do not", () => {
   openLab();
   // Nothing in the glass yet: nothing lit.
   expect(marks().healthy.getAttribute("aria-label")).toBe("Not healthy");
 
+  // A juice, a syrup and a spirit leave every mark alone: the maker sets them.
   add("Lime juice");
   add("Simple syrup");
-  expect(marks().healthy.getAttribute("aria-label")).toBe("Healthy drink");
-  // Juice and syrup are healthy, but they are not a sweet drink on their own.
+  add("Vodka");
+  expect(marks().healthy.getAttribute("aria-label")).toBe("Not healthy");
   expect(marks().sweet.getAttribute("aria-label")).toBe("Not sweet");
   expect(marks().boozy.getAttribute("aria-label")).toBe("Not boozy");
 
-  // A spirit makes it boozy, and no longer healthy.
-  add("Vodka");
-  expect(marks().boozy.getAttribute("aria-label")).toBe("Boozy drink");
+  // One tap marks it, and a second tap takes the mark away.
+  fireEvent.click(marks().healthy);
+  expect(marks().healthy.getAttribute("aria-label")).toBe("Healthy drink");
+  expect(marks().healthy.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(marks().healthy);
   expect(marks().healthy.getAttribute("aria-label")).toBe("Not healthy");
+
+  // Each mark stands on its own.
+  fireEvent.click(marks().boozy);
+  fireEvent.click(marks().sweet);
+  expect(marks().boozy.getAttribute("aria-label")).toBe("Boozy drink");
   expect(marks().sweet.getAttribute("aria-label")).toBe("Sweet drink");
+  expect(marks().healthy.getAttribute("aria-label")).toBe("Not healthy");
 });

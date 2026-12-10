@@ -32,7 +32,7 @@ describe("community shelf", () => {
       vi.advanceTimersByTime(400);
     });
 
-    const shelf = screen.getByRole("dialog", { name: /community recipes/i });
+    const shelf = screen.getByRole("region", { name: /community recipes/i });
     expect(within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ })).toBeTruthy();
     // The shelves moved to the profile: Community keeps the board only.
     expect(within(shelf).queryByRole("heading", { name: "Saved drinks" })).toBeNull();
@@ -59,7 +59,7 @@ describe("community shelf", () => {
       vi.advanceTimersByTime(400);
     });
 
-    const shelf = screen.getByRole("dialog", { name: /community recipes/i });
+    const shelf = screen.getByRole("region", { name: /community recipes/i });
     // The board opens on the most loved drinks, whatever the other chips say.
     fireEvent.click(within(shelf).getByRole("button", { name: "Most loved" }));
     const board = within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ }).closest("section")!;
@@ -88,7 +88,7 @@ describe("community shelf", () => {
       vi.advanceTimersByTime(400);
     });
 
-    const shelf = screen.getByRole("dialog", { name: /community recipes/i });
+    const shelf = screen.getByRole("region", { name: /community recipes/i });
     const board = within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ }).closest("section")!;
     const downloadButtons = within(board).getAllByRole("button", { name: /^Download / });
     expect(downloadButtons.length).toBeGreaterThanOrEqual(3);

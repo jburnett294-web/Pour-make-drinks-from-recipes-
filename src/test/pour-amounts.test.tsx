@@ -23,7 +23,7 @@ const openLab = () => {
   // Pour Plus is on: a spirit cannot go in the glass without it.
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
 };
 
@@ -99,7 +99,7 @@ it("keeps the amounts as chips on the list, with the unit mark on every row", ()
 
 it("measures ice in cups, half a cup and up, without filling the glass", () => {
   openLab();
-  fireEvent.click(screen.getByText("Ice"));
+  fireEvent.click(document.querySelector('[data-ingredient-group="ice"] > summary')!);
   const row = amountsIn("Ice");
   expect(within(row).getAllByRole("button").map((button) => button.textContent))
     .toEqual(["+½ cup", "+1 cup", "+1½ cups", "+2 cups", "+2½ cups", "+3 cups"]);

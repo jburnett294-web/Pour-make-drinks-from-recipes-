@@ -215,11 +215,6 @@
   to { opacity: 1; transform: none; }
 }
 
-@keyframes community-enter {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-
 @keyframes screen-exit {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(-12px) scale(0.99); }
@@ -359,16 +354,13 @@
   .mmsg { margin: 1em 0; }
   .mrow { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
 
-  .community-screen { position: fixed; inset: 0; z-index: 40; overflow-y: auto; padding: max(24px, env(safe-area-inset-top, 0px)) clamp(16px, 5vw, 64px) 40px; background: var(--background); color: var(--foreground); }
-  .custom-screen, .all-drinks-inline { animation: screen-enter 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  /* Community glides in over whatever was open, which fades away underneath it. */
-  .community-screen { animation: community-enter 0.34s cubic-bezier(0.4, 0, 0.2, 1) both; will-change: opacity, transform; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+  /* Community is a page in the main window, not a window of its own: it takes the
+     content column beside the rail, so the rail stays in view and in reach. */
+  .community-screen { grid-column: 2; grid-row: 1 / span 3; padding: 0 0 40px; }
+  .custom-screen, .all-drinks-inline, .community-screen { animation: screen-enter 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .community-screen.exiting, .custom-screen.exiting, .all-drinks-inline.exiting { animation: screen-exit 0.2s ease-in both; pointer-events: none; }
   .community-menu { position: relative; max-width: 860px; margin: 0 auto; }
-  .community-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); }
   .community-heading { margin: 30px 0 22px; }
-  .community-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-  .community-heading-copy { min-width: 0; }
   .profile-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin-top: 2px; padding: 0; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); }
   /* The corner icon: the top-right of the window, on the back button's own line. */
   .profile-button-corner { position: absolute; top: 0; right: 0; margin-top: 0; z-index: 2; }
@@ -443,9 +435,9 @@
   .community-sort-chip[aria-pressed="true"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
   .community-top-rated { margin-bottom: 26px; }
   .community-top-rated h2 { margin: 0 0 4px; font-size: 1.35rem; }
-  /* One scrolling strip of equal cards, so the board never pushes the rest of the
-     screen down however many drinks are ranked. */
-  .community-top-rated .community-recipes { display: flex; flex-direction: column; gap: 10px; max-height: 396px; overflow-y: auto; overscroll-behavior: contain; }
+  /* One scrolling strip of equal cards, five drinks tall (5 × 108px + 4 × 10px),
+     so the board never pushes the rest of the screen down however many are ranked. */
+  .community-top-rated .community-recipes { display: flex; flex-direction: column; gap: 10px; max-height: 580px; overflow-y: auto; overscroll-behavior: contain; }
   .community-top-rated .community-made-row { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; flex: none; }
   .community-top-recipe { justify-content: flex-start; gap: 12px; height: 108px; min-height: 108px; overflow: hidden; }
   .community-top-recipe .community-recipe-copy { justify-content: center; }
@@ -457,7 +449,8 @@
   .community-row-actions .download-drink.selected { color: var(--primary); border-color: var(--primary); background: color-mix(in oklch, var(--primary) 14%, var(--card)); }
   .community-row-actions { align-self: stretch; }
   .community-row-actions .like-drink, .community-row-actions .download-drink { height: 100%; min-height: 0; }
-  .community-more { flex: none; min-height: 44px; border: 1px dashed var(--border); border-radius: 14px; background: transparent; color: var(--muted-foreground); font: inherit; font-weight: 700; }
+  /* The board's last row: it shows once the scroll reaches the end of the drinks. */
+  .community-more { flex: none; width: 100%; min-height: 44px; border: 1px dashed var(--border); border-radius: 14px; background: transparent; color: var(--muted-foreground); font: inherit; font-weight: 700; }
   .community-more:hover { color: var(--foreground); border-color: var(--primary); }
   .community-rank { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in oklch, var(--primary) 18%, var(--card)); color: var(--primary); font-weight: 800; font-size: 0.82rem; }
   .like-drink { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--muted-foreground); align-self: stretch; font-size: 0.76rem; font-weight: 700; }
@@ -505,15 +498,12 @@
   .main.swapping > .stage, .main.swapping > .panel { animation: screen-exit 0.2s ease-in both; pointer-events: none; }
   &.swapping { background: var(--background); }
   &.swapping .custom-inline, &.swapping .all-drinks-inline, &.swapping .main { visibility: hidden; }
-  &.swapping .community-screen { visibility: visible; }
   /* The recipe book wears the playground's window, so it keeps the playground's
      heading, back button and spacing and only swaps the glass for a list. */
   .all-drinks-inline .custom-heading { margin-bottom: 16px; }
   .all-drinks-inline .custom-heading p { margin: 0 0 6px; color: var(--primary); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
   .all-drinks-inline .custom-heading h1 { margin: 0 0 6px; font-size: clamp(1.8rem, 5vw, 2.7rem); }
   .all-drinks-inline .custom-heading span { color: var(--muted-foreground); }
-  .all-drinks-back { min-height: 40px; margin: 0 0 14px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); font-weight: 600; }
-  .all-drinks-back:hover { background: var(--primary); color: var(--background); border-color: var(--primary); }
   /* The category row keeps its plain, pill-shaped look: two chips a line, then the rest. */
   .all-drinks-inline .all-drinks-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 20px; align-items: flex-start; }
   .all-drinks-inline .all-drinks-filters .chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px; }
@@ -580,7 +570,8 @@
   .custom-wings { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
   .custom-wings svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 0.7px rgb(0 0 0 / 0.5)); }
   .custom-wings path { vector-effect: non-scaling-stroke; }
-  .custom-wing { position: absolute; left: 116%; width: 80px; translate: 0 -50%; font-size: 0.62rem; font-weight: 700; line-height: 1.15; text-align: left; }
+  .custom-wing { position: absolute; left: 110%; width: 86px; translate: 0 -50%; font-size: 0.58rem; font-weight: 700; line-height: 1.15; text-align: left; }
+  .custom-wing b { display: block; color: var(--muted-foreground); font-size: 0.94em; font-weight: 700; }
   /* The drink stops at the glass's bottom rim line, not below it. */
   .custom-liquid { position: absolute; inset: 0 0 2% 0; display: flex; flex-direction: column-reverse; overflow: hidden; }
   /* Each pour fills its own share of the glass, so the liquid matches the amount shown. */
@@ -592,12 +583,8 @@
   .custom-build { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--primary); border-radius: 999px; background: var(--primary); color: var(--background); font: inherit; font-weight: 800; }
   .custom-build:disabled { opacity: 0.45; }
   .custom-visual > strong { display: block; }
-  /* What the glass holds, listed beside it with the amount of each ingredient. */
-  .custom-pour-list { display: flex; flex-direction: column; gap: 3px; max-height: 150px; margin: 10px 0 0; padding: 9px 0 0; border-top: 1px solid var(--border); list-style: none; overflow-y: auto; text-align: left; }
-  .custom-pour-list li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: 0.78rem; line-height: 1.25; }
-  .custom-pour-list i { width: 8px; height: 8px; border-radius: 50%; }
-  .custom-pour-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .custom-pour-list b { color: var(--muted-foreground); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* Garnishes and bitters have no layer, so one small line names them and their amounts. */
+  .custom-extras { margin: 5px 0 0; color: var(--muted-foreground); font-size: 0.72rem; font-weight: 600; line-height: 1.3; }
   /* The column is a plain block, so every row in it is exactly the column's width. */
   .custom-controls { display: block; min-width: 0; max-width: 100%; }
   .custom-controls > * { width: 100%; max-width: 100%; box-sizing: border-box; }
@@ -615,9 +602,11 @@
   .custom-ingredients-dropdown > summary { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 46px; padding: 7px 11px; background: var(--card); color: var(--foreground); font-size: 0.9rem; font-weight: 800; cursor: pointer; list-style: none; }
   .custom-ingredients-dropdown > summary::-webkit-details-marker { display: none; }
   .custom-ingredients-dropdown > summary::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; transition: transform 0.22s cubic-bezier(0.22, 0.9, 0.3, 1); }
-  .custom-ingredients-dropdown[open] > summary { border-bottom: 1px solid var(--border); }
+  /* An open list sits right against its header: no rule and no gap under it. */
+  .custom-ingredients-dropdown[open] > summary { border-bottom: none; }
   .custom-ingredients-dropdown[open] > summary::after { transform: rotate(180deg); }
-  .custom-ingredients-dropdown > .custom-splashes { padding: 6px 10px 6px 6px; }
+  .custom-ingredients-dropdown > .custom-splashes { --custom-pad-t: 0px; --custom-pad-b: 6px; --custom-pad-r: 10px; --custom-pad-l: 6px; }
+  .custom-ingredients-dropdown > .custom-ingredient-search-row { padding-right: 16px; }
   /* Every list opens with a short slide down and a fade, at all three levels. */
   .custom-ingredients-dropdown[open] > .custom-splashes,
   .custom-ingredient-section[open] > .custom-ingredient-section-body,
@@ -644,8 +633,11 @@
   .custom-request { position: relative; }
   .custom-request .custom-description { touch-action: pan-y; }
   .custom-request:has(.custom-spell) .custom-description { border-color: var(--primary); }
-  .custom-request-mirror { position: absolute; inset: 0; visibility: hidden; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; }
-  .custom-spell { position: absolute; z-index: 3; display: inline-flex; align-items: center; max-width: calc(100% - 8px); margin: 0; padding: 2px 8px; border: 1px solid var(--primary); border-radius: 999px; background: var(--card); color: var(--primary); font: inherit; font-size: 0.78rem; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 8px rgb(0 0 0 / 0.14); cursor: pointer; }
+  /* The suggestion sits in its own row under the box, so a phone keyboard never hides it. */
+  .custom-spell-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .custom-spell-label { color: var(--muted-foreground); font-size: 0.74rem; font-weight: 700; }
+  .custom-search-spell { margin-top: 6px; }
+  .custom-spell { display: inline-flex; align-items: center; max-width: 100%; margin: 0; padding: 2px 8px; border: 1px solid var(--primary); border-radius: 999px; background: var(--card); color: var(--primary); font: inherit; font-size: 0.78rem; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .custom-spell::after { content: "→"; margin-left: 4px; }
   .custom-splash-amounts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 6px; background: color-mix(in srgb, var(--card) 92%, transparent); }
   .custom-amount { min-height: 30px; padding: 4px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 0.78rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
@@ -659,7 +651,7 @@
   *::-webkit-scrollbar-thumb { border-radius: 999px; background: color-mix(in srgb, var(--muted-foreground) 55%, transparent); }
   *::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted-foreground) 80%, transparent); }
   *::-webkit-scrollbar-corner { background: transparent; }
-  .custom-splashes { --custom-row: 46px; --custom-gap: 6px; padding: 0 10px 0 0; display: flex; flex-direction: column; gap: var(--custom-gap); max-height: calc(5 * var(--custom-row) + 5 * var(--custom-gap) + 0.45 * var(--custom-row)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: auto; align-content: start; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent) transparent; }
+  .custom-splashes { --custom-row: 46px; --custom-gap: 6px; padding: var(--custom-pad-t, 0) var(--custom-pad-r, 10px) var(--custom-pad-b, 0) var(--custom-pad-l, 0); display: flex; flex-direction: column; gap: var(--custom-gap); max-height: calc(5 * var(--custom-row) + 5 * var(--custom-gap) + 0.45 * var(--custom-row)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; align-content: start; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent) transparent; }
   /* The list's own bar: thin, transparent track, floating just inside its edge. */
   .custom-splashes::-webkit-scrollbar { width: 8px; }
   .custom-splashes::-webkit-scrollbar-track { background: transparent; }
@@ -680,8 +672,10 @@
   .custom-ingredient-section > summary::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; transition: transform 0.22s cubic-bezier(0.22, 0.9, 0.3, 1); }
   .custom-ingredient-section[open] > summary::after { transform: rotate(180deg); }
   .custom-ingredient-section-body { display: flex; flex-direction: column; gap: var(--custom-gap); padding: 6px; }
-  /* The search above the groups lists matches from every group at once. */
-  .custom-ingredient-search-row { padding: 6px 6px 0; }
+  /* The search stays at the top while the list scrolls to the group it found. It
+     reaches into the list's padding on every side, so the list never shows behind it. */
+  /* The search row sits between the header and the list, out of the scroll area. */
+  .custom-ingredient-search-row { padding: 0 16px 6px 12px; background: var(--card); }
   .custom-ingredient-search { width: 100%; height: 38px; padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; }
   .custom-ingredient-search::placeholder { color: var(--muted-foreground); }
   .custom-ingredient-note { margin: 4px; color: var(--muted-foreground); }
@@ -709,7 +703,7 @@
   .custom-character { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
   /* The row sits above Shake and Stir, across the full width of the action row. */
   .custom-character { align-items: center; }
-  .custom-character-mark { cursor: default; }
+  .custom-character-mark { cursor: pointer; font: inherit; }
   .custom-character-mark { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--muted-foreground); opacity: 0.45; transition: opacity 0.2s ease, color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
   .custom-character-mark svg { width: 17px; height: 17px; flex: none; }
   .custom-character-mark small { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.01em; }
@@ -845,9 +839,8 @@
     .panel .step input { width: 22px; height: 22px; }
     .spoon { height: 86%; }
     /* Community, scaled for a phone: everything sits inside 390px with no sideways scroll. */
-    .community-screen { padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 24px; }
+    .community-screen { padding: 0 12px 24px; }
     .community-heading { margin: 12px 0 14px; }
-    .community-heading-row { gap: 10px; }
     .profile-button { width: 40px; height: 40px; min-height: 40px; }
     .profile-button svg { width: 18px; height: 18px; }
     /* A phone keeps it simpler: the panel covers the board from just under the heading. */
@@ -864,15 +857,15 @@
     .community-heading p { margin-bottom: 3px; font-size: 0.72rem; }
     .community-heading h1 { margin-bottom: 4px; font-size: clamp(1.42rem, 6vw, 1.72rem); }
     .community-heading span { font-size: 0.84rem; line-height: 1.25; }
-    .community-back { width: 40px; min-height: 40px; }
     .community-made-section { margin-top: 20px; }
     .community-made-section h2, .community-top-rated h2 { font-size: 1.15rem; margin-bottom: 8px; }
     .community-section-note { margin: -2px 0 9px; font-size: 0.8rem; line-height: 1.3; }
     .community-top-rated { margin-bottom: 18px; }
-    .community-screen { display: flex; flex-direction: column; min-height: 100dvh; }
+    .community-screen { display: flex; flex-direction: column; min-height: 0; }
     .community-menu { display: flex; flex: 1; flex-direction: column; min-height: 0; }
     .community-top-rated { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-bottom: 0; }
-    .community-top-rated .community-recipes { flex: 1 1 auto; min-height: 180px; max-height: none; gap: 7px; padding-right: 2px; }
+    /* Five phone cards tall (5 × 86px + 4 × 7px), then it scrolls. */
+    .community-top-rated .community-recipes { flex: 1 1 auto; min-height: 180px; max-height: 458px; gap: 7px; padding-right: 2px; }
     .community-top-rated .community-made-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
     .community-top-recipe { height: 86px; min-height: 86px; gap: 8px; padding: 9px 10px; border-radius: 14px; min-width: 0; }
     .community-rank { width: 20px; height: 20px; font-size: 0.68rem; }
@@ -895,7 +888,6 @@
     .custom-screen { padding: 0 0 12px; }
     .custom-menu { min-height: 100%; display: flex; flex-direction: column; }
     .custom-menu { width: 100%; }
-    .custom-screen .community-back { width: 40px; min-height: 40px; align-self: flex-start; padding: 0; border-radius: 50%; }
     .custom-screen .custom-back { min-height: 40px; padding: 0; font-size: 0; }
     .custom-heading { margin: 8px 0 10px; }
     .custom-heading p { margin-bottom: 3px; font-size: 0.72rem; }
@@ -908,13 +900,9 @@
     .custom-target span { left: 18%; padding: 1px 3px; font-size: 0.58rem; }
     .custom-fill { margin: 6px 0 3px; font-size: 0.76rem; }
     .custom-visual > strong { font-size: 0.82rem; line-height: 1.18; overflow-wrap: anywhere; }
-    /* Two columns keep every ingredient in view on a phone. */
-    .custom-wing { width: 80px; font-size: 0.6rem; }
+    .custom-extras { margin-top: 3px; font-size: 0.68rem; }
+    .custom-wing { width: 86px; font-size: 0.58rem; }
     .custom-wings svg { stroke-width: 2.25; }
-    .custom-pour-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; max-height: none; margin-top: 6px; padding-top: 6px; }
-    .custom-pour-list li { grid-template-columns: 7px minmax(0, 1fr) auto; gap: 4px; font-size: 0.7rem; line-height: 1.2; }
-    .custom-pour-list i { width: 7px; height: 7px; }
-    .custom-pour-list span { white-space: normal; }
     .custom-spell { font-size: 0.74rem; }
     .custom-controls { display: flex; flex: 1; flex-direction: column; width: 100%; min-height: 0; max-height: none; overflow: visible; padding-right: 0; }
     .custom-name-label { margin-bottom: 4px; font-size: 0.82rem; }
@@ -926,7 +914,8 @@
     .custom-controls > .custom-description-box { margin-bottom: 6px; }
     .custom-controls > .custom-ingredients { margin-top: 10px; margin-bottom: 14px; }
     .custom-ingredients-dropdown > summary { min-height: 40px; padding: 5px 9px; font-size: 0.82rem; }
-    .custom-ingredients-dropdown > .custom-splashes { padding: 6px; }
+    .custom-ingredients-dropdown > .custom-splashes { --custom-pad-t: 0px; --custom-pad-b: 6px; --custom-pad-r: 6px; --custom-pad-l: 6px; }
+    .custom-ingredients-dropdown > .custom-ingredient-search-row { padding: 0 12px 6px 12px; }
     .custom-controls > .custom-ingredients > .custom-name-label { margin: 10px 0 4px; font-size: 0.82rem; }
     .custom-splashes { --custom-row: 40px; --custom-gap: 5px; flex: 1; gap: var(--custom-gap); min-height: 82px; max-height: calc(5 * var(--custom-row) + 5 * var(--custom-gap) + 0.45 * var(--custom-row)); overflow-y: auto; }
     .custom-ingredient-group > summary { min-height: 35px; padding: 5px 9px; font-size: 0.78rem; }
@@ -970,8 +959,7 @@
     .custom-glass-wrap { width: min(100%, 132px); height: clamp(96px, 17dvh, 132px); margin-top: 4px; }
     .custom-fill { margin: 3px 0 2px; font-size: 0.7rem; }
     .custom-visual > strong { font-size: 0.76rem; }
-    .custom-pour-list { margin-top: 4px; padding-top: 4px; }
-    .custom-pour-list li { font-size: 0.66rem; }
+    .custom-extras { margin-top: 2px; font-size: 0.64rem; }
     .custom-name-label { margin-bottom: 3px; font-size: 0.76rem; }
     .custom-name { min-height: 36px; padding: 5px 8px; font-size: 0.84rem; }
     .custom-description { height: 64px; min-height: 64px; max-height: 64px; padding: 5px 8px; font-size: 0.84rem; }
@@ -1118,3 +1106,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
     overscroll-behavior-y: none;
   }
 }
+
+/* The phone lab's scroll thumb: painted from script, so scrolling never re-renders the frame. */
+.pour-scroll-thumb { background: rgba(30, 41, 59, 0.42); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.35); }
+.pour-scroll-thumb[data-dark="true"] { background: rgba(226, 232, 240, 0.58); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.25); }

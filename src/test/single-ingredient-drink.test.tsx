@@ -6,7 +6,7 @@ const openLab = () => {
   // Pour Plus is on: a spirit cannot go in the glass without it.
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
 };
 
 const serve = () => screen.getByRole("button", { name: /^Serve$/ }) as HTMLButtonElement;
@@ -38,7 +38,7 @@ it("serves as soon as anything is poured, and ice does not count", () => {
   expect(fill()).toBe("0.5 / 18 oz capacity");
 
   // Shaker ice is strained out, so half a cup still leaves the drink at half an ounce.
-  fireEvent.click(screen.getByText("Ice"));
+  fireEvent.click(document.querySelector('[data-ingredient-group="ice"] > summary')!);
   add(/Add \S+ cup of Crushed ice/);
   expect(fill()).toBe("0.5 / 18 oz capacity");
 

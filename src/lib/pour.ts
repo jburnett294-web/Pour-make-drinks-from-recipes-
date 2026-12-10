@@ -61,20 +61,28 @@ export function glassFor(totalOz: number): string {
 }
 
 /**
+ * The marks a drink shows. A saved mix keeps the marks its maker set; every other
+ * drink is read off its own ingredients.
+ */
+export function characterOfRecipe(recipe: Recipe): Record<DrinkCharacter, boolean> {
+  return recipe.character ?? characterOf(recipe.ing);
+}
+
+/**
  * The one rule for an alcoholic drink: its ingredients name a spirit, and it is
  * not marked non-alcoholic. The Boozy filter, the Alcoholic filter and the lock
  * all read this, so a drink can never sit in Boozy and still open as soft.
  */
 export function isAlcoholic(recipe: Recipe): boolean {
-  return !recipe.na && characterOf(recipe.ing).boozy;
+  return !recipe.na && characterOfRecipe(recipe).boozy;
 }
 
 export function matchesFilter(recipe: Recipe, filter: string): boolean {
   if (filter === "alc") return isAlcoholic(recipe);
   // The free juices are their own category, like the sodas, so they do not fill Healthy.
-  if (filter === "healthy") return !JUICE_IDS.has(recipe.id) && characterOf(recipe.ing).healthy;
+  if (filter === "healthy") return !JUICE_IDS.has(recipe.id) && characterOfRecipe(recipe).healthy;
   if (filter === "boozy") return isAlcoholic(recipe);
-  if (filter === "sweet") return characterOf(recipe.ing).sweet && !matchesFilter(recipe, "sodas");
+  if (filter === "sweet") return characterOfRecipe(recipe).sweet && !matchesFilter(recipe, "sodas");
   if (filter === "sodas") {
     const words = wordsOf(recipe.ing);
     const rawNames = recipe.ing.map((item) => item.n).join(" ");
@@ -112,6 +120,33 @@ export function fillPercent(recipe: Recipe, index: number): number {
   const fillAmount = (item: Ingredient) => item.u === "ml" ? item.a : item.fillMl ?? 0;
   const total = recipe.ing.reduce((sum, item) => sum + fillAmount(item), 0);
   return total > 0 ? (fillAmount(ingredient) / total) * FULL_GLASS : 0;
+}
+
+/**
+ * The colour of an ingredient's liquid.
+ * A recipe that gives its own colour keeps it; otherwise the name picks a drink
+ * colour, so a juice never pours clear.
+ */
+export function liquidColor(name: string, given?: string): string {
+  if (given) return given;
+  const lower = name.toLowerCase();
+  const palette: [RegExp, string][] = [
+    [/sparkling|soda|tonic|club|water/, "#DCEFF7"],
+    [/lime|lemon|sour|citrus/, "#E1EDA0"],
+    [/orange|tangerine|mandarin|apricot/, "#F2B45F"],
+    [/grapefruit/, "#EFA891"],
+    [/pineapple|mango|passion|peach/, "#F3D06B"],
+    [/cranberry|pomegranate|cherry|berry/, "#C6485A"],
+    [/tomato|strawberry|raspberry|watermelon/, "#D8594A"],
+    [/cucumber|celery|basil|mint/, "#DCEAC0"],
+    [/coffee|espresso|cola/, "#7B5337"],
+    [/milk|cream|coconut|yoghurt|yogurt/, "#F2EDDF"],
+    [/ginger|honey|syrup|caramel|maple/, "#E6CE99"],
+    [/grape|wine|prosecco|rosé|rose/, "#D699A5"],
+    [/blue|curacao/, "#A9D6EA"],
+  ];
+  for (const [test, color] of palette) if (test.test(lower)) return color;
+  return "#E8D9B8";
 }
 
 export function statusText(recipe: Recipe, addedCount: number, stepsDone: number): string {

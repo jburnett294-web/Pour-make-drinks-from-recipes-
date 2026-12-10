@@ -120,7 +120,7 @@ it("leaves the ingredient list see-through, so the page shows behind the groups"
 it("starts the ingredient list at the same left edge as the description box", () => {
   const rule = css.match(/\n  \.custom-splashes \{ --custom-row[^}]*\}/)?.[0] ?? "";
   // No left padding: the groups line up with the field above them. The right strip is for the bar.
-  expect(rule).toContain("padding: 0 10px 0 0");
+  expect(rule).toContain("padding: var(--custom-pad-t, 0) var(--custom-pad-r, 10px) var(--custom-pad-b, 0) var(--custom-pad-l, 0)");
   // And no frame around the list any more.
   expect(css).not.toMatch(/\n  \.custom-splashes \{[^}]*border: 1px solid/);
 });

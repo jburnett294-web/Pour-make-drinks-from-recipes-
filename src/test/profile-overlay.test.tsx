@@ -34,3 +34,20 @@ it("still shows the board underneath when the profile is open", () => {
   expect(screen.getByRole("region", { name: "Guest" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeTruthy();
 });
+
+it("puts the profile away when the board is tapped", () => {
+  vi.useFakeTimers();
+  // The first test already bought the subscription, so the board opens at once.
+  localStorage.setItem("pourPlus", "1");
+  render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
+  expect(screen.getByRole("region", { name: "Guest" })).toBeTruthy();
+
+  // A tap on the board, off the panel, closes it.
+  fireEvent.pointerDown(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ }));
+  expect(screen.queryByRole("region", { name: "Guest" })).toBeNull();
+});

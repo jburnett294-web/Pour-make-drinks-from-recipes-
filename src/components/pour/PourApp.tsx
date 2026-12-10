@@ -10,12 +10,15 @@ import {
   formatQty,
   glassFor,
   isLocked,
+  liquidColor,
   characterOf,
+  characterOfRecipe,
   matchesFilter,
   statusText,
 } from "@/lib/pour";
 import { planDrink } from "@/lib/drink-builder";
 import { DrinkRequest } from "@/components/pour/DrinkRequest";
+import { suggestFor } from "@/lib/spellcheck";
 import { showsPlayground } from "@/lib/pour-view";
 import {
   CARBONATED,
@@ -184,6 +187,7 @@ const CUSTOM_INGREDIENTS = [
   { id: "cinnamon", label: "Cinnamon", color: "#A45C38", category: "seasonings" },
   { id: "black-pepper", label: "Ground black pepper", color: "#55443A", category: "seasonings" },
   { id: "tajin", label: "Tajin", color: "#C94A38", category: "seasonings" },
+  { id: "ice", label: "Ice", color: "#CDEFF8", category: "ice" },
   { id: "cubed-ice", label: "Cubed ice", color: "#BFE9F5", category: "ice" },
   { id: "large-cube-ice", label: "Large clear ice cube", color: "#B8E5F0", category: "ice" },
   { id: "pebble-ice", label: "Pebble ice", color: "#D7F2F7", category: "ice" },
@@ -224,6 +228,8 @@ type CommunityMadeDrink = {
   totalOz: number;
   glass: string;
   method: "shake" | "stir";
+  /** The maker's own marks. The ingredients do not set them. */
+  character?: { healthy: boolean; sweet: boolean; boozy: boolean };
 };
 
 function savedDrinkToRecipe(drink: CommunityMadeDrink): Recipe {
@@ -262,6 +268,7 @@ function savedDrinkToRecipe(drink: CommunityMadeDrink): Recipe {
       c: ingredient.color,
     })),
     steps: drinkSteps(drink, ingredientNames, verb),
+    ...(drink.character ? { character: drink.character } : {}),
   };
 }
 
@@ -482,7 +489,7 @@ function drinkKind(recipe: Recipe): string {
   if (DIRTY_SODA_IDS.has(recipe.id)) return "Sodas";
   // The free juices are juices first, even though their fruit reads healthy.
   if (JUICE_IDS.has(recipe.id)) return "Juices";
-  const character = characterOf(recipe.ing);
+  const character = characterOfRecipe(recipe);
   if (character.boozy) return "Boozy";
   if (character.sweet) return "Sweet";
   if (character.healthy) return "Healthy";
@@ -559,6 +566,8 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   // A pour is the ingredient plus how much of it went in this time.
   type Pour = (typeof CUSTOM_INGREDIENTS)[number] & { amount?: number };
   const [pours, setPours] = useState<Pour[]>([]);
+  // The maker says what the drink is. The ingredients never set these marks.
+  const [character, setCharacter] = useState({ healthy: false, sweet: false, boozy: false });
   const [drinkName, setDrinkName] = useState("");
   // What the reader typed about the ingredients they have, and the steps the
   // builder wrote from it. The steps are kept with the drink, one line each.
@@ -613,6 +622,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   const [alcoholOpen, setAlcoholOpen] = useState(true);
   // What the reader typed in the ingredient search, which looks across every group.
   const [ingredientSearch, setIngredientSearch] = useState("");
+  const ingredientsListRef = useRef<HTMLDivElement | null>(null);
   const [feedback, setFeedback] = useState("Choose ingredients to start your drink.");
   // Liquid is counted in half ounces, and anything else in whole portions, so the glass
   // only ever lands on a marked line.
@@ -643,19 +653,30 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     // The liquid stops 2% above the wrap's bottom, at the glass's rim line.
     const attach = 98 - ((wingBase + amount / 2) / 18) * 100;
     wingBase += amount;
-    return { key: `${pour.id}-${wingBase}`, label: pour.label, color: pour.color, attach, labelY: attach };
+    return {
+      key: `${pour.id}-${wingBase}`,
+      label: pour.label,
+      amount: pourAmountLabel(pour),
+      color: pour.color,
+      attach,
+      labelY: attach,
+    };
   });
   // Spread the labels down the right side, level with the middle of the liquid, so
   // every wing has room and no two names overlap.
   wings.sort((a, b) => a.labelY - b.labelY);
-  const wingGap = Math.min(12, 88 / Math.max(1, wings.length - 1));
+  const wingGap = Math.min(14, 88 / Math.max(1, wings.length - 1));
   const wingSpan = wingGap * Math.max(0, wings.length - 1);
   const wingMean = wings.reduce((sum, wing) => sum + wing.attach, 0) / Math.max(1, wings.length);
   const wingStart = Math.max(4, Math.min(wingMean - wingSpan / 2, 96 - wingSpan));
   wings.forEach((wing, index) => {
     wing.labelY = Math.max(4, Math.min(96, wingStart + index * wingGap));
   });
-  const character = characterOfPours(pours);
+  // Garnishes and bitters add no layer, so they have no wing. One short line keeps
+  // their amounts in view without bringing back the full list.
+  const extras = pours.filter(
+    (pour) => pour.category === "garnishes" || pour.category === "bitters",
+  );
   const makeSavedDrink = (): CommunityMadeDrink => ({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     name: drinkName.trim() || "Your Custom Mix",
@@ -673,6 +694,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     totalOz,
     glass: servedGlass,
     method: mixMethod,
+    character,
   });
 
   // Escape closes the save dialog or minimizes the open Ingredients dropdown.
@@ -691,6 +713,8 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     const onOutside = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+      // A control that its own click removed is still part of the list.
+      if (!target.isConnected) return;
       if (target.closest(".custom-ingredients-dropdown")) return;
       setIngredientsMenuOpen(false);
     };
@@ -757,6 +781,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
 
   const reset = () => {
     setPours([]);
+    setCharacter({ healthy: false, sweet: false, boozy: false });
     setMixing(null);
     setMixed(false);
     setServed(false);
@@ -778,6 +803,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
         key={ingredient.id}
         type="button"
         className="custom-splash"
+        data-ingredient={ingredient.id}
         aria-label={`Add ${amountLabel(ingredient.category)} of ${ingredient.label}`}
         disabled={pours.length >= 32 || Boolean(mixing)}
         onClick={() => {
@@ -802,6 +828,15 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     );
   };
 
+  // The search box offers the ingredient name the reader is spelling.
+  const searchSuggestion = useMemo(
+    () =>
+      ingredientSearch.trim()
+        ? suggestFor(ingredientSearch, ingredientSearch.length, SPELL_WORDS, 1)[0]
+        : undefined,
+    [ingredientSearch],
+  );
+
   // The search narrows the whole list: the name of an ingredient or of its group.
   const ingredientQuery = ingredientSearch.trim().toLowerCase();
   const ingredientResults = ingredientQuery
@@ -814,9 +849,79 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
       }).sort((a, b) => a.label.localeCompare(b.label))
     : [];
 
+  // A finger drag that reaches the top or the bottom of the list must not carry on
+  // into the page behind it. overscroll-behavior does this on new browsers; this
+  // guard does it on the rest, where a touch drag would otherwise move the page.
+  useEffect(() => {
+    const list = ingredientsListRef.current;
+    if (!list) return;
+    let startY = 0;
+    const onStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      startY = event.touches[0]!.clientY;
+    };
+    const onMove = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const dy = event.touches[0]!.clientY - startY;
+      const max = list.scrollHeight - list.clientHeight;
+      const atTop = list.scrollTop <= 0;
+      const atEnd = list.scrollTop >= max - 1;
+      // Down at the top, or up at the end: the rest of the drag belongs to no one.
+      if ((dy > 0 && atTop) || (dy < 0 && atEnd)) event.preventDefault();
+    };
+    list.addEventListener("touchstart", onStart, { passive: true });
+    list.addEventListener("touchmove", onMove, { passive: false });
+    return () => {
+      list.removeEventListener("touchstart", onStart);
+      list.removeEventListener("touchmove", onMove);
+    };
+  }, []);
+
+  // A search takes the list to the ingredient's own group: the group opens and the
+  // list scrolls to it, so the ingredient shows in its place instead of a flat list.
+  useEffect(() => {
+    const query = ingredientSearch.trim().toLowerCase();
+    if (!query) return;
+    // A group name in the box opens that whole group: "ice" opens the ice list.
+    const groupHit = CUSTOM_INGREDIENT_GROUPS.find(
+      (entry) => entry.label.toLowerCase() === query,
+    );
+    const match = groupHit
+      ? undefined
+      : CUSTOM_INGREDIENTS.find((ingredient) => {
+          const group = CUSTOM_INGREDIENT_GROUPS.find((entry) => entry.id === ingredient.category);
+          return (
+            ingredient.label.toLowerCase().includes(query) ||
+            (group?.label ?? "").toLowerCase().includes(query)
+          );
+        });
+    const category = groupHit ? groupHit.id : match?.category;
+    if (!category) return;
+    setOpenIngredientCategory(category);
+    if (ALCOHOL_GROUPS.has(category)) setAlcoholOpen(true);
+    // Wait for the group to open, then bring it to the top of the list.
+    const timer = window.setTimeout(() => {
+      const list = ingredientsListRef.current;
+      const group = list?.querySelector<HTMLElement>(
+        `[data-ingredient-group="${category}"]`,
+      );
+      if (!list || !group) return;
+      // The search row stays at the top, so the group lands just below it.
+      const row = list.querySelector<HTMLElement>(".custom-ingredient-search-row");
+      const offset = (row?.offsetHeight ?? 0) + 6;
+      // A named group lands on its header; otherwise the ingredient itself shows.
+      const target = groupHit
+        ? group
+        : (match && list.querySelector<HTMLElement>(`[data-ingredient="${match.id}"]`)) ?? group;
+      list.scrollTop += target.getBoundingClientRect().top - list.getBoundingClientRect().top - offset;
+    }, 90);
+    return () => window.clearTimeout(timer);
+  }, [ingredientSearch]);
+
   const groupDetails = (group: (typeof CUSTOM_INGREDIENT_GROUPS)[number]) => (
     <details
       key={group.id}
+      data-ingredient-group={group.id}
       className="custom-ingredient-group"
       open={openIngredientCategory === group.id}
       onToggle={(event) => {
@@ -909,7 +1014,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                     {wings.map((wing) => (
                       <path
                         key={wing.key}
-                        d={`M100 ${wing.attach.toFixed(2)} L 112 ${wing.labelY.toFixed(2)} L 116 ${wing.labelY.toFixed(2)}`}
+                        d={`M100 ${wing.attach.toFixed(2)} L 106 ${wing.labelY.toFixed(2)} L 110 ${wing.labelY.toFixed(2)}`}
                         stroke={wing.color}
                       />
                     ))}
@@ -924,7 +1029,8 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                       }}
                       aria-hidden="true"
                     >
-                      {wing.label}
+                      <span>{wing.label}</span>
+                      <b>{wing.amount}</b>
                     </span>
                   ))}
                 </div>
@@ -939,17 +1045,10 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
             </div>
             <p className="custom-fill">{totalOzLabel} / 18 oz capacity</p>
             <strong>{drinkName.trim() || "Your Custom Mix"}</strong>
-            {/* What the builder found, with the amount of each ingredient. */}
-            {pours.length > 0 ? (
-              <ul className="custom-pour-list" aria-label="Ingredients and amounts in your drink">
-                {pours.map((pour, index) => (
-                  <li key={`${pour.id}-${index}`}>
-                    <i style={{ background: pour.color }} aria-hidden="true" />
-                    <span>{pour.label}</span>
-                    <b>{pourAmountLabel(pour)}</b>
-                  </li>
-                ))}
-              </ul>
+            {extras.length > 0 ? (
+              <p className="custom-extras">
+                {extras.map((pour) => `${pour.label} ${pourAmountLabel(pour)}`).join(" · ")}
+              </p>
             ) : null}
           </section>
           <section className="custom-controls" aria-label="Custom drink controls">
@@ -996,28 +1095,34 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                 >
                   <span>Ingredients</span>
                 </summary>
-                <div className="custom-splashes" role="group" aria-labelledby="custom-ingredients-label">
-                  <div className="custom-ingredient-search-row">
-                    <input
-                      type="search"
-                      className="custom-ingredient-search"
-                      aria-label="Search ingredients"
-                      placeholder="Search ingredients"
-                      value={ingredientSearch}
-                      onChange={(event) => setIngredientSearch(event.target.value)}
-                    />
-                  </div>
-                  {ingredientQuery ? (
-                    <div className="custom-splash-group">
-                      {ingredientResults.length === 0 ? (
-                        <p className="custom-ingredient-note">No ingredients match “{ingredientSearch.trim()}”.</p>
-                      ) : (
-                        ingredientResults.map((ingredient) =>
-                          ingredientButton(ingredient, paidGroups.has(ingredient.category)),
-                        )
-                      )}
+                {/* The search sits above the scrolling list, so nothing can pass it. */}
+                <div className="custom-ingredient-search-row">
+                  <input
+                    type="search"
+                    className="custom-ingredient-search"
+                    aria-label="Search ingredients"
+                    placeholder="Search ingredients"
+                    value={ingredientSearch}
+                    onChange={(event) => setIngredientSearch(event.target.value)}
+                  />
+                  {searchSuggestion ? (
+                    <div className="custom-spell-row custom-search-spell">
+                      <span className="custom-spell-label">Did you mean</span>
+                      <button
+                        type="button"
+                        className="custom-spell"
+                        aria-label={`Search for ${searchSuggestion.text}`}
+                        onClick={() => setIngredientSearch(searchSuggestion.text)}
+                      >
+                        {searchSuggestion.text}
+                      </button>
                     </div>
-                  ) : (
+                  ) : null}
+                </div>
+                <div className="custom-splashes" role="group" aria-labelledby="custom-ingredients-label" ref={ingredientsListRef}>
+                  {ingredientQuery && ingredientResults.length === 0 ? (
+                    <p className="custom-ingredient-note">No ingredients match “{ingredientSearch.trim()}”.</p>
+                  ) : null}
                   <>
                   <details
                     className="custom-ingredient-section"
@@ -1054,7 +1159,6 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                   </details>
                   {CUSTOM_INGREDIENT_GROUPS.filter((group) => !ALCOHOL_GROUPS.has(group.id)).map(groupDetails)}
                   </>
-                  )}
                 </div>
               </details>
             </div>
@@ -1075,15 +1179,20 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                   ["sweet", "Sweet", <CandyIcon key="candy" />],
                 ] as const
               ).map(([key, label, icon]) => (
-                <span
+                <button
                   key={key}
+                  type="button"
+                  aria-pressed={character[key]}
                   className={`custom-character-mark${character[key] ? " on" : ""}`}
-                  title={character[key] ? `This mix is ${label.toLowerCase()}` : `Not ${label.toLowerCase()} yet`}
+                  title={character[key] ? `This mix is ${label.toLowerCase()}` : `Mark this mix ${label.toLowerCase()}`}
                   aria-label={character[key] ? `${label} drink` : `Not ${label.toLowerCase()}`}
+                  onClick={() =>
+                    setCharacter((current) => ({ ...current, [key]: !current[key] }))
+                  }
                 >
                   {icon}
                   <small>{label}</small>
-                </span>
+                </button>
               ))}
             </div>
             <div className="custom-mix-actions">
@@ -1381,7 +1490,7 @@ function Stage({
               <Layer
                 key={`${round}-${k}`}
                 percent={fillPercent(recipe, k)}
-                color={ingredient.c ?? "transparent"}
+                color={liquidColor(ingredient.n, ingredient.c)}
               />
             );
           })}
@@ -1453,8 +1562,12 @@ function Maker({
   oz: boolean;
   onToggleOz: () => void;
 }) {
+  // A community drink is a finished recipe: the glass is full and nothing is added.
+  const isCommunity = recipe.cat === "comm";
   const [servings, setServings] = useState(1);
-  const [added, setAdded] = useState<number[]>([]);
+  const [added, setAdded] = useState<number[]>(() =>
+    recipe.cat === "comm" ? recipe.ing.map((_, index) => index) : [],
+  );
   const [steps, setSteps] = useState<number[]>([]);
   const [round, setRound] = useState(0);
   const [actionQueue, setActionQueue] = useState<Array<{ type: "shake" | "stir"; stepIndex: number }>>(
@@ -1537,7 +1650,11 @@ function Maker({
         added={added}
         round={round}
         title={recipe.name}
-        status={statusText(recipe, added.length, steps.length)}
+        status={statusText(
+          recipe,
+          isCommunity ? recipe.ing.length : added.length,
+          isCommunity ? recipe.steps.length : steps.length,
+        )}
         actionAnimation={actionQueue[0]?.type ?? null}
         onActionAnimationEnd={finishActionAnimation}
       />
@@ -1597,8 +1714,16 @@ function Maker({
             return (
               <li
                 key={k}
-                className={done ? "step done" : ready ? "step" : "step blocked"}
+                className={
+                  isCommunity ? "step" : done ? "step done" : ready ? "step" : "step blocked"
+                }
               >
+                {isCommunity ? (
+                  <span className="st">
+                    <IngredientWordText text={step} matchingWords={glowingStepWords} active={false} />
+                  </span>
+                ) : (
+                  <>
                 <input
                   type="checkbox"
                   id={`s${k}`}
@@ -1651,6 +1776,8 @@ function Maker({
                 <label className="st" htmlFor={`s${k}`}>
                   <IngredientWordText text={step} matchingWords={glowingStepWords} active />
                 </label>
+                  </>
+                )}
               </li>
             );
           })}
@@ -1677,23 +1804,29 @@ function Maker({
               }),
             );
             return (
-              <li key={k} className={done ? "done" : undefined}>
-                <span className="sw" style={{ background: ingredient.c ?? "transparent" }} />
+              <li key={k} className={done && !isCommunity ? "done" : undefined}>
+                <span className="sw" style={{ background: liquidColor(ingredient.n, ingredient.c) }} />
                 <span className="nm">
-                  <IngredientWordText text={ingredient.n} matchingWords={matchingWords} active={done} />
+                  <IngredientWordText
+                    text={ingredient.n}
+                    matchingWords={matchingWords}
+                    active={done && !isCommunity}
+                  />
                 </span>
                 <span className="qty">{formatQty(ingredient, servings, oz)}</span>
-                <button
-                  type="button"
-                  className="btn"
-                  aria-pressed={done}
-                  disabled={!done && !previousStepsComplete}
-                  title={!done && !previousStepsComplete ? "Complete the previous step first" : undefined}
-                  aria-label={`${done ? "Added" : "Add"} ${ingredient.n}`}
-                  onClick={() => setAdded((list) => toggle(list, k))}
-                >
-                  {done ? "Added" : "Add"}
-                </button>
+                {isCommunity ? null : (
+                  <button
+                    type="button"
+                    className="btn"
+                    aria-pressed={done}
+                    disabled={!done && !previousStepsComplete}
+                    title={!done && !previousStepsComplete ? "Complete the previous step first" : undefined}
+                    aria-label={`${done ? "Added" : "Add"} ${ingredient.n}`}
+                    onClick={() => setAdded((list) => toggle(list, k))}
+                  >
+                    {done ? "Added" : "Add"}
+                  </button>
+                )}
               </li>
             );
           })}
@@ -1704,19 +1837,21 @@ function Maker({
             diet, especially if you are pregnant or on medication.
           </p>
         ) : null}
-        <button
-          type="button"
-          className="reset"
-          onClick={() => {
-            setAdded([]);
-            setSteps([]);
-            setActionQueue([]);
-            setCompletedActionSteps([]);
-            setRound((r) => r + 1);
-          }}
-        >
-          Empty the glass
-        </button>
+        {isCommunity ? null : (
+          <button
+            type="button"
+            className="reset"
+            onClick={() => {
+              setAdded([]);
+              setSteps([]);
+              setActionQueue([]);
+              setCompletedActionSteps([]);
+              setRound((r) => r + 1);
+            }}
+          >
+            Empty the glass
+          </button>
+        )}
       </div>
     </>
   );
@@ -1797,18 +1932,6 @@ const crowdSeed = (id: string, salt: number) => {
   return hash >>> 0;
 };
 
-/** What a mix turns out to be, read off what is in the glass. */
-type DrinkCharacter = "healthy" | "boozy" | "sweet";
-
-// The same reading the book's Healthy, Sweet and Boozy categories use, so a mix you
-// pour is marked exactly like the drinks the categories list.
-const characterOfPours = (
-  pours: Array<{ id: string; label: string; category: string }>,
-): Record<DrinkCharacter, boolean> => {
-  const real = pours.filter((pour) => pour.category !== "garnishes" && pour.category !== "ice");
-  return characterOf(real.map((pour) => ({ n: pour.label })));
-};
-
 const RemoveIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />
@@ -1884,6 +2007,8 @@ export function PourApp({
   // A recipe pinned to the side menu, waiting for a yes before it comes off.
   const [recipeToUnpin, setRecipeToUnpin] = useState<{ id: string; name: string } | null>(null);
   const [communityOpen, setCommunityOpen] = useState(false);
+  // A drink opened from Community goes back there, not to the recipe book.
+  const [openedFromCommunity, setOpenedFromCommunity] = useState(false);
   // The profile sits on the Community screen, to the right of its heading.
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileName, setProfileName] = useState("Guest");
@@ -1900,8 +2025,8 @@ export function PourApp({
   // The board can be read two ways: the community's favourites, or what arrived last.
   const [newCategoryName, setNewCategoryName] = useState("");
   const [communitySort, setCommunitySort] = useState<"loved" | "downloaded" | "recent">("loved");
-  // How many of the ranked drinks the board holds. It starts at ten and grows as the
-  // board is scrolled to the end, so a hundred drinks cost nothing until they are asked for.
+  // How many of the ranked drinks the board holds. It starts at ten and grows by ten
+  // only when “Show 10 more” is tapped, so a hundred drinks cost nothing until asked for.
   const [communityShown, setCommunityShown] = useState(10);
   const showMoreCommunityDrinks = () => setCommunityShown((count) => count + 10);
   // A new ranking starts again from the top ten, or the board would open scrolled away.
@@ -1909,6 +2034,25 @@ export function PourApp({
     setCommunitySort(sort);
     setCommunityShown(10);
   };
+  // A tap anywhere off the profile puts it away, the way a panel should behave.
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onOutside = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      // A control that its own click removed is still part of the panel.
+      if (!target.isConnected) return;
+      if (target.closest(".profile-page") || target.closest(".profile-button")) return;
+      setProfileOpen(false);
+      setProfileEditing(false);
+    };
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("click", onOutside);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("click", onOutside);
+    };
+  }, [profileOpen]);
   const [selectedMadeDrink, setSelectedMadeDrink] = useState<CommunityMadeDrink | null>(null);
   const customRecipe = useMemo(
     () => selectedMadeDrink ? savedDrinkToRecipe(selectedMadeDrink) : null,
@@ -1988,8 +2132,14 @@ export function PourApp({
   }, [showingBook]);
   const returnToBook = () => {
     bookReturnId.current = selectedMadeDrink ? `custom-${selectedMadeDrink.id}` : recipe.id;
+    setOpenedFromCommunity(false);
     setAllDrinksOpen(true);
     onHome();
+  };
+  // The rail's Community chip turns into an arrow while a community drink is open.
+  const returnToCommunity = () => {
+    setOpenedFromCommunity(false);
+    chooseFilter("comm");
   };
   const saveProfileName = () => {
     const name = profileDraft.trim() || "Guest";
@@ -2517,9 +2667,10 @@ export function PourApp({
   };
 
   const choose = (id: string) => {
+    setOpenedFromCommunity(communityOpen);
     const personal = personalMadeDrinks.find((item) => item.id === id);
     if (personal) {
-      const isBoozy = characterOf(savedDrinkToRecipe(personal).ing).boozy;
+      const isBoozy = characterOfRecipe(savedDrinkToRecipe(personal)).boozy;
       openMadeDrink(personal, !isBoozy);
       return;
     }
@@ -2552,6 +2703,7 @@ export function PourApp({
       openPay("sub");
       return;
     }
+    setOpenedFromCommunity(communityOpen);
     setSelectedMadeDrink(drink);
     setAllDrinksOpen(false);
     setSideOpen(false);
@@ -2695,18 +2847,21 @@ export function PourApp({
     // Community and Recipes are screens, so their chips stay pressed while that
     // screen shows; the other categories follow the current filter.
     const on = f.id === "comm" ? showingCommunity : f.id === "all" ? showingBook : f.id === activeFilter && !showingCommunity && !showingBook;
-    // With a drink open, the rail's recipes icon is a back arrow to the book.
-    const back = rail && recipeOpen && f.id === "all";
+    // With a drink open, the rail's own icon is a back arrow: to the book, or to
+    // Community when the drink came from there.
+    const backToCommunity = rail && recipeOpen && f.id === "comm" && openedFromCommunity;
+    const back = backToCommunity || (rail && recipeOpen && f.id === "all" && !openedFromCommunity);
+    const backLabel = backToCommunity ? "Back to Community" : "Back to the recipes";
     return (
       <button
         key={f.id}
         type="button"
         className={back ? "chip back" : "chip"}
-        title={back ? "Back to the recipes" : f.label}
-        aria-label={back ? "Back to the recipes" : f.label}
+        title={back ? backLabel : f.label}
+        aria-label={back ? backLabel : f.label}
         aria-pressed={back ? false : on}
         aria-expanded={back ? false : on && (listOpen || (f.id === "all" && showingBook))}
-        onClick={back ? returnToBook : () => chooseFilter(f.id)}
+        onClick={backToCommunity ? returnToCommunity : back ? returnToBook : () => chooseFilter(f.id)}
       >
         <span className="category-icon">
           {back ? <BackArrowIcon /> : <CategoryIcon category={f.id} />}
@@ -2782,8 +2937,7 @@ export function PourApp({
       {communityOpen ? (
       <div
           className={communityExiting ? "community-screen exiting" : "community-screen"}
-          role="dialog"
-          aria-modal="true"
+          role="region"
           aria-labelledby="community-title"
         >
           <div className="community-menu">
@@ -2801,23 +2955,10 @@ export function PourApp({
             >
               <UserIcon />
             </button>
-            <button
-              type="button"
-              className="community-back"
-              onClick={closeCommunity}
-              title="Back to the Pour Playground"
-              aria-label="Back to the Pour Playground"
-            >
-              <CategoryIcon category="home" />
-            </button>
             <header className="community-heading">
-              <div className="community-heading-row">
-                <div className="community-heading-copy">
-                  <p>Pour</p>
-                  <h1 id="community-title">Community recipes</h1>
-                  <span>Drinks shared by the community</span>
-                </div>
-              </div>
+              <p>Pour</p>
+              <h1 id="community-title">Community recipes</h1>
+              <span>Drinks shared by the community</span>
             </header>
             {profileOpen ? (
               <div className="profile-page" id="profile-panel" role="region" aria-labelledby="profile-title">
@@ -3008,13 +3149,7 @@ export function PourApp({
                     ? "The drinks people kept on their own shelf the most."
                     : "The drinks the community loves most, most hearts first."}
               </p>
-              <div
-                className="community-recipes"
-                onScroll={(event) => {
-                  const board = event.currentTarget;
-                  if (board.scrollHeight - board.scrollTop - board.clientHeight < 120) showMoreCommunityDrinks();
-                }}
-              >
+              <div className="community-recipes">
                 {communityBoard.map((entry, index) => {
                   const liked = likedDrinks.includes(entry.id);
                   const downloaded = downloadedDrinks.some((kept) => kept.id === entry.id);
@@ -3060,6 +3195,8 @@ export function PourApp({
                     </div>
                   );
                 })}
+                {/* The last row of the board, so it comes into view only at the end
+                    of the drinks the board holds now. */}
                 {communityOrdered.length > communityShown ? (
                   <button type="button" className="community-more" onClick={showMoreCommunityDrinks}>
                     Show {Math.min(10, communityOrdered.length - communityShown)} more
@@ -3082,9 +3219,6 @@ export function PourApp({
               <h1 id="all-drinks-title">{bookHeading}</h1>
               <span>Choose a category, then pick a recipe to make.</span>
             </header>
-            <button type="button" className="all-drinks-back" onClick={closeAllDrinks}>
-              ← Back to the Pour Playground
-            </button>
             <form
               className="recipe-search"
               role="search"

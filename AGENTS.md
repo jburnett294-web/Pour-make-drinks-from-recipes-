@@ -35,3 +35,5 @@ use the editor.
 - The drink screen is `src/components/pour/PourApp.tsx`, styled by the scoped `.pour` block in `src/styles.css` using the theme tokens. Why: the look is ported 1:1 from the original stylesheet.
 - Selected drink and filter are URL search params on `/`; demo purchases and the sidebar state stay in the browser's localStorage. Why: there are no accounts, matching the original app.
 - Never use the `hidden` attribute to toggle things CSS must re-show; use a class. Why: Tailwind's base layer forces `[hidden]` off with `!important`.
+- The APK is always the public build. Never put developer mode, the dev bar or any dev-only tool in it. Why: the APK is what users install, so it must match the published app.
+- Developer tools sit behind `const devTools = import.meta.env.DEV && DEVELOPER_MODE;` in `src/components/pour/PhoneFrame.tsx`. Why: both terms are fixed at build time, so a published build has no dev code at all.

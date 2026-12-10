@@ -20,7 +20,8 @@ it("lays the bar over the content instead of reserving a gutter", () => {
 });
 
 it("still scrolls the places that need it", () => {
-  for (const selector of [".community-screen", ".profile-page", ".community-top-rated .community-recipes", ".custom-pin-picker-list", ".custom-splashes"]) {
+  // Community is a page in the window now, so the window scrolls it; the board has its own bar.
+  for (const selector of [".profile-page", ".community-top-rated .community-recipes", ".custom-pin-picker-list", ".custom-splashes"]) {
     expect(css, selector).toMatch(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^{]*\\{[^}]*overflow-y: auto`));
   }
   // The description field is the exception: a fixed box with its bar hidden.
@@ -32,7 +33,7 @@ it("gives the ingredient list its own see-through bar, inside its edge", () => {
   expect(rule).toContain("overflow-y: auto");
   expect(rule).toContain("scrollbar-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent) transparent");
   // A strip down the right for the bar; the groups keep the column's left edge.
-  expect(rule).toContain("padding: 0 10px 0 0");
+  expect(rule).toContain("padding: var(--custom-pad-t, 0) var(--custom-pad-r, 10px) var(--custom-pad-b, 0) var(--custom-pad-l, 0)");
   expect(css).toMatch(/\.custom-splashes::-webkit-scrollbar \{ width: 8px; \}/);
   expect(css).toMatch(/\.custom-splashes::-webkit-scrollbar-track \{[^}]*background: transparent/);
   expect(css).toMatch(/\.custom-splashes::-webkit-scrollbar-thumb \{[^}]*border-radius: 999px/);

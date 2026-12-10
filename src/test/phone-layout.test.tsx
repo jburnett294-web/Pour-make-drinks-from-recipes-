@@ -29,11 +29,13 @@ it("fits the Community screen inside a phone width", () => {
   // Side padding plus the card's own must leave room at 390px.
   expect(rule(".community-screen {")).toContain("padding:");
   expect(rule(".community-screen {")).toContain("12px");
-  // The board fills the height the phone screen has left and scrolls inside it.
-  expect(phoneBlock).toContain("min-height: 100dvh");
+  // The board fills the height the content column has left and scrolls inside it.
+  expect(phoneBlock).toContain(".community-screen { display: flex; flex-direction: column; min-height: 0; }");
   expect(phoneBlock).toContain(".community-top-rated { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-bottom: 0; }");
   expect(rule(".community-top-rated .community-recipes {")).toContain("flex: 1 1 auto");
   expect(rule(".community-top-rated .community-recipes {")).toContain("min-height: 180px");
+  // Five cards tall, then the board scrolls inside itself.
+  expect(rule(".community-top-rated .community-recipes {")).toContain("max-height: 458px");
   // Cards are shorter than the desktop 108px and never force a wider row.
   expect(rule(".community-top-recipe {")).toContain("86px");
   expect(rule(".community-top-recipe {")).toContain("min-width: 0");

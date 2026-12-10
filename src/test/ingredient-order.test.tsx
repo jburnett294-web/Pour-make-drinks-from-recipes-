@@ -12,7 +12,7 @@ it("keeps the wines and vermouths with the other alcohol", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
 
   const groups = Array.from(
     document.querySelectorAll(".custom-splashes .custom-ingredient-group"),
@@ -76,7 +76,7 @@ it("shows the Alcohol heading green for a subscriber and grey while it is locked
         onFilter={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
     return document.querySelector<HTMLElement>(".custom-ingredient-section > summary span")!;
   };
 
@@ -100,7 +100,7 @@ it("finds an ingredient from the search above the groups", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
   // Before typing, the list shows its groups and no search results.
   expect(document.querySelector(".custom-ingredient-section")).toBeTruthy();
 
@@ -111,8 +111,11 @@ it("finds an ingredient from the search above the groups", () => {
   );
   expect(found.length).toBeGreaterThan(0);
   expect(found.some((text) => /Gin/.test(text))).toBe(true);
-  // The groups step aside while the search lists matches from all of them.
-  expect(document.querySelector(".custom-ingredient-section")).toBeNull();
+  // The list keeps its groups, and the group that holds the match opens.
+  expect(document.querySelector(".custom-ingredient-section")).toBeTruthy();
+  expect(document.querySelector<HTMLDetailsElement>('[data-ingredient-group="liquors"]')?.open).toBe(
+    true,
+  );
 
   fireEvent.change(search, { target: { value: "zzzz" } });
   expect(screen.getByText(/No ingredients match/)).toBeTruthy();
@@ -132,7 +135,7 @@ it("keeps the whole alcohol section shut until Pour Plus is on", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
 
   const section = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
   expect(section.open).toBe(false);
@@ -156,11 +159,117 @@ it("keeps the whole alcohol section shut until Pour Plus is on", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
   const openSection = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
   expect(openSection.open).toBe(true);
   fireEvent.click(openSection.querySelector<HTMLElement>("summary")!);
   expect(openSection.open).toBe(false);
+  localStorage.removeItem("pourPlus");
+  cleanup();
+});
+
+it("offers the ingredient name the search is spelling", () => {
+  localStorage.setItem("pourPlus", "1");
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(document.querySelector(".custom-ingredients-dropdown > summary")!);
+  const search = screen.getByLabelText("Search ingredients") as HTMLInputElement;
+  fireEvent.change(search, { target: { value: "teq" } });
+
+  // The search box offers the bar name, like the sentence box does.
+  const chip = document.querySelector<HTMLButtonElement>(".custom-search-spell .custom-spell");
+  expect(chip?.textContent).toBe("tequila");
+  fireEvent.click(chip!);
+  expect(search.value).toBe("tequila");
+  // The tap only fixes the word: the list stays open.
+  expect(document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown")?.open).toBe(true);
+
+  localStorage.removeItem("pourPlus");
+  cleanup();
+});
+
+it("keeps the list open when the tap removes the word it used", () => {
+  localStorage.setItem("pourPlus", "1");
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(document.querySelector(".custom-ingredients-dropdown > summary")!);
+  fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "teq" } });
+
+  const chip = document.querySelector<HTMLButtonElement>(".custom-search-spell .custom-spell")!;
+  // The word goes away as the tap lands, before the page hears the click.
+  document.addEventListener("click", () => chip.remove(), { capture: true, once: true });
+  fireEvent.click(chip);
+
+  expect(document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown")?.open).toBe(true);
+
+  localStorage.removeItem("pourPlus");
+  cleanup();
+});
+
+it("opens the ice list when the search names the ice group", () => {
+  localStorage.setItem("pourPlus", "1");
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(document.querySelector(".custom-ingredients-dropdown > summary")!);
+  fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "ice" } });
+
+  const ice = document.querySelector<HTMLDetailsElement>('[data-ingredient-group="ice"]');
+  expect(ice?.open).toBe(true);
+  // Ice is its own ingredient at the top of the ice list.
+  const plain = ice?.querySelector<HTMLElement>('[data-ingredient="ice"]');
+  expect(plain?.textContent).toContain("Ice");
+  expect(plain?.getAttribute("aria-label")).toBe("Add ½ cup of Ice");
+
+  localStorage.removeItem("pourPlus");
+  cleanup();
+});
+
+it("takes the list to the ingredient's own group", () => {
+  localStorage.setItem("pourPlus", "1");
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "amaretto" } });
+
+  // Amaretto is a liqueur, so the list opens that group in its own place.
+  const liqueurs = document.querySelector<HTMLDetailsElement>('[data-ingredient-group="liqueurs"]');
+  expect(liqueurs?.open).toBe(true);
+  expect(liqueurs?.textContent).toContain("Amaretto");
+  // The list keeps its groups; it does not swap to a flat result list.
+  expect(document.querySelector(".custom-ingredient-section")).toBeTruthy();
+  expect(document.querySelector(".custom-search-group")).toBeNull();
+
   localStorage.removeItem("pourPlus");
   cleanup();
 });

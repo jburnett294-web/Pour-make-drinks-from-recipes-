@@ -16,7 +16,7 @@ function renderApp(overrides: { onPick?: (id: string) => void; onFilter?: (id: s
 }
 
 // The recipe book is the playground's own screen now: it shows in the playground's
-// window, starts on the home page, and its back button returns to the playground.
+// window, starts on the home page, and the rail's round button returns to the playground.
 describe("recipe book screen", () => {
   it("opens in the playground window on the home page", () => {
     renderApp();
@@ -25,9 +25,9 @@ describe("recipe book screen", () => {
     expect(document.querySelector(".all-drinks-screen")).toBeNull();
   });
 
-  it("goes back to the playground from its back button", () => {
+  it("goes back to the playground from the rail button", () => {
     renderApp();
-    fireEvent.click(screen.getByRole("button", { name: /back to the pour playground/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
     expect(screen.getByRole("heading", { name: /build a custom drink/i })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /recipes/i })).toBeNull();
   });

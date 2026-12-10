@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { suggestFor, type SpellSuggestion } from "@/lib/spellcheck";
 
@@ -11,15 +11,13 @@ type Props = {
 
 /**
  * The sentence box, with the ingredient spell helper.
- * The suggestion sits at the caret; a tap or a swipe right puts it in.
+ * The suggestion sits in a row under the box, so it stays in view on a phone.
+ * A tap or a swipe right puts it in.
  */
 export function DrinkRequest({ value, labels, onChange, onBuild }: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null);
-  const markerRef = useRef<HTMLSpanElement>(null);
-  const chipRef = useRef<HTMLButtonElement>(null);
   const swipe = useRef<{ x: number; y: number; at: number; maxDy: number; collapsed: boolean } | null>(null);
   const [caret, setCaret] = useState(0);
-  const [pos, setPos] = useState({ left: 0, top: 0 });
 
   const suggestions = useMemo(() => suggestFor(value, caret, labels, 1), [value, caret, labels]);
   const suggestion = suggestions[0];
@@ -30,17 +28,6 @@ export function DrinkRequest({ value, labels, onChange, onBuild }: Props) {
     const next = area.selectionStart ?? 0;
     setCaret((current) => (current === next ? current : next));
   };
-
-  // Read where the caret sits in the mirrored text, so the chip lands at it.
-  useLayoutEffect(() => {
-    const area = areaRef.current;
-    const marker = markerRef.current;
-    const chip = chipRef.current;
-    if (!area || !marker || !chip) return;
-    const left = Math.max(2, Math.min(marker.offsetLeft + 6, area.clientWidth - chip.offsetWidth - 2));
-    const top = Math.max(2, marker.offsetTop - area.scrollTop);
-    setPos((current) => (current.left === left && current.top === top ? current : { left, top }));
-  }, [suggestion, value, caret]);
 
   const accept = (pick: SpellSuggestion) => {
     const next = value.slice(0, pick.start) + pick.text + value.slice(pick.end);
@@ -110,23 +97,19 @@ export function DrinkRequest({ value, labels, onChange, onBuild }: Props) {
             swipe.current = null;
           }}
         />
-        {/* An invisible copy of the text, used only to place the chip at the caret. */}
-        <div className="custom-description custom-request-mirror" aria-hidden="true">
-          {value.slice(0, caret)}
-          <span ref={markerRef} />
-        </div>
         {suggestion ? (
-          <button
-            ref={chipRef}
-            type="button"
-            className="custom-spell"
-            style={{ left: pos.left, top: pos.top }}
-            title="Swipe right or tap to use this word"
-            aria-label={`Use the suggestion ${suggestion.text}`}
-            onClick={() => accept(suggestion)}
-          >
-            {suggestion.text}
-          </button>
+          <div className="custom-spell-row">
+            <span className="custom-spell-label">Did you mean</span>
+            <button
+              type="button"
+              className="custom-spell"
+              title="Swipe right or tap to use this word"
+              aria-label={`Use the suggestion ${suggestion.text}`}
+              onClick={() => accept(suggestion)}
+            >
+              {suggestion.text}
+            </button>
+          </div>
         ) : null}
       </div>
       <button

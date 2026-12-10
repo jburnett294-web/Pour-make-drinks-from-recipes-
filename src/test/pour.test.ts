@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fillPercent, formatQty, isAlcoholic, isLocked, matchesFilter, statusText } from "@/lib/pour";
+import { fillPercent, formatQty, isAlcoholic, isLocked, liquidColor, matchesFilter, statusText } from "@/lib/pour";
 import { DIRTY_SODA_IDS, RECIPES, type Recipe } from "@/lib/recipes";
 
 function recipe(id: string): Recipe {
@@ -8,6 +8,25 @@ function recipe(id: string): Recipe {
   if (!found) throw new Error(`missing recipe ${id}`);
   return found;
 }
+
+describe("liquid colour", () => {
+  it("never pours a clear liquid", () => {
+    for (const item of RECIPES.flatMap((entry) => entry.ing)) {
+      expect(liquidColor(item.n, item.c)).not.toBe("transparent");
+    }
+  });
+
+  it("keeps the colour the recipe gives", () => {
+    expect(liquidColor("Lime juice", "#123456")).toBe("#123456");
+  });
+
+  it("gives each kind of juice its own colour", () => {
+    expect(liquidColor("Cucumber juice")).toBe("#DCEAC0");
+    expect(liquidColor("Cranberry juice")).toBe("#C6485A");
+    expect(liquidColor("Sparkling water")).toBe("#DCEFF7");
+    expect(liquidColor("Something else")).toBe("#E8D9B8");
+  });
+});
 
 describe("recipe locks", () => {
   const none = { unlocked: false, owned: [] };
@@ -66,6 +85,24 @@ describe("one rule for alcoholic", () => {
       if (!matchesFilter(r, "boozy") || r.cat === "comm") continue;
       expect(isLocked(r, { unlocked: false, owned: [] })).toBe(true);
     }
+  });
+
+  it("keeps the maker's own marks on a saved mix", () => {
+    // A spirit reads boozy on its own, but the maker's marks win once they are set.
+    const mine: Recipe = {
+      id: "custom-test",
+      name: "Mine",
+      na: false,
+      glass: "Rocks glass",
+      ing: [{ n: "Vodka", a: 50, u: "ml" }],
+      steps: [],
+    };
+    expect(matchesFilter(mine, "boozy")).toBe(true);
+
+    const marked: Recipe = { ...mine, character: { healthy: true, sweet: false, boozy: false } };
+    expect(matchesFilter(marked, "healthy")).toBe(true);
+    expect(matchesFilter(marked, "boozy")).toBe(false);
+    expect(isAlcoholic(marked)).toBe(false);
   });
 });
 

@@ -14,6 +14,8 @@ export type Recipe = {
   glass: string;
   ing: Ingredient[];
   steps: string[];
+  /** The maker's own marks for a saved mix. The ingredients do not set them. */
+  character?: { healthy: boolean; sweet: boolean; boozy: boolean };
 };
 
 export const RECIPES: Recipe[] = [

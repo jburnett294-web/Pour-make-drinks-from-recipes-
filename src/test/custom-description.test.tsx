@@ -22,7 +22,7 @@ beforeEach(() => {
 const openLab = () => {
   // The book opens over the playground, so close it first.
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: /Back to the Pour Playground/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
 };
 
@@ -53,12 +53,21 @@ it("builds the drink from the sentence", () => {
   const layers = document.querySelectorAll(".custom-layer");
   expect(layers.length).toBeGreaterThan(0);
   expect(document.querySelector(".custom-visual")?.textContent).toContain("Tequila Mango Sour");
-  // Each colour layer has a wing that names its ingredient.
-  const wings = Array.from(document.querySelectorAll(".custom-wing")).map((node) => node.textContent);
+  // Each colour layer has a wing that names its ingredient and its amount.
+  const wings = Array.from(document.querySelectorAll(".custom-wing > span")).map((node) => node.textContent);
   expect(wings).toContain("Tequila");
   expect(wings).toHaveLength(3);
   // The strawberry is a garnish, so it has no layer and no wing.
   expect(wings).not.toContain("Strawberry");
+  const amounts = Array.from(document.querySelectorAll(".custom-wing b")).map((node) => node.textContent);
+  expect(amounts).toHaveLength(3);
+  expect(amounts).toContain("1.5 oz");
+  // The list under the glass is gone: the wings carry the ingredients now.
+  expect(document.querySelector(".custom-pour-list")).toBeNull();
+  // The garnish has no wing, so one small line still shows it and its amount.
+  const extras = document.querySelector(".custom-extras")?.textContent ?? "";
+  expect(extras).toContain("Strawberry");
+  expect(extras).toContain("1 garnish");
 });
 
 it("cannot build an empty request", () => {

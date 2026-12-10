@@ -4,9 +4,11 @@ import {
   Circle,
   Home,
   Monitor,
+  Moon,
   RotateCcw,
   Smartphone,
   Square,
+  Sun,
   Wifi,
   X,
 } from "lucide-react";
@@ -25,18 +27,33 @@ const BEZEL_BOTTOM = 48;
 const FRAME_WIDTH = PHONE_WIDTH + BEZEL_X * 2;
 const FRAME_HEIGHT = PHONE_HEIGHT + BEZEL_TOP + BEZEL_BOTTOM;
 
+// Developer tool: how much of a wheel notch the phone page takes. Kept for the tab.
+const SCROLL_SPEED_KEY = "pour-scroll-speed";
+const DEFAULT_SCROLL_SPEED = 0.5;
+const SCROLL_SPEED_MIN = 0.15;
+const SCROLL_SPEED_MAX = 1;
+// The slider numbers are relative to the old scale: 0.50× now moves the page as 0.15×
+// did before, and 1.00× as 0.30× did.
+const SCROLL_SPEED_SCALE = 0.3;
+
+const readScrollSpeed = () => {
+  if (typeof window === "undefined") return DEFAULT_SCROLL_SPEED;
+  try {
+    const saved = Number(window.sessionStorage.getItem(SCROLL_SPEED_KEY));
+    if (Number.isFinite(saved) && saved >= SCROLL_SPEED_MIN && saved <= SCROLL_SPEED_MAX) {
+      return saved;
+    }
+  } catch {
+    // Storage can be blocked. The default still works.
+  }
+  return DEFAULT_SCROLL_SPEED;
+};
+
 // Saved developer tool: the "View as phone" button for a phone-width window.
 // Ask in the chat for developer mode to turn it on, and ask again to turn it off.
 export const DEVELOPER_MODE = false;
 
 type PhoneScreen = "home" | "launching" | "app" | "recents";
-
-type ScrollThumb = {
-  visible: boolean;
-  top: number;
-  height: number;
-  right: number;
-};
 
 type PhoneFrameProps = {
   iframeSrc: string;
@@ -72,15 +89,80 @@ export function PhoneFrame({
   const [pageTheme, setPageTheme] = useState<"dark" | "light" | null>(null);
   const [clockText, setClockText] = useState("10:40");
   const [dateText, setDateText] = useState("Tuesday, Dec 8");
-  const [scrollThumb, setScrollThumb] = useState<ScrollThumb>({
-    visible: false,
-    top: 6,
-    height: 48,
-    right: 3,
-  });
+  const [scrollSpeed, setScrollSpeed] = useState(readScrollSpeed);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const thumbRef = useRef<HTMLDivElement | null>(null);
   const hideScrollTimerRef = useRef<number | null>(null);
+  const scrollDocsRef = useRef<WeakSet<Document>>(new WeakSet());
+  // The wheel handler reads the live scale, so a resize needs no new listener.
+  const scaleRef = useRef(1);
+  scaleRef.current = scale;
+  // The wheel handler reads the live speed, so a new value needs no new listener.
+  const scrollSpeedRef = useRef(scrollSpeed);
+  scrollSpeedRef.current = scrollSpeed;
+
+  // The first render can run on the server, where storage is not there. Read the saved
+  // speed once in the browser, so a reload keeps the value the user set.
+  useEffect(() => {
+    const saved = readScrollSpeed();
+    setScrollSpeed((current) => (current === saved ? current : saved));
+  }, []);
+
+  const changeScrollSpeed = (value: number) => {
+    const next = Math.min(SCROLL_SPEED_MAX, Math.max(SCROLL_SPEED_MIN, value));
+    setScrollSpeed(next);
+    try {
+      window.sessionStorage.setItem(SCROLL_SPEED_KEY, String(next));
+    } catch {
+      // Storage can be blocked. The value still applies to this page.
+    }
+  };
+
+  // The same slider slows the desktop view, which scrolls this page and has no frame to
+  // scale. The handler runs only while the app view is the one on screen.
+  useEffect(() => {
+    if (!devTools) return;
+    const doc = document;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.deltaY === 0) return;
+      const appShell = doc.querySelector(".pour-app-shell");
+      // The shell has no box of its own (display: contents), so read its display value.
+      // A hidden shell means the phone view is on screen, and its notch stays as it is.
+      if (!appShell || getComputedStyle(appShell).display === "none") return;
+      const from = event.target instanceof Element ? event.target : null;
+      let scroller: HTMLElement | null = null;
+      for (let node = from; node && node !== doc.documentElement; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (
+          (style.overflowY === "auto" || style.overflowY === "scroll") &&
+          node.scrollHeight > node.clientHeight + 1
+        ) {
+          scroller = node as HTMLElement;
+          break;
+        }
+      }
+      if (scroller) {
+        const atStart = scroller.scrollTop <= 0;
+        const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        // A list at its end passes the rest of the notch to the page, as the browser does.
+        if ((event.deltaY < 0 && atStart) || (event.deltaY > 0 && atEnd)) return;
+      }
+      const target = scroller ?? (doc.scrollingElement as HTMLElement | null);
+      if (!target) return;
+      const step =
+        event.deltaMode === 1
+          ? event.deltaY * 16
+          : event.deltaMode === 2
+            ? event.deltaY * target.clientHeight
+            : event.deltaY;
+      event.preventDefault();
+      target.scrollTop += step * scrollSpeedRef.current * SCROLL_SPEED_SCALE;
+    };
+    doc.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    return () => doc.removeEventListener("wheel", onWheel, true);
+  }, [devTools]);
+  const wheelDocsRef = useRef<WeakSet<Document>>(new WeakSet());
   const launchStartedAtRef = useRef<number>(hasInitialDeepLink ? Date.now() : 0);
 
   useEffect(() => {
@@ -169,7 +251,14 @@ export function PhoneFrame({
       right = Math.max(3, PHONE_WIDTH - rect.right + 3);
     }
 
-    if (scrollHeight <= clientHeight + 2) return;
+    // The thumb is painted straight on the element, so scrolling never re-renders
+    // the frame. A React update on every scroll event is what made it feel choppy.
+    const thumb = thumbRef.current;
+    if (!thumb) return;
+    if (scrollHeight <= clientHeight + 2) {
+      thumb.style.opacity = "0";
+      return;
+    }
 
     const trackPadding = 6;
     const trackHeight = Math.max(24, regionHeight - trackPadding * 2);
@@ -181,19 +270,25 @@ export function PhoneFrame({
     const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
     const thumbTop = regionTop + trackPadding + ratio * (trackHeight - thumbHeight);
 
-    setScrollThumb({
-      visible: true,
-      top: Math.round(thumbTop),
-      height: Math.round(thumbHeight),
-      right: Math.round(right),
-    });
+    thumb.style.top = `${Math.round(thumbTop)}px`;
+    thumb.style.height = `${Math.round(thumbHeight)}px`;
+    thumb.style.right = `${Math.round(right)}px`;
+    thumb.style.opacity = "1";
 
     if (hideScrollTimerRef.current !== null) {
       window.clearTimeout(hideScrollTimerRef.current);
     }
     hideScrollTimerRef.current = window.setTimeout(() => {
-      setScrollThumb((prev) => ({ ...prev, visible: false }));
+      thumb.style.opacity = "0";
     }, 750);
+  }, []);
+
+  const hideScrollThumb = useCallback(() => {
+    if (hideScrollTimerRef.current !== null) {
+      window.clearTimeout(hideScrollTimerRef.current);
+      hideScrollTimerRef.current = null;
+    }
+    if (thumbRef.current) thumbRef.current.style.opacity = "0";
   }, []);
 
   const attachIframeBehavior = useCallback(() => {
@@ -221,14 +316,67 @@ export function PhoneFrame({
       doc.head.appendChild(styleEl);
     }
 
-    const onScroll = (event: Event) => {
-      showScrollThumbForElement(event.target, doc);
-    };
+    // The phone is drawn smaller than the window, so one wheel notch would move too
+    // much of the page. Scale the notch to the frame and slow it down, then keep a list
+    // that has reached its end from passing the rest of the scroll to the page.
+    if (!wheelDocsRef.current.has(doc)) {
+      wheelDocsRef.current.add(doc);
+      doc.addEventListener(
+        "wheel",
+        (event: WheelEvent) => {
+          if (event.ctrlKey || event.deltaY === 0) return;
+          // The phone is another document, so its nodes are not instances of this page's
+          // Element. Test against the phone's own constructor instead.
+          const from = event.target && event.target instanceof doc.defaultView!.Element
+            ? (event.target as Element)
+            : null;
+          let scroller: HTMLElement | null = null;
+          for (let node = from; node && node !== doc.documentElement; node = node.parentElement) {
+            const style = doc.defaultView?.getComputedStyle(node);
+            if (!style) break;
+            if (
+              (style.overflowY === "auto" || style.overflowY === "scroll") &&
+              node.scrollHeight > node.clientHeight + 1
+            ) {
+              scroller = node as HTMLElement;
+              break;
+            }
+          }
+          const target = scroller ?? (doc.scrollingElement as HTMLElement | null);
+          if (!target) return;
+          if (scroller) {
+            const atStart = scroller.scrollTop <= 0;
+            const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+            if ((event.deltaY < 0 && atStart) || (event.deltaY > 0 && atEnd)) {
+              // The list is at its end, so the rest of the notch goes nowhere. This keeps
+              // the page behind the list still.
+              event.preventDefault();
+              return;
+            }
+          }
+          const step =
+            event.deltaMode === 1
+              ? event.deltaY * 16
+              : event.deltaMode === 2
+                ? event.deltaY * target.clientHeight
+                : event.deltaY;
+          event.preventDefault();
+          target.scrollTop += step * scaleRef.current * scrollSpeedRef.current * SCROLL_SPEED_SCALE;
+        },
+        { passive: false, capture: true },
+      );
+    }
 
-    doc.addEventListener("scroll", onScroll, { passive: true, capture: true });
-    return () => {
-      doc.removeEventListener("scroll", onScroll, { capture: true });
-    };
+    // One listener per document: onLoad and the effect both call this function.
+    if (!scrollDocsRef.current.has(doc)) {
+      scrollDocsRef.current.add(doc);
+      doc.addEventListener(
+        "scroll",
+        (event: Event) => showScrollThumbForElement(event.target, doc),
+        { passive: true, capture: true },
+      );
+    }
+    return undefined;
   }, [showScrollThumbForElement]);
 
   useEffect(() => {
@@ -258,6 +406,20 @@ export function PhoneFrame({
     };
   }, [screen, iframeLoaded]);
 
+  // The lab's theme button paints the mode on this page and on the phone at once.
+  const toggleTheme = useCallback(() => {
+    const now = pageTheme ?? (prefersDark ? "dark" : "light");
+    const next = now === "dark" ? "light" : "dark";
+    const paint = (root: HTMLElement) => {
+      root.setAttribute("data-pour-theme", next);
+      root.classList.toggle("dark", next === "dark");
+      root.classList.toggle("light", next === "light");
+    };
+    paint(document.documentElement);
+    const phone = iframeRef.current?.contentDocument?.documentElement;
+    if (phone) paint(phone);
+  }, [pageTheme, prefersDark]);
+
   // The phone's frame takes the mode this page shows now, not the one in this page's address:
   // the mobile lab paints light or dark on the page without reloading it.
   const childSrc = useCallback(
@@ -283,9 +445,36 @@ export function PhoneFrame({
 
   const goHome = useCallback(() => {
     setBootFading(false);
-    setScrollThumb((prev) => ({ ...prev, visible: false }));
+    hideScrollThumb();
     setScreen("home");
-  }, []);
+  }, [hideScrollThumb]);
+
+  // The dev menu switches format from either view, so one button does both jobs.
+  const openDesktopView = useCallback(() => {
+    try {
+      const frameSearch = iframeRef.current?.contentWindow?.location.search;
+      if (typeof frameSearch === "string") onSyncSearch?.(frameSearch);
+    } catch {
+      // ignore cross-origin check
+    }
+    setIframeLoaded(false);
+    setPinned("app");
+  }, [onSyncSearch]);
+
+  const relaunchApp = useCallback(() => {
+    if (pinned === "app") {
+      window.location.reload();
+      return;
+    }
+    setActiveSrc(childSrc(window.location.search));
+    setIframeLoaded(false);
+    setAppMounted(true);
+    setReloadKey((k) => k + 1);
+    launchStartedAtRef.current = Date.now();
+    setBootFading(false);
+    setLaunchCount((c) => c + 1);
+    setScreen("launching");
+  }, [pinned, childSrc]);
 
   const goBack = useCallback(() => {
     if (screen === "recents") {
@@ -328,45 +517,33 @@ export function PhoneFrame({
   const frameShell = pinned === "frame" ? "is-shown" : pinned === "app" ? "is-hidden" : "";
   const appView = (
     <div className={`pour-app-shell ${appShell}`}>
-      <div className="pour-wide-only fixed top-3 right-3 z-50 flex items-center gap-1.5 rounded-xl border border-border bg-card/95 p-1 shadow-md backdrop-blur">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSrc(childSrc(window.location.search));
-                setIframeLoaded(false);
-                setReloadKey((k) => k + 1);
-                window.scrollTo(0, 0);
-                setPinned(null);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              Phone 390×844
-            </button>
-            <button
-              type="button"
-              aria-pressed="true"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background"
-            >
-              <Monitor className="h-3.5 w-3.5" />
-              Desktop
-            </button>
-      </div>
-      {devTools ? (
-        // A phone-sized window can still ask for the framed view, in developer mode only.
-        <div className="pour-narrow-only fixed top-3 right-3 z-50 flex items-center gap-1.5 rounded-xl border border-border bg-card/95 p-1 shadow-md backdrop-blur">
-            <button
-              type="button"
-              onClick={() => {
-                setPinned("frame");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              View as phone
-            </button>
-          </div>
-      ) : null}
+      {/* Developer mode shows one menu in both views instead of these chips. */}
+      {devTools ? null : (
+        <div className="pour-wide-only fixed top-3 right-3 z-50 flex items-center gap-1.5 rounded-xl border border-border bg-card p-1 shadow-md">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveSrc(childSrc(window.location.search));
+              setIframeLoaded(false);
+              setReloadKey((k) => k + 1);
+              window.scrollTo(0, 0);
+              setPinned(null);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            Phone 390×844
+          </button>
+          <button
+            type="button"
+            aria-pressed="true"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background"
+          >
+            <Monitor className="h-3.5 w-3.5" />
+            Desktop
+          </button>
+        </div>
+      )}
       {desktopView}
     </div>
   );
@@ -377,33 +554,112 @@ export function PhoneFrame({
   const appIsDark = pageTheme ? pageTheme === "dark" : prefersDark;
   const darkChrome = screen !== "app" || appIsDark;
 
+  // One developer menu, drawn once over both views, so the format switch never moves it.
+  const devMenu = devTools ? (
+    <div
+      data-testid="dev-menu"
+      className="fixed top-3 right-3 z-50 flex items-center gap-1 rounded-full border border-border bg-card px-1.5 py-1 shadow-lg"
+    >
+      <div className="flex items-center gap-0.5" role="group" aria-label="Phone or desktop view">
+        <button
+          type="button"
+          title="Phone view"
+          aria-pressed={pinned !== "app"}
+          onClick={() => setPinned("frame")}
+          className={`inline-flex h-6 items-center gap-1 rounded-full px-1.5 text-[11px] font-semibold transition-colors ${
+            pinned !== "app"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Smartphone className="h-3 w-3" />
+          Phone
+        </button>
+        <button
+          type="button"
+          title="Desktop view"
+          aria-pressed={pinned === "app"}
+          onClick={openDesktopView}
+          className={`inline-flex h-6 items-center gap-1 rounded-full px-1.5 text-[11px] font-semibold transition-colors ${
+            pinned === "app"
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Monitor className="h-3 w-3" />
+          Desktop
+        </button>
+      </div>
+
+      <span aria-hidden="true" className="h-4 w-px bg-border" />
+
+      <button
+        type="button"
+        title="Go to the phone home screen"
+        aria-label="Go to the phone home screen"
+        onClick={() => {
+          setPinned("frame");
+          goHome();
+        }}
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <Home className="h-3.5 w-3.5" />
+      </button>
+
+      <button
+        type="button"
+        title="Relaunch app"
+        aria-label="Relaunch app"
+        onClick={relaunchApp}
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+      </button>
+
+      {/* Switches the phone and the lab page between light and dark. */}
+      <button
+        type="button"
+        title={`Switch to ${appIsDark ? "light" : "dark"} mode`}
+        aria-label={`Switch to ${appIsDark ? "light" : "dark"} mode`}
+        onClick={toggleTheme}
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        {appIsDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+      </button>
+
+      {/* Sets how far one wheel notch scrolls the phone page. Kept for this tab. */}
+      <label
+        title="Scroll speed, kept for this tab"
+        className="inline-flex h-6 items-center gap-1 rounded-full pr-1 text-[10px] font-semibold text-muted-foreground"
+      >
+        <input
+          type="range"
+          min={SCROLL_SPEED_MIN}
+          max={SCROLL_SPEED_MAX}
+          step={0.05}
+          value={scrollSpeed}
+          onChange={(event) => changeScrollSpeed(Number(event.currentTarget.value))}
+          aria-label="Scroll speed"
+          className="h-4 w-11 cursor-pointer accent-primary"
+        />
+        <span className="w-6 text-right text-[10px] tabular-nums text-foreground">
+          {scrollSpeed.toFixed(2)}×
+        </span>
+      </label>
+    </div>
+  ) : null;
+
   return (
     <>
+      {devMenu}
       {appView}
       <div
-        className={`pour-frame-shell ${frameShell} flex h-dvh w-full flex-col items-center justify-center gap-2.5 overflow-hidden bg-background px-4 py-2.5 select-none`}
+        className={`pour-frame-shell ${frameShell} flex h-dvh w-full flex-col items-center justify-center gap-2.5 overflow-hidden bg-background px-4 py-2.5 select-none ${
+          devTools ? "pt-16" : ""
+        }`}
       >
+      {devTools ? null : (
       <div className="flex items-center gap-2">
-        {devTools ? (
-          // In developer mode the phone view has one way out, where the way in sits.
-          <button
-            type="button"
-            onClick={() => {
-              try {
-                const frameSearch = iframeRef.current?.contentWindow?.location.search;
-                if (typeof frameSearch === "string") onSyncSearch?.(frameSearch);
-              } catch {
-                // ignore cross-origin check
-              }
-              setIframeLoaded(false);
-              setPinned("app");
-            }}
-            className="fixed top-3 right-3 z-50 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground shadow-md backdrop-blur transition-colors hover:text-foreground"
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            Exit phone view
-          </button>
-        ) : (
         <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1 shadow-sm">
           <button
             type="button"
@@ -415,23 +671,13 @@ export function PhoneFrame({
           </button>
           <button
             type="button"
-            onClick={() => {
-              try {
-                const frameSearch = iframeRef.current?.contentWindow?.location.search;
-                if (typeof frameSearch === "string") onSyncSearch?.(frameSearch);
-              } catch {
-                // ignore cross-origin check
-              }
-              setIframeLoaded(false);
-              setPinned("app");
-            }}
+            onClick={openDesktopView}
             className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
             <Monitor className="h-3.5 w-3.5" />
             Desktop
           </button>
         </div>
-        )}
 
         <button
           type="button"
@@ -447,21 +693,13 @@ export function PhoneFrame({
           type="button"
           title="Relaunch app"
           aria-label="Relaunch app"
-          onClick={() => {
-            setActiveSrc(childSrc(window.location.search));
-            setIframeLoaded(false);
-            setAppMounted(true);
-            setReloadKey((k) => k + 1);
-            launchStartedAtRef.current = Date.now();
-            setBootFading(false);
-            setLaunchCount((c) => c + 1);
-            setScreen("launching");
-          }}
+          onClick={relaunchApp}
           className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:text-foreground"
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </button>
       </div>
+      )}
 
       <div
         className="relative shrink-0"
@@ -611,20 +849,10 @@ export function PhoneFrame({
 
                   {/* True Mobile Overlay Scrollbar Indicator */}
                   <div
+                    ref={thumbRef}
                     aria-hidden="true"
-                    className="pointer-events-none absolute z-40 w-[3px] rounded-full transition-opacity duration-300"
-                    style={{
-                      top: `${scrollThumb.top}px`,
-                      height: `${scrollThumb.height}px`,
-                      right: `${scrollThumb.right}px`,
-                      opacity: screen === "app" && scrollThumb.visible ? 1 : 0,
-                      background: darkChrome
-                        ? "rgba(226, 232, 240, 0.58)"
-                        : "rgba(30, 41, 59, 0.42)",
-                      boxShadow: darkChrome
-                        ? "0 0 0 0.5px rgba(0, 0, 0, 0.25)"
-                        : "0 0 0 0.5px rgba(255, 255, 255, 0.35)",
-                    }}
+                    data-dark={darkChrome ? "true" : "false"}
+                    className="pour-scroll-thumb pointer-events-none absolute z-40 w-[3px] rounded-full opacity-0 transition-opacity duration-300"
                   />
                 </div>
               ) : null}
