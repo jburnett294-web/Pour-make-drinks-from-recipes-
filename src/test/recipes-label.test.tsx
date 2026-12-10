@@ -164,6 +164,8 @@ it("swaps the Seasonal list when the app comes back in a new window", () => {
   vi.setSystemTime(new Date(2026, 11, 10));
   openSeasonalAsMember();
   expect(seasonalNames()).toContain("Cranberry Sparkler");
+  const list = document.querySelector(".all-drink-recipes") as HTMLDivElement;
+  list.scrollTop = 250;
   vi.setSystemTime(new Date(2026, 1, 14));
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
   fireEvent(document, new Event("visibilitychange"));
@@ -171,6 +173,8 @@ it("swaps the Seasonal list when the app comes back in a new window", () => {
   expect(names).toHaveLength(10);
   expect(names).toContain("Rose Petal Spritz");
   expect(names).not.toContain("Cranberry Sparkler");
+  // The new window starts at the top, not where the old window was scrolled.
+  expect(list.scrollTop).toBe(0);
 });
 
 it("starts the drink list at the top after a category change", () => {

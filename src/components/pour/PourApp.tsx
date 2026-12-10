@@ -2988,7 +2988,7 @@ export function PourApp({
   // A new category or search starts the list at the top, not where the last one ended.
   useEffect(() => {
     if (drinkListRef.current) drinkListRef.current.scrollTop = 0;
-  }, [bookFilter, recipeSearch]);
+  }, [bookFilter, recipeSearch, seasonalNow]);
   // A category you made holds the drinks you filed into it, in the order you filed them.
   const customCategory = customCategories.find((category) => category.id === bookFilter);
   // The book's heading is the category it is showing, except that its own drink category
