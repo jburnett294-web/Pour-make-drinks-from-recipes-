@@ -46,10 +46,44 @@ it("fits the Community screen inside a phone width", () => {
   expect(rule(".community-sort-chip {")).toContain("36px");
 });
 
-it("fits the recipe book inside a phone height and scrolls its list", () => {
-  expect(phoneBlock).toContain(".all-drinks-inline { height: calc(100dvh - 52px); min-height: 620px; }");
-  expect(rule(".all-drinks-inline .custom-screen {")).toContain("height: 100%");
-  expect(rule(".all-drinks-inline .custom-menu {")).toContain("min-height: 0");
-  expect(rule(".all-drinks-inline .all-drink-recipes {")).toContain("flex: 1 1 auto");
-  expect(rule(".all-drinks-inline .all-drink-recipes {")).toContain("overflow-y: auto");
+it("pins every screen to the phone frame", () => {
+  const frame = rule("&.frame-open {");
+  expect(frame).toContain("position: fixed");
+  expect(frame).toContain("overflow: hidden");
+  // The frame starts below the status bar and ends above the phone's gesture bar.
+  expect(frame).toContain("env(safe-area-inset-top, 0px)");
+  expect(frame).toContain("env(safe-area-inset-bottom, 0px)");
+  // A drink gets one more row for the line between the rail and the panel.
+  expect(rule("&.frame-open.drink-open {")).toContain("8px auto minmax(0, 1fr)");
+  // The rail scrolls on its own, inside the frame.
+  expect(rule("&.frame-open .side {")).toContain("overflow-y: auto");
+});
+
+it("holds each screen's header still and scrolls only its content", () => {
+  // The open screen fills the frame's second row.
+  const screen = rule("&.frame-open .all-drinks-inline,");
+  expect(screen).toContain("height: 100%");
+  expect(screen).toContain("overflow: hidden");
+  // The book.
+  expect(rule("&.frame-open .all-drinks-inline .all-drink-recipes {")).toContain("min-height: 180px");
+  // Community.
+  expect(rule("&.frame-open .community-top-rated .community-recipes {")).toContain("max-height: none");
+  // The playground.
+  expect(rule("&.frame-open .custom-inline .custom-controls {")).toContain("overflow-y: auto");
+  // A drink.
+  expect(rule("&.frame-open .main {")).toContain("grid-template-rows: auto minmax(0, 1fr)");
+  expect(rule("&.frame-open .main > .panel {")).toContain("overflow-y: auto");
+});
+
+it("keeps short phones usable", () => {
+  // The floor keeps rows in reach; the menu scrolls when they cannot all fit.
+  expect(rule("&.frame-open .all-drinks-inline .custom-menu {")).toContain("overflow-y: auto");
+  expect(rule("&.frame-open .community-menu {")).toContain("overflow-y: auto");
+  // The profile panel stops inside the frame's edges.
+  expect(rule("&.frame-open .profile-page {")).toContain("bottom: 4px");
+  // The scrolling rail cannot hold its + menu, so the menu is fixed in the content column.
+  const picker = rule("&.frame-open .custom-pin-picker {");
+  expect(picker).toContain("position: fixed");
+  expect(picker).toContain("left: 68px");
+  expect(picker).toContain("max-height");
 });

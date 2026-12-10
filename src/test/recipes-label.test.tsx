@@ -7,6 +7,7 @@ import { RECIPES } from "@/lib/recipes";
 afterEach(() => {
   localStorage.removeItem("pourPlus");
   localStorage.removeItem("pourFavorites");
+  localStorage.removeItem("pourRemovedDrinks");
   vi.useRealTimers();
 });
 
@@ -22,6 +23,8 @@ it("heads the book Recipes while the category chip stays All drinks", () => {
   );
   // The book's own heading is Recipes; the category chip is not.
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  // The book pins itself to the phone frame, so only the drink list scrolls.
+  expect(document.querySelector(".pour.frame-open .all-drinks-inline")).toBeTruthy();
   const chip = within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", {
     name: /^All drinks/,
   });
@@ -147,6 +150,10 @@ it("shows the ten Christmas drinks in December", () => {
   const names = seasonalNames();
   expect(names).toHaveLength(10);
   expect(names).toContain("Cranberry Sparkler");
+  // Seasonal drinks come with the app: they have no bin and show the kept marker.
+  const entries = Array.from(document.querySelectorAll(".all-drink-entry"));
+  expect(entries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
+  expect(entries.every((entry) => Boolean(entry.querySelector(".drink-kept")))).toBe(true);
 });
 
 it("swaps to the ten Valentine drinks on February 14", () => {

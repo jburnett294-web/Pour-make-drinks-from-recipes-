@@ -888,9 +888,51 @@
     .custom-screen { padding: 0 0 12px; }
     .custom-menu { min-height: 100%; display: flex; flex-direction: column; }
     .custom-menu { width: 100%; }
-    /* The book fits the phone screen: the header stays, the drink list scrolls under it. */
-    /* A short screen keeps a usable list and lets the whole page scroll instead. */
-    .all-drinks-inline { height: calc(100dvh - 52px); min-height: 620px; }
+    /* Every screen is one fixed phone frame: the heading stays still and only the
+       screen's content moves. The page behind cannot scroll. */
+    &.frame-open {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(12px + env(safe-area-inset-bottom, 0px));
+      grid-template-rows: 8px minmax(0, 1fr);
+      overscroll-behavior: none;
+    }
+    /* A drink adds one row for the line between the rail and the panel. */
+    &.frame-open.drink-open { grid-template-rows: 8px auto minmax(0, 1fr); }
+    /* The rail scrolls on its own, inside the frame. */
+    &.frame-open .side { position: static; max-height: 100%; overflow-x: hidden; overflow-y: auto; }
+    /* The rail's + menu is fixed: a scrolling rail would clip it and be its anchor.
+       Its left edge is the content column: 10px frame padding + 48px rail + 10px gap. */
+    &.frame-open .custom-pin-picker {
+      position: fixed;
+      left: 68px;
+      top: calc(76px + env(safe-area-inset-top, 0px));
+      right: auto;
+      width: min(250px, calc(100vw - 86px));
+      max-height: calc(100dvh - 100px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    }
+    /* The open screen fills the frame's second row; its own content scrolls. */
+    &.frame-open .all-drinks-inline,
+    &.frame-open .community-screen,
+    &.frame-open .custom-inline { grid-row: 2; height: 100%; min-height: 0; overflow: hidden; }
+    /* The book: the heading, search and chips hold still; the list scrolls. A short
+       phone keeps a floor of rows and scrolls the menu behind them instead. */
+    &.frame-open .all-drinks-inline .custom-menu { overflow-y: auto; }
+    &.frame-open .all-drinks-inline .all-drink-recipes { min-height: 180px; }
+    /* Community: the heading and sort chips hold still; the board scrolls. */
+    &.frame-open .community-menu { overflow-y: auto; }
+    &.frame-open .community-top-rated .community-recipes { max-height: none; }
+    /* The profile covers the board, so it stops inside the frame's edges. */
+    &.frame-open .profile-page { top: 4px; bottom: 4px; max-height: none; }
+    /* The playground: the heading and glass hold still; the builder scrolls. */
+    &.frame-open .custom-inline .custom-screen { height: 100%; }
+    &.frame-open .custom-inline .custom-menu { height: 100%; }
+    &.frame-open .custom-inline .custom-controls { overflow-y: auto; }
+    /* A drink: the rail, the line above it and the glass hold still; the panel scrolls. */
+    &.frame-open .main { height: 100%; min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
+    &.frame-open .main > .stage { position: static; }
+    &.frame-open .main > .panel { min-height: 0; overflow-y: auto; }
     .all-drinks-inline .custom-screen { display: flex; height: 100%; min-height: 0; }
     .all-drinks-inline .custom-menu { flex: 1 1 auto; min-height: 0; }
     .all-drinks-inline .all-drink-recipes { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }

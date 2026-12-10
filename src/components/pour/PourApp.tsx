@@ -54,6 +54,11 @@ const FILTERS: FilterOption[] = [
 const LOCKED_FILTERS = new Set(["all", "comm", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal"]);
 // The sodas and the juices come with the free version, so they cannot be removed.
 const DEFAULT_RECIPE_IDS = FREE_DRINK_IDS;
+/** The drinks that come with Pour: the free book and each seasonal window. None can be removed. */
+const KEPT_RECIPE_IDS = new Set([
+  ...Array.from(DEFAULT_RECIPE_IDS),
+  ...RECIPES.filter((recipe) => Boolean(recipe.seasonal)).map((recipe) => recipe.id),
+]);
 const BOOK_EMPTY_CATEGORIES = new Set(["all", "healthy", "sweet", "boozy", "sodas", "juices"]);
 
 const DEFAULT_RECIPE = RECIPES[0] as Recipe;
@@ -2250,7 +2255,7 @@ export function PourApp({
       }
       if (Array.isArray(storedRemoved)) {
         setRemovedRecipeIds(
-          storedRemoved.filter((id): id is string => typeof id === "string" && !DEFAULT_RECIPE_IDS.has(id)),
+          storedRemoved.filter((id): id is string => typeof id === "string" && !KEPT_RECIPE_IDS.has(id)),
         );
       }
       if (Array.isArray(storedHidden)) {
@@ -2558,8 +2563,8 @@ export function PourApp({
   // Taking a drink off the list: it leaves the book, the rail's flyout and any favourites,
   // and stays off until it is put back by clearing this browser's save.
   const removeRecipe = (id: string) => {
-    // The drinks the free app comes with stay put.
-    if (DEFAULT_RECIPE_IDS.has(id)) return;
+    // The drinks the free app comes with, and the open season's drinks, stay put.
+    if (KEPT_RECIPE_IDS.has(id)) return;
     if (personalMadeDrinks.some((drink) => drink.id === id)) {
       removePersonalDrink(id);
     }
@@ -2995,12 +3000,12 @@ export function PourApp({
   // reads Recipes: the row's chip and the rail keep the plainer All drinks.
   // The drinks in the open category, before the search box narrows them.
   const listedRecipes = useMemo(() => {
-    const isVisible = (id: string) => DEFAULT_RECIPE_IDS.has(id) || !removedRecipeIds.includes(id);
+    const isVisible = (id: string) => KEPT_RECIPE_IDS.has(id) || !removedRecipeIds.includes(id);
     if (customCategory) {
       return bookRecipes.filter((item) => customCategory.members.includes(item.id) && isVisible(item.id));
     }
     if (bookFilter === "seasonal") {
-      return RECIPES.filter((item) => matchesFilter(item, "seasonal", seasonalNow));
+      return RECIPES.filter((item) => matchesFilter(item, "seasonal", seasonalNow) && isVisible(item.id));
     }
     if (BOOK_EMPTY_CATEGORIES.has(bookFilter)) {
       return bookRecipes.filter((item) => matchesFilter(item, bookFilter) && isVisible(item.id));
@@ -3076,6 +3081,8 @@ export function PourApp({
         min ? "min" : "",
         listOpen ? "flyout-open" : "",
         inTransition ? "swapping" : "",
+        showingBook || showingCommunity || customOpen || recipeOpen ? "frame-open" : "",
+        recipeOpen ? "drink-open" : "",
       ].filter(Boolean).join(" ")}
     >
       <div className={sideOpen ? "scrim open" : "scrim"} onClick={() => setSideOpen(false)} />
@@ -3579,8 +3586,8 @@ export function PourApp({
                         <RemoveIcon />
                       </button>
                     ) : null}
-                    {DEFAULT_RECIPE_IDS.has(r.id) ? (
-                      // It comes with Pour, so there is nothing to remove: the column stays empty.
+                    {KEPT_RECIPE_IDS.has(r.id) ? (
+                      // It comes with Pour, or with the open season, so there is nothing to remove.
                       <span className="drink-kept" aria-hidden="true" />
                     ) : (
                       <button
