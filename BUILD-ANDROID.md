@@ -11,7 +11,7 @@ and that file ships in the APK.
 | --- | --- |
 | `mobile/index.html`, `mobile/main.tsx` | The phone entry point: mounts the Pour screen with no router and no server. |
 | `vite.mobile.config.ts` | The single-file build. |
-| `capacitor.config.json` | App id `app.pour.drinks`, name **Pour - Drinks from recipes (Alpha Build v1.1)**, web dir `mobile/www`. |
+| `capacitor.config.json` | App id `app.pour.drinks`, name **Pour - Drinks from recipes (Alpha Build v1.2)**, web dir `mobile/www`. |
 | `android/` | The generated Android project. |
 
 ## Build the APK

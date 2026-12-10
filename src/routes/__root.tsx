@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Pour - Drinks from recipes (Alpha Build v1.1)" },
+      { title: "Pour - Drinks from recipes (Alpha Build v1.2)" },
       { name: "description", content: "Make drinks from recipes and watch the glass fill." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Pour - Drinks from recipes (Alpha Build v1.1)" },
+      { property: "og:title", content: "Pour - Drinks from recipes (Alpha Build v1.2)" },
       { property: "og:description", content: "Make drinks from recipes and watch the glass fill." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
