@@ -1965,12 +1965,15 @@ export function PourApp({
   onPick,
   onHome,
   onFilter,
+  onRecipes,
 }: {
   drinkId: string;
   filter: string;
   onPick: (id: string) => void;
   onHome: () => void;
   onFilter: (filter: string) => void;
+  // One replace to the Recipes book's own address: no drink, the all filter.
+  onRecipes?: () => void;
 }) {
   const recipe = RECIPES.find((r) => r.id === drinkId) ?? DEFAULT_RECIPE;
   // Screen-change flags: a screen that is fading out is no longer open, and nothing
@@ -2181,6 +2184,69 @@ export function PourApp({
       communityCloseTimer.current = null;
     }, 240);
   }, [filter, onFilter]);
+
+  // The app opens on the Recipes book, whatever screen it was left on. The phone keeps
+  // the page alive, so a long absence puts the book in front again. A short absence
+  // keeps your place, so a share sheet or a call does not lose a drink.
+  const AWAY_BEFORE_RESET = 5 * 60 * 1000;
+  const hiddenAtRef = useRef<number | null>(null);
+  const resetToRecipesRef = useRef<() => void>(() => {});
+  resetToRecipesRef.current = () => {
+    // The book is already in front and nothing covers it: nothing to do.
+    if (
+      showingBook &&
+      !pay &&
+      !profileOpen &&
+      !profileEditing &&
+      !sideOpen &&
+      !pinPickerOpen &&
+      !customDrinkToUnpin &&
+      !recipeToUnpin &&
+      !selectedMadeDrink
+    )
+      return;
+    setPay(null);
+    setProcessing(false);
+    setProfileOpen(false);
+    setProfileEditing(false);
+    setSideOpen(false);
+    setPinPickerOpen(false);
+    setCustomDrinkToUnpin(null);
+    setRecipeToUnpin(null);
+    setSelectedMadeDrink(null);
+    setOpenedFromBook(false);
+    setOpenedFromCommunity(false);
+    setCommunityOpen(false);
+    setCommunityLeaving(false);
+    setCommunityExiting(false);
+    setBookExiting(false);
+    setBookHandingOver(false);
+    setListOpen(false);
+    setRecipeSearch("");
+    setOwnFilter("all");
+    setAllDrinksOpen(true);
+    // One replace, so the address matches the book and no back step is added.
+    // The drink is not in the address and the filter is the plain all drinks list.
+    if (onRecipes) onRecipes();
+    else {
+      if (!showsPlayground(drinkId)) onHome();
+      if (filter !== "all") onFilter("all");
+    }
+  };
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
+      const hiddenAt = hiddenAtRef.current;
+      hiddenAtRef.current = null;
+      if (hiddenAt === null || Date.now() - hiddenAt < AWAY_BEFORE_RESET) return;
+      resetToRecipesRef.current();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [AWAY_BEFORE_RESET]);
 
   // Saved choices live in the browser, so read them once the page is running there.
   useEffect(() => {

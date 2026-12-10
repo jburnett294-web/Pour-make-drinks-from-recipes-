@@ -105,6 +105,15 @@ function Index() {
           resetScroll: false,
         })
       }
+      // Opening the app, or coming back after a long absence, lands on the book.
+      onRecipes={() =>
+        void navigate({
+          to: ".",
+          search: withEmbed(cleanSearch(PLAYGROUND_DRINK, "all")),
+          replace: true,
+          resetScroll: false,
+        })
+      }
     />
   );
 

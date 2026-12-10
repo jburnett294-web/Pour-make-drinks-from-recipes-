@@ -1,0 +1,76 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { PourApp } from "@/components/pour/PourApp";
+
+let visibility: DocumentVisibilityState = "visible";
+Object.defineProperty(document, "visibilityState", {
+  configurable: true,
+  get: () => visibility,
+});
+
+const hideAndShow = (awayMs: number) => {
+  visibility = "hidden";
+  fireEvent(document, new Event("visibilitychange"));
+  act(() => {
+    vi.advanceTimersByTime(awayMs);
+  });
+  visibility = "visible";
+  fireEvent(document, new Event("visibilitychange"));
+};
+
+afterEach(() => {
+  visibility = "visible";
+});
+
+const openCommunityAndDrink = () => {
+  fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
+  fireEvent.click(screen.getAllByRole("button", { name: /Cucumber Rose Water/ })[0]!);
+};
+
+const renderApp = (onRecipes: () => void) =>
+  render(
+    <PourApp
+      drinkId=""
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+      onRecipes={onRecipes}
+    />,
+  );
+
+// A quick switch keeps your place, so a share sheet or a call loses nothing.
+it("keeps the drink when the app comes back quickly", () => {
+  vi.useFakeTimers();
+  localStorage.setItem("pourPlus", "1");
+  const onRecipes = vi.fn();
+  renderApp(onRecipes);
+  openCommunityAndDrink();
+  expect(screen.queryByRole("heading", { name: "Recipes" })).toBeNull();
+
+  hideAndShow(5_000);
+
+  // The drink is still in front, and the address was not touched.
+  expect(screen.queryByRole("heading", { name: "Recipes" })).toBeNull();
+  expect(onRecipes).not.toHaveBeenCalled();
+});
+
+// After a real absence the app opens on the Recipes book again.
+it("shows the Recipes book when the app comes back after a long absence", () => {
+  vi.useFakeTimers();
+  localStorage.setItem("pourPlus", "1");
+  const onRecipes = vi.fn();
+  renderApp(onRecipes);
+  openCommunityAndDrink();
+  expect(screen.queryByRole("heading", { name: "Recipes" })).toBeNull();
+
+  hideAndShow(6 * 60 * 1000);
+
+  // The book is in front again, titled Recipes, and the address went with it.
+  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeNull();
+  expect(onRecipes).toHaveBeenCalledTimes(1);
+});
