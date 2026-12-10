@@ -3,7 +3,9 @@ package app.pour.drinks;
 import android.os.Bundle;
 import android.view.Display;
 import android.view.WindowManager;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -13,6 +15,29 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         requestFastestDisplayMode();
+        // Capacitor leaves the back gesture to the activity, which closes the app.
+        // The page closes one of its own layers and answers true. False means the
+        // first window of a side menu category, so Android closes the app.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView == null) {
+                    closeApp();
+                    return;
+                }
+                webView.evaluateJavascript("window.__pourBack ? window.__pourBack() === true : false", value -> {
+                    if (value != null && value.contains("true")) return;
+                    closeApp();
+                });
+            }
+
+            private void closeApp() {
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
     }
 
     @Override

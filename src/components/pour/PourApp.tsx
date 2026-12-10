@@ -2009,6 +2009,8 @@ export function PourApp({
   const [communityOpen, setCommunityOpen] = useState(false);
   // A drink opened from Community goes back there, not to the recipe book.
   const [openedFromCommunity, setOpenedFromCommunity] = useState(false);
+  // A drink opened from the recipe book goes back to the book.
+  const [openedFromBook, setOpenedFromBook] = useState(false);
   // The profile sits on the Community screen, to the right of its heading.
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileName, setProfileName] = useState("Guest");
@@ -2054,6 +2056,20 @@ export function PourApp({
     };
   }, [profileOpen]);
   const [selectedMadeDrink, setSelectedMadeDrink] = useState<CommunityMadeDrink | null>(null);
+  // A made drink lives in app state, not the address, so the back gesture has no URL to
+  // step back to. It closes the drink and returns to the screen it came from.
+  useEffect(() => {
+    if (!selectedMadeDrink) return;
+    const onBack = () => {
+      setSelectedMadeDrink(null);
+      if (openedFromCommunity) {
+        setOpenedFromCommunity(false);
+        chooseFilter("comm");
+      }
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, [selectedMadeDrink, openedFromCommunity]);
   const customRecipe = useMemo(
     () => selectedMadeDrink ? savedDrinkToRecipe(selectedMadeDrink) : null,
     [selectedMadeDrink],
@@ -2661,6 +2677,69 @@ export function PourApp({
     onFilter(id);
   };
 
+  // The phone's back step closes one open layer, the top layer first. It does not use
+  // the page history, so it still works after the app is reopened on a drink.
+  // The first window of a side menu category has no layer: there, back leaves the app.
+  const closeDrinkRef = useRef<() => void>(() => {});
+  closeDrinkRef.current = () => {
+    if (selectedMadeDrink) setSelectedMadeDrink(null);
+    if (openedFromCommunity || filter === "comm") {
+      setOpenedFromCommunity(false);
+      chooseFilter("comm");
+      return;
+    }
+    if (openedFromBook) {
+      setOpenedFromBook(false);
+      setAllDrinksOpen(true);
+      return;
+    }
+    onPick("");
+  };
+  const closeLayerRef = useRef<() => boolean>(() => false);
+  closeLayerRef.current = () => {
+    if (customDrinkToUnpin || recipeToUnpin) {
+      setCustomDrinkToUnpin(null);
+      setRecipeToUnpin(null);
+      return true;
+    }
+    if (pinPickerOpen) {
+      setPinPickerOpen(false);
+      return true;
+    }
+    if (pay) {
+      setPay(null);
+      return true;
+    }
+    if (profileEditing) {
+      setProfileEditing(false);
+      return true;
+    }
+    if (sideOpen) {
+      setSideOpen(false);
+      return true;
+    }
+    if (profileOpen) {
+      setProfileOpen(false);
+      setProfileEditing(false);
+      return true;
+    }
+    if (recipeOpen || selectedMadeDrink) {
+      closeDrinkRef.current();
+      return true;
+    }
+    // The book, Community and the playground are each a category's first window:
+    // nothing is above them, so back closes the app.
+    return false;
+  };
+  // The app shell calls this on the phone's back step. True means a layer closed.
+  useEffect(() => {
+    const host = window as unknown as { __pourBack?: () => boolean };
+    host.__pourBack = () => closeLayerRef.current();
+    return () => {
+      delete host.__pourBack;
+    };
+  }, []);
+
   // A free drink is kept in this browser the moment it is opened, so it opens again next time.
   const keepFreeDrink = (id: string) => {
     if (!access.owned.includes(id)) setAccess({ ...access, owned: [...access.owned, id] });
@@ -2668,6 +2747,7 @@ export function PourApp({
 
   const choose = (id: string) => {
     setOpenedFromCommunity(communityOpen);
+    setOpenedFromBook(!communityOpen && allDrinksOpen);
     const personal = personalMadeDrinks.find((item) => item.id === id);
     if (personal) {
       const isBoozy = characterOfRecipe(savedDrinkToRecipe(personal)).boozy;
@@ -2704,12 +2784,20 @@ export function PourApp({
       return;
     }
     setOpenedFromCommunity(communityOpen);
+    setOpenedFromBook(!communityOpen && allDrinksOpen);
     setSelectedMadeDrink(drink);
     setAllDrinksOpen(false);
     setSideOpen(false);
     if (communityOpen) closeCommunity();
     else setCommunityOpen(false);
     window.scrollTo(0, 0);
+  };
+
+  // A profile row closes the panel and opens its drink in one tap.
+  const openDrinkFromProfile = (drink: CommunityMadeDrink) => {
+    setProfileOpen(false);
+    setProfileEditing(false);
+    openMadeDrink(drink);
   };
 
   const pinnedCustomDrinks = personalMadeDrinks.filter((drink) => pinnedCustomDrinkIds.includes(drink.id));
@@ -3019,7 +3107,7 @@ export function PourApp({
                     <ul className="profile-shelf-list">
                       {personalMadeDrinks.map((drink) => (
                         <li key={drink.id} className="profile-shelf-item">
-                          <button type="button" className="profile-shelf-row" onClick={() => { setProfileOpen(false); openMadeDrink(drink); }}>
+                          <button type="button" className="profile-shelf-row" onClick={() => openDrinkFromProfile(drink)}>
                             <strong>{drink.name}</strong>
                             <small>{drink.method === "shake" ? "Shaken" : "Stirred"} · {drink.glass} · {drink.totalOz} oz</small>
                             <span className="profile-shelf-ingredients">{savedIngredientSummary(drink)}</span>
@@ -3048,7 +3136,7 @@ export function PourApp({
                     <ul className="profile-shelf-list profile-downloaded-list">
                       {downloadedDrinks.map((drink) => (
                         <li key={drink.id} className="profile-shelf-item">
-                          <button type="button" className="profile-shelf-row" onClick={() => { setProfileOpen(false); openMadeDrink(drink); }}>
+                          <button type="button" className="profile-shelf-row" onClick={() => openDrinkFromProfile(drink)}>
                             <strong>{drink.name}</strong>
                             <small>{drink.method === "shake" ? "Shaken" : "Stirred"} · {drink.glass} · {drink.totalOz} oz{drink.by ? ` · Shared by ${drink.by}` : ""}</small>
                             <span className="profile-shelf-ingredients">{savedIngredientSummary(drink)}</span>
@@ -3077,7 +3165,7 @@ export function PourApp({
                     <ul className="profile-shelf-list">
                       {mySharedDrinks.map((drink) => (
                         <li key={drink.id} className="profile-shelf-item">
-                          <button type="button" className="profile-shelf-row" onClick={() => { setProfileOpen(false); openMadeDrink(drink); }}>
+                          <button type="button" className="profile-shelf-row" onClick={() => openDrinkFromProfile(drink)}>
                             <strong>{drink.name}</strong>
                             <small>{drink.method === "shake" ? "Shaken" : "Stirred"} · {drink.glass} · {drink.totalOz} oz</small>
                             <span className="profile-shelf-ingredients">{savedIngredientSummary(drink)}</span>

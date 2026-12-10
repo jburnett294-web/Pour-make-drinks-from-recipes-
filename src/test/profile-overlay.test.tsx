@@ -51,3 +51,35 @@ it("puts the profile away when the board is tapped", () => {
   fireEvent.pointerDown(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ }));
   expect(screen.queryByRole("region", { name: "Guest" })).toBeNull();
 });
+
+it("closes one layer per back step, and leaves the app only on a first window", () => {
+  vi.useFakeTimers();
+  localStorage.setItem("pourPlus", "1");
+  render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
+  const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
+  const step = () => {
+    let handled = false;
+    act(() => {
+      handled = back?.() ?? false;
+    });
+    return handled;
+  };
+  // The playground is a first window: the app shell closes the app.
+  expect(step()).toBe(false);
+
+  fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
+  expect(screen.getByRole("region", { name: "Guest" })).toBeTruthy();
+
+  // First step: the profile closes, the board stays.
+  expect(step()).toBe(true);
+  expect(screen.queryByRole("region", { name: "Guest" })).toBeNull();
+  expect(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeTruthy();
+
+  // Second step: Community is a category's first window, so the app shell closes it.
+  expect(step()).toBe(false);
+  expect(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeTruthy();
+});
