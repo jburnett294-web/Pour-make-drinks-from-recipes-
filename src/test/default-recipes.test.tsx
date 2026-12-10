@@ -87,6 +87,36 @@ it("keeps a half-made drink when the app comes back after a long absence", () =>
   expect(document.querySelector(".custom-fill")?.textContent).toBe(fillBefore);
 });
 
+// Any layer above the book goes away too, not just a drink.
+it("closes a side-menu layer and shows the book after a long absence", () => {
+  vi.useFakeTimers();
+  const onRecipes = vi.fn();
+  renderApp(onRecipes);
+  fireEvent.click(screen.getByRole("button", { name: "Add a custom drink to the side menu" }));
+  expect(screen.getByRole("dialog", { name: "Add drinks to the side menu" })).toBeTruthy();
+
+  hideAndShow(6 * 60 * 1000);
+
+  expect(screen.queryByRole("dialog", { name: "Add drinks to the side menu" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  expect(onRecipes).toHaveBeenCalledTimes(1);
+});
+
+// A purchase in front is not a layer the start rule may close.
+it("keeps the Pour Plus panel when the app comes back after a long absence", () => {
+  vi.useFakeTimers();
+  const onRecipes = vi.fn();
+  renderApp(onRecipes);
+  // Boozy is behind Pour Plus, so its locked chip opens the purchase panel.
+  fireEvent.click(screen.getAllByRole("button", { name: "Boozy" })[0]!);
+  expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
+
+  hideAndShow(6 * 60 * 1000);
+
+  expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
+  expect(onRecipes).not.toHaveBeenCalled();
+});
+
 // After a real absence the app opens on the Recipes book again.
 it("shows the Recipes book when the app comes back after a long absence", () => {
   vi.useFakeTimers();

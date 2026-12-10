@@ -2205,64 +2205,6 @@ export function PourApp({
     buildingRef.current = building;
   }, []);
   const resetToRecipesRef = useRef<() => void>(() => {});
-  resetToRecipesRef.current = () => {
-    // A drink is on the bench, or a purchase is in front: keep both.
-    if (buildingRef.current || pay) return;
-    // The book is already in front and nothing covers it: nothing to do.
-    if (
-      showingBook &&
-      !pay &&
-      !profileOpen &&
-      !profileEditing &&
-      !sideOpen &&
-      !pinPickerOpen &&
-      !customDrinkToUnpin &&
-      !recipeToUnpin &&
-      !selectedMadeDrink
-    )
-      return;
-    setPay(null);
-    setProcessing(false);
-    setProfileOpen(false);
-    setProfileEditing(false);
-    setSideOpen(false);
-    setPinPickerOpen(false);
-    setCustomDrinkToUnpin(null);
-    setRecipeToUnpin(null);
-    setSelectedMadeDrink(null);
-    setOpenedFromBook(false);
-    setOpenedFromCommunity(false);
-    setCommunityOpen(false);
-    setCommunityLeaving(false);
-    setCommunityExiting(false);
-    setBookExiting(false);
-    setBookHandingOver(false);
-    setListOpen(false);
-    setRecipeSearch("");
-    setOwnFilter("all");
-    setAllDrinksOpen(true);
-    // One replace, so the address matches the book and no back step is added.
-    // The drink is not in the address and the filter is the plain all drinks list.
-    if (onRecipes) onRecipes();
-    else {
-      if (!showsPlayground(drinkId)) onHome();
-      if (filter !== "all") onFilter("all");
-    }
-  };
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAtRef.current = Date.now();
-        return;
-      }
-      const hiddenAt = hiddenAtRef.current;
-      hiddenAtRef.current = null;
-      if (hiddenAt === null || Date.now() - hiddenAt < AWAY_BEFORE_RESET) return;
-      resetToRecipesRef.current();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [AWAY_BEFORE_RESET]);
 
   // Saved choices live in the browser, so read them once the page is running there.
   useEffect(() => {
@@ -2777,41 +2719,49 @@ export function PourApp({
     }
     onPick("");
   };
+  // One list of every layer above a category's first window, the top one first.
+  // The back step closes the first open layer here. The Recipes reset clears all of
+  // them. Add a new layer here once, and both paths know it.
+  type Layer = { open: boolean; close: () => void; clear?: () => void };
+  const layersAbove: Layer[] = [
+    {
+      open: Boolean(customDrinkToUnpin || recipeToUnpin),
+      close: () => {
+        setCustomDrinkToUnpin(null);
+        setRecipeToUnpin(null);
+      },
+    },
+    { open: pinPickerOpen, close: () => setPinPickerOpen(false) },
+    { open: Boolean(pay), close: () => setPay(null) },
+    { open: profileEditing, close: () => setProfileEditing(false) },
+    { open: sideOpen, close: () => setSideOpen(false) },
+    {
+      open: profileOpen,
+      close: () => {
+        setProfileOpen(false);
+        setProfileEditing(false);
+      },
+    },
+    {
+      // A drink is the only layer above the three first windows.
+      open: Boolean(recipeOpen || selectedMadeDrink),
+      close: () => closeDrinkRef.current(),
+      // The reset swaps the route in one replace, so it must not add a back step.
+      clear: () => {
+        setSelectedMadeDrink(null);
+        setOpenedFromBook(false);
+        setOpenedFromCommunity(false);
+      },
+    },
+  ];
   const closeLayerRef = useRef<() => boolean>(() => false);
   closeLayerRef.current = () => {
-    if (customDrinkToUnpin || recipeToUnpin) {
-      setCustomDrinkToUnpin(null);
-      setRecipeToUnpin(null);
-      return true;
-    }
-    if (pinPickerOpen) {
-      setPinPickerOpen(false);
-      return true;
-    }
-    if (pay) {
-      setPay(null);
-      return true;
-    }
-    if (profileEditing) {
-      setProfileEditing(false);
-      return true;
-    }
-    if (sideOpen) {
-      setSideOpen(false);
-      return true;
-    }
-    if (profileOpen) {
-      setProfileOpen(false);
-      setProfileEditing(false);
-      return true;
-    }
-    if (recipeOpen || selectedMadeDrink) {
-      closeDrinkRef.current();
-      return true;
-    }
-    // The book, Community and the playground are each a category's first window:
-    // nothing is above them, so back closes the app.
-    return false;
+    const top = layersAbove.find((layer) => layer.open);
+    // The book, Community and the playground have nothing above them, so back
+    // closes the app.
+    if (!top) return false;
+    top.close();
+    return true;
   };
   // The app shell calls this on the phone's back step. True means a layer closed.
   useEffect(() => {
@@ -2821,6 +2771,46 @@ export function PourApp({
       delete host.__pourBack;
     };
   }, []);
+
+  // A long absence puts the Recipes book in front again.
+  resetToRecipesRef.current = () => {
+    // A drink is on the bench: keep it. A purchase in front stays too.
+    if (buildingRef.current || pay) return;
+    // The book is in front and nothing covers it: nothing to do.
+    if (showingBook && !layersAbove.some((layer) => layer.open)) return;
+    for (const layer of layersAbove) (layer.clear ?? layer.close)();
+    setProcessing(false);
+    setCommunityOpen(false);
+    setCommunityLeaving(false);
+    setCommunityExiting(false);
+    setBookExiting(false);
+    setBookHandingOver(false);
+    setListOpen(false);
+    setRecipeSearch("");
+    setOwnFilter("all");
+    setAllDrinksOpen(true);
+    // One replace, so the address matches the book and no back step is added.
+    // The drink is not in the address and the filter is the plain all drinks list.
+    if (onRecipes) onRecipes();
+    else {
+      if (!showsPlayground(drinkId)) onHome();
+      if (filter !== "all") onFilter("all");
+    }
+  };
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
+      const hiddenAt = hiddenAtRef.current;
+      hiddenAtRef.current = null;
+      if (hiddenAt === null || Date.now() - hiddenAt < AWAY_BEFORE_RESET) return;
+      resetToRecipesRef.current();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [AWAY_BEFORE_RESET]);
 
   // A free drink is kept in this browser the moment it is opened, so it opens again next time.
   const keepFreeDrink = (id: string) => {
