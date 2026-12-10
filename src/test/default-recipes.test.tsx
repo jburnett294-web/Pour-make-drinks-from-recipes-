@@ -58,6 +58,35 @@ it("keeps the drink when the app comes back quickly", () => {
   expect(onRecipes).not.toHaveBeenCalled();
 });
 
+// A drink on the bench survives a long absence, pours and all.
+it("keeps a half-made drink when the app comes back after a long absence", () => {
+  vi.useFakeTimers();
+  localStorage.setItem("pourPlus", "1");
+  const onRecipes = vi.fn();
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+      onRecipes={onRecipes}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  // A free pour, so no Pour Plus panel opens over the bench.
+  fireEvent.click(screen.getAllByRole("button", { name: /Add [\d.]+ oz of Lime juice/ })[0]!);
+  const fillBefore = document.querySelector(".custom-fill")?.textContent ?? "";
+  expect(fillBefore).not.toBe("");
+
+  hideAndShow(6 * 60 * 1000);
+
+  // The start rule stood aside, so the bench still holds the drink.
+  expect(onRecipes).not.toHaveBeenCalled();
+  expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
+  expect(document.querySelector(".custom-fill")?.textContent).toBe(fillBefore);
+});
+
 // After a real absence the app opens on the Recipes book again.
 it("shows the Recipes book when the app comes back after a long absence", () => {
   vi.useFakeTimers();

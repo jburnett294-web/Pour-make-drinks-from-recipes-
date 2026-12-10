@@ -557,11 +557,13 @@ function IngredientUnitIcon({ category }: { category: string }) {
   return <svg className="ingredient-unit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5L12 20 3.5 9.5Z" /><path d="M3.5 9.5h17M12 4l-1.5 5.5L12 20" /></svg>;
 }
 
-function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequestSubscription }: {
+function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequestSubscription, onBuildingChange }: {
   onSavePersonal: (drink: CommunityMadeDrink) => void;
   onShareCommunity: (drink: CommunityMadeDrink) => void;
   isSubscriber: boolean;
   onRequestSubscription: () => void;
+  // Tells the app whether a drink is on the bench, so a return to the app keeps it.
+  onBuildingChange?: (building: boolean) => void;
 }) {
   // A pour is the ingredient plus how much of it went in this time.
   type Pour = (typeof CUSTOM_INGREDIENTS)[number] & { amount?: number };
@@ -574,6 +576,13 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   const [drinkRequest, setDrinkRequest] = useState("");
   const [drinkDescription, setDrinkDescription] = useState("");
   const [pourAmount, setPourAmount] = useState(0.5);
+  // A pour, a name or a written request counts as a drink on the bench.
+  const building = pours.length > 0 || drinkName.trim() !== "" || drinkRequest.trim() !== "";
+  useEffect(() => {
+    onBuildingChange?.(building);
+    // Leaving the bench lets the start rule work again on the next visit.
+    return () => onBuildingChange?.(false);
+  }, [building, onBuildingChange]);
   // Half an ounce and up for liquids; one and up for pinches, dashes, leaves and garnishes.
   const amountsFor = (category: string) => (category === "ice" ? ICE_AMOUNTS : POUR_AMOUNTS);
   const measure = (category: string, amount = pourAmount) => {
@@ -2190,8 +2199,15 @@ export function PourApp({
   // keeps your place, so a share sheet or a call does not lose a drink.
   const AWAY_BEFORE_RESET = 5 * 60 * 1000;
   const hiddenAtRef = useRef<number | null>(null);
+  // True while the builder holds a drink: the start rule must not throw it away.
+  const buildingRef = useRef(false);
+  const noteBuilding = useCallback((building: boolean) => {
+    buildingRef.current = building;
+  }, []);
   const resetToRecipesRef = useRef<() => void>(() => {});
   resetToRecipesRef.current = () => {
+    // A drink is on the bench, or a purchase is in front: keep both.
+    if (buildingRef.current || pay) return;
     // The book is already in front and nothing covers it: nothing to do.
     if (
       showingBook &&
@@ -3862,6 +3878,7 @@ export function PourApp({
           onShareCommunity={shareCustomDrink}
           isSubscriber={access.unlocked}
           onRequestSubscription={() => openPay("sub")}
+          onBuildingChange={noteBuilding}
         />
         </div>
       ) : (
