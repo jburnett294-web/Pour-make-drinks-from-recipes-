@@ -1,8 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 import { isLocked } from "@/lib/pour";
 import { RECIPES } from "@/lib/recipes";
+
+afterEach(() => {
+  localStorage.removeItem("pourPlus");
+  localStorage.removeItem("pourFavorites");
+  vi.useRealTimers();
+});
 
 it("heads the book Recipes while the category chip stays All drinks", () => {
   render(
@@ -74,7 +80,7 @@ it("keeps the Recipes heading and shows the free drinks even when filter starts 
   );
 });
 
-it("makes all 40 default drinks non-removable and locks Boozy behind the paywall", () => {
+it("makes all 40 default drinks non-removable and locks Boozy and Seasonal", () => {
   render(
     <PourApp
       drinkId="__playground"
@@ -95,14 +101,12 @@ it("makes all 40 default drinks non-removable and locks Boozy behind the paywall
     expect(entries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
   }
 
-  // The other categories hold none of them, and say so instead of drawing an empty page.
-  for (const emptyCat of ["Seasonal"]) {
-    fireEvent.click(within(categories).getByRole("button", { name: emptyCat }));
-    expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(0);
-    expect(
-      screen.getByText(/No drinks here yet\. Make and save a drink in the Pour Playground/),
-    ).toBeTruthy();
-  }
+  // Seasonal is a paid category too: its chip is locked and opens the offer.
+  const seasonalChip = within(categories).getByRole("button", { name: "Seasonal" });
+  expect(within(seasonalChip).getByRole("img", { name: "Locked" })).toBeTruthy();
+  fireEvent.click(seasonalChip);
+  expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 
   const boozyChip = within(categories).getByRole("button", { name: "Boozy" });
   expect(within(boozyChip).getByRole("img", { name: "Locked" })).toBeTruthy();
@@ -114,4 +118,95 @@ it("makes all 40 default drinks non-removable and locks Boozy behind the paywall
   expect(isLocked(shared, { unlocked: false, owned: [] })).toBe(true);
   expect(isLocked({ ...shared, na: true, free: true }, { unlocked: false, owned: [] })).toBe(true);
   expect(isLocked(shared, { unlocked: true, owned: [] })).toBe(false);
+});
+
+const seasonalNames = () =>
+  Array.from(document.querySelectorAll(".all-drink-entry strong")).map(
+    (node) => node.textContent ?? "",
+  );
+
+const openSeasonalAsMember = () => {
+  localStorage.setItem("pourPlus", "1");
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  const categories = screen.getByRole("group", { name: "Drink categories" });
+  fireEvent.click(within(categories).getByRole("button", { name: "Seasonal" }));
+};
+
+it("shows the ten Christmas drinks in December", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 10));
+  openSeasonalAsMember();
+  const names = seasonalNames();
+  expect(names).toHaveLength(10);
+  expect(names).toContain("Cranberry Sparkler");
+});
+
+it("swaps to the ten Valentine drinks on February 14", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 1, 14));
+  openSeasonalAsMember();
+  const names = seasonalNames();
+  expect(names).toHaveLength(10);
+  expect(names).toContain("Rose Petal Spritz");
+  expect(names).not.toContain("Cranberry Sparkler");
+});
+
+it("swaps the Seasonal list when the app comes back in a new window", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 10));
+  openSeasonalAsMember();
+  expect(seasonalNames()).toContain("Cranberry Sparkler");
+  vi.setSystemTime(new Date(2026, 1, 14));
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+  fireEvent(document, new Event("visibilitychange"));
+  const names = seasonalNames();
+  expect(names).toHaveLength(10);
+  expect(names).toContain("Rose Petal Spritz");
+  expect(names).not.toContain("Cranberry Sparkler");
+});
+
+it("starts the drink list at the top after a category change", () => {
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  const list = document.querySelector(".all-drink-recipes") as HTMLDivElement;
+  list.scrollTop = 300;
+  const categories = screen.getByRole("group", { name: "Drink categories" });
+  fireEvent.click(within(categories).getByRole("button", { name: "Sweet" }));
+  expect(list.scrollTop).toBe(0);
+});
+
+it("takes a favorite from a closed season out of the rail", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 10));
+  localStorage.setItem("pourFavorites", JSON.stringify(["festivecranberry"]));
+  render(
+    <PourApp
+      drinkId="__playground"
+      filter="all"
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+    />,
+  );
+  const side = document.querySelector(".side") as HTMLElement;
+  expect(within(side).getByRole("button", { name: "Open favorite Cranberry Sparkler" })).toBeTruthy();
+  vi.setSystemTime(new Date(2026, 1, 14));
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+  fireEvent(document, new Event("visibilitychange"));
+  expect(within(side).queryByRole("button", { name: "Open favorite Cranberry Sparkler" })).toBeNull();
 });

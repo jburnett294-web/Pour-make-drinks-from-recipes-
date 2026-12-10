@@ -45,3 +45,11 @@ it("fits the Community screen inside a phone width", () => {
   // The category chips are there too, sized for a thumb.
   expect(rule(".community-sort-chip {")).toContain("36px");
 });
+
+it("fits the recipe book inside a phone height and scrolls its list", () => {
+  expect(phoneBlock).toContain(".all-drinks-inline { height: calc(100dvh - 52px); min-height: 620px; }");
+  expect(rule(".all-drinks-inline .custom-screen {")).toContain("height: 100%");
+  expect(rule(".all-drinks-inline .custom-menu {")).toContain("min-height: 0");
+  expect(rule(".all-drinks-inline .all-drink-recipes {")).toContain("flex: 1 1 auto");
+  expect(rule(".all-drinks-inline .all-drink-recipes {")).toContain("overflow-y: auto");
+});

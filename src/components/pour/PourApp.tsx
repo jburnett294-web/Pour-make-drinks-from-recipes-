@@ -13,7 +13,10 @@ import {
   liquidColor,
   characterOf,
   characterOfRecipe,
+  isSeasonalVisible,
   matchesFilter,
+  needsSubscription,
+  seasonalPeriodAt,
   statusText,
 } from "@/lib/pour";
 import { planDrink } from "@/lib/drink-builder";
@@ -30,7 +33,8 @@ import {
   type Recipe,
 } from "@/lib/recipes";
 
-type FilterOption = { id: string; label: string; paid: boolean; builtin?: boolean };
+// "paid" hides the chip from the book row; "locked" keeps it and asks for Pour Plus.
+type FilterOption = { id: string; label: string; paid: boolean; locked?: boolean; builtin?: boolean };
 type CustomCategory = { id: string; label: string; members: string[] };
 
 // Recipes, the drinks screens, and any category you have added for yourself.
@@ -40,8 +44,9 @@ const FILTERS: FilterOption[] = [
   { id: "sweet", label: "Sweet", paid: false, builtin: true },
   { id: "sodas", label: "Sodas", paid: false, builtin: true },
   { id: "juices", label: "Juices", paid: false, builtin: true },
-  { id: "boozy", label: "Boozy", paid: false, builtin: true },
-  { id: "seasonal", label: "Seasonal", paid: false, builtin: true },
+  // A locked category needs Pour Plus, but it stays in the book's category row.
+  { id: "boozy", label: "Boozy", paid: false, locked: true, builtin: true },
+  { id: "seasonal", label: "Seasonal", paid: false, locked: true, builtin: true },
   { id: "alc", label: "Alcoholic", paid: true, builtin: true },
   { id: "comm", label: "Community", paid: true, builtin: true },
 ];
@@ -49,7 +54,7 @@ const FILTERS: FilterOption[] = [
 const LOCKED_FILTERS = new Set(["all", "comm", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal"]);
 // The sodas and the juices come with the free version, so they cannot be removed.
 const DEFAULT_RECIPE_IDS = FREE_DRINK_IDS;
-const BOOK_EMPTY_CATEGORIES = new Set(["all", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal"]);
+const BOOK_EMPTY_CATEGORIES = new Set(["all", "healthy", "sweet", "boozy", "sodas", "juices"]);
 
 const DEFAULT_RECIPE = RECIPES[0] as Recipe;
 const CUSTOM_INGREDIENTS = [
@@ -2119,6 +2124,9 @@ export function PourApp({
   }, [pinPickerOpen]);
   const [min, setMin] = useState(true);
   const [access, setAccess] = useState<Access>({ unlocked: false, owned: [] });
+  // The Seasonal category follows the calendar. A resume checks the date again, so a
+  // new window swaps the ten drinks without a restart.
+  const [seasonalNow, setSeasonalNow] = useState(() => new Date());
   const [pay, setPay] = useState<PayMode | null>(null);
   const [processing, setProcessing] = useState(false);
   const payButton = useRef<HTMLButtonElement>(null);
@@ -2199,6 +2207,7 @@ export function PourApp({
   // keeps your place, so a share sheet or a call does not lose a drink.
   const AWAY_BEFORE_RESET = 5 * 60 * 1000;
   const hiddenAtRef = useRef<number | null>(null);
+  const drinkListRef = useRef<HTMLDivElement | null>(null);
   // True while the builder holds a drink: the start rule must not throw it away.
   const buildingRef = useRef(false);
   const noteBuilding = useCallback((building: boolean) => {
@@ -2620,7 +2629,8 @@ export function PourApp({
   const chooseFilter = (id: string) => {
     setRecipeSearch("");
     const selectedFilter = allFilters.find((filterOption) => filterOption.id === id);
-    if ((selectedFilter?.paid || id === "boozy") && !access.unlocked) {
+    // A paid or locked category opens the offer, not a list.
+    if ((selectedFilter?.paid || selectedFilter?.locked) && !access.unlocked) {
       setSideOpen(false);
       setListOpen(false);
       setCommunityOpen(false);
@@ -2803,6 +2813,8 @@ export function PourApp({
         hiddenAtRef.current = Date.now();
         return;
       }
+      // The app is back: check the calendar before the long-absence rule runs.
+      setSeasonalNow(new Date());
       const hiddenAt = hiddenAtRef.current;
       hiddenAtRef.current = null;
       if (hiddenAt === null || Date.now() - hiddenAt < AWAY_BEFORE_RESET) return;
@@ -2827,7 +2839,8 @@ export function PourApp({
       return;
     }
     const selectedRecipe = RECIPES.find((item) => item.id === id);
-    if (selectedRecipe?.cat === "comm" && !access.unlocked) {
+    // Community and Seasonal drinks ask for Pour Plus before the glass shows.
+    if (selectedRecipe && !access.unlocked && needsSubscription(selectedRecipe)) {
       setCommunityOpen(false);
       setListOpen(false);
       openPay("sub");
@@ -2873,9 +2886,14 @@ export function PourApp({
   };
 
   const pinnedCustomDrinks = personalMadeDrinks.filter((drink) => pinnedCustomDrinkIds.includes(drink.id));
+  // A closed seasonal window takes its drinks out of the rail too.
+  const inSeason = (recipe: Recipe) => !recipe.seasonal || isSeasonalVisible(recipe, seasonalNow);
   const pinnedRecipes = pinnedRecipeIds
     .map((id) => RECIPES.find((entry) => entry.id === id))
-    .filter((entry): entry is (typeof RECIPES)[number] => Boolean(entry));
+    .filter((entry): entry is (typeof RECIPES)[number] => Boolean(entry && inSeason(entry)));
+  const railFavorites = favoriteDrinkIds
+    .map((id) => RECIPES.find((entry) => entry.id === id))
+    .filter((entry): entry is Recipe => Boolean(entry && inSeason(entry)));
 
   const subscription = pay === "sub";
   const anyPurchase = access.unlocked || access.owned.length > 0;
@@ -2960,11 +2978,17 @@ export function PourApp({
     .filter((entry) => DEFAULT_RECIPE_IDS.has(entry.id) || !removedRecipeIds.includes(entry.id))
     .filter((entry) => !pinQuery || entry.name.toLowerCase().includes(pinQuery))
     .sort((a, b) => a.name.localeCompare(b.name));
-  // The Recipes book never renders paid rail screens ("comm" / "alc") or locked Boozy as a book category.
+  // The Recipes book never renders paid rail screens ("comm" / "alc") or a locked
+  // Boozy or Seasonal category.
+  const activeOption = allFilters.find((option) => option.id === activeFilter);
   const bookFilter =
-    activeFilter === "comm" || activeFilter === "alc" || (activeFilter === "boozy" && !access.unlocked)
+    activeFilter === "comm" || activeFilter === "alc" || (activeOption?.locked && !access.unlocked)
       ? "all"
       : activeFilter;
+  // A new category or search starts the list at the top, not where the last one ended.
+  useEffect(() => {
+    if (drinkListRef.current) drinkListRef.current.scrollTop = 0;
+  }, [bookFilter, recipeSearch]);
   // A category you made holds the drinks you filed into it, in the order you filed them.
   const customCategory = customCategories.find((category) => category.id === bookFilter);
   // The book's heading is the category it is showing, except that its own drink category
@@ -2975,11 +2999,14 @@ export function PourApp({
     if (customCategory) {
       return bookRecipes.filter((item) => customCategory.members.includes(item.id) && isVisible(item.id));
     }
+    if (bookFilter === "seasonal") {
+      return RECIPES.filter((item) => matchesFilter(item, "seasonal", seasonalNow));
+    }
     if (BOOK_EMPTY_CATEGORIES.has(bookFilter)) {
       return bookRecipes.filter((item) => matchesFilter(item, bookFilter) && isVisible(item.id));
     }
     return bookRecipes.filter((item) => matchesFilter(item, bookFilter) && isVisible(item.id));
-  }, [bookRecipes, customCategory, bookFilter, removedRecipeIds]);
+  }, [bookRecipes, customCategory, bookFilter, removedRecipeIds, seasonalNow]);
   // Healthy, Sweet and Boozy show the drinks the free app comes with first, then anything
   // else that belongs there.
   const CHARACTER_CATEGORIES = ["healthy", "sweet", "boozy"];
@@ -3377,7 +3404,11 @@ export function PourApp({
             <header className="custom-heading">
               <p>Pour</p>
               <h1 id="all-drinks-title">{bookHeading}</h1>
-              <span>Choose a category, then pick a recipe to make.</span>
+              <span>
+                {bookFilter === "seasonal"
+                  ? `${seasonalPeriodAt(seasonalNow)?.label ?? "Seasonal"} drinks.`
+                  : "Choose a category, then pick a recipe to make."}
+              </span>
             </header>
             <form
               className="recipe-search"
@@ -3419,13 +3450,15 @@ export function PourApp({
                       type="button"
                       className="chip"
                       aria-label={f.label}
-                      title={f.id === "boozy" && !access.unlocked ? `${f.label} · Pour Plus required` : f.label}
+                      title={
+                        f.locked && !access.unlocked ? `${f.label} · Pour Plus required` : f.label
+                      }
                       aria-pressed={on}
                       onClick={() => chooseFilter(f.id)}
                     >
                       <span className="category-icon"><CategoryIcon category={f.id} /></span>
                       <span className="category-label">{f.label}</span>
-                      {f.id === "boozy" ? (
+                      {f.locked ? (
                         <span className="lkf">
                           <LockIcon
                             open={access.unlocked}
@@ -3497,7 +3530,7 @@ export function PourApp({
                   : `${foundRecipes.length} drink${foundRecipes.length === 1 ? "" : "s"} matching “${recipeSearch.trim()}”.`}
               </p>
             ) : null}
-            <div className="community-recipes all-drink-recipes">
+            <div className="community-recipes all-drink-recipes" ref={drinkListRef}>
               {/* Locked drinks sink, and the free app's own stay at the top of Healthy,
                   Sweet and Boozy. */}
               {[...foundRecipes]
@@ -3607,14 +3640,12 @@ export function PourApp({
               <span className="lbl">End demo</span>
             </button>
           ) : null}
-          {favoriteDrinkIds.length > 0 ? (
+          {railFavorites.length > 0 ? (
             <div className="favorite-shortcuts" role="group" aria-label="Favorite drinks">
               <span className="favorite-heading">Favorites</span>
-              {favoriteDrinkIds.map((id) => {
-                const favorite = RECIPES.find((entry) => entry.id === id);
-                if (!favorite) return null;
+              {railFavorites.map((favorite) => {
                 return (
-                  <div className="favorite-shortcut" key={id}>
+                  <div className="favorite-shortcut" key={favorite.id}>
                     <button
                       type="button"
                       className="chip favorite-shortcut-button"

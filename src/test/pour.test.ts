@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { fillPercent, formatQty, isAlcoholic, isLocked, liquidColor, matchesFilter, statusText } from "@/lib/pour";
-import { DIRTY_SODA_IDS, RECIPES, type Recipe } from "@/lib/recipes";
+import { fillPercent, formatQty, isAlcoholic, isLocked, liquidColor, matchesFilter, needsSubscription, seasonalPeriodAt, statusText } from "@/lib/pour";
+import { DIRTY_SODA_IDS, RECIPES, SEASONAL_PERIODS, type Recipe } from "@/lib/recipes";
 
 function recipe(id: string): Recipe {
   const found = RECIPES.find((r) => r.id === id);
@@ -55,6 +55,47 @@ describe("recipe locks", () => {
       true,
     );
     expect(isLocked(recipe("hibiscusfizz"), { unlocked: true, owned: [] })).toBe(false);
+  });
+
+  it("opens seasonal drinks only with the subscription", () => {
+    const seasonal: Recipe = {
+      ...recipe("dirtycherrycola"),
+      id: "test-seasonal",
+      seasonal: "festive",
+    };
+    expect(needsSubscription(seasonal)).toBe(true);
+    expect(isLocked(seasonal, none)).toBe(true);
+    // A one-off purchase does not open it; Seasonal goes with Pour Plus, like Community.
+    expect(isLocked(seasonal, { unlocked: false, owned: ["test-seasonal"] })).toBe(true);
+    expect(isLocked(seasonal, { unlocked: true, owned: [] })).toBe(false);
+  });
+});
+
+describe("seasonal calendar", () => {
+  const at = (month: number, day: number) => seasonalPeriodAt(new Date(2026, month - 1, day));
+
+  it("puts each date in its window", () => {
+    expect(at(12, 10)?.id).toBe("festive");
+    expect(at(1, 1)?.id).toBe("festive");
+    expect(at(2, 14)?.id).toBe("valentine");
+    expect(at(4, 20)?.id).toBe("spring");
+    expect(at(7, 4)?.id).toBe("summer");
+    expect(at(10, 31)?.id).toBe("autumn");
+  });
+
+  it("gives every window ten drinks", () => {
+    for (const period of SEASONAL_PERIODS) {
+      expect(RECIPES.filter((item) => item.seasonal === period.id)).toHaveLength(10);
+    }
+  });
+
+  it("shows only the drinks of the current window", () => {
+    const festive = RECIPES.find((item) => item.seasonal === "festive")!;
+    const valentine = RECIPES.find((item) => item.seasonal === "valentine")!;
+    expect(matchesFilter(festive, "seasonal", new Date(2026, 11, 10))).toBe(true);
+    expect(matchesFilter(valentine, "seasonal", new Date(2026, 11, 10))).toBe(false);
+    expect(matchesFilter(valentine, "seasonal", new Date(2026, 1, 14))).toBe(true);
+    expect(matchesFilter(festive, "seasonal", new Date(2026, 1, 14))).toBe(false);
   });
 });
 

@@ -1,6 +1,9 @@
 // Recipe content for Pour, carried over from the original app.
 export type Ingredient = { n: string; a: number; u: string; c?: string; fillMl?: number };
 
+/** The five seasonal windows. Ten drinks belong to each one. */
+export type SeasonalId = "festive" | "valentine" | "spring" | "summer" | "autumn";
+
 export type Recipe = {
   id: string;
   name: string;
@@ -9,6 +12,8 @@ export type Recipe = {
   /** Opens without the one-off price, for a drink meant to be for everyone. */
   free?: boolean;
   cat?: "comm";
+  /** The seasonal window this drink belongs to. It shows only in that window. */
+  seasonal?: SeasonalId;
   tag?: string;
   by?: string;
   glass: string;
@@ -17,6 +22,23 @@ export type Recipe = {
   /** The maker's own marks for a saved mix. The ingredients do not set them. */
   character?: { healthy: boolean; sweet: boolean; boozy: boolean };
 };
+
+export type SeasonalPeriod = {
+  id: SeasonalId;
+  label: string;
+  /** [month, day], both 1-based. A window that starts after it ends wraps the year. */
+  start: [number, number];
+  end: [number, number];
+};
+
+// The windows do not overlap, and they cover every day of the year.
+export const SEASONAL_PERIODS: SeasonalPeriod[] = [
+  { id: "festive", label: "Christmas and New Year", start: [12, 1], end: [1, 31] },
+  { id: "valentine", label: "Valentine's Day", start: [2, 1], end: [2, 29] },
+  { id: "spring", label: "Spring", start: [3, 1], end: [5, 31] },
+  { id: "summer", label: "Summer", start: [6, 1], end: [8, 31] },
+  { id: "autumn", label: "Autumn", start: [9, 1], end: [11, 30] },
+];
 
 export const RECIPES: Recipe[] = [
   {
@@ -2666,6 +2688,902 @@ export const RECIPES: Recipe[] = [
       "Blend the water, orange, carrot and ginger until smooth.",
       "Squeeze in the lemon and pour over ice in a tall glass.",
       "Stir once and serve.",
+    ],
+  },
+  // Seasonal drinks: ten for each window of the year. The date picks the window.
+  {
+    id: "festivecranberry",
+    name: "Cranberry Sparkler",
+    na: true,
+    seasonal: "festive",
+    glass: "Flute",
+    ing: [
+      { n: "Cranberry juice", a: 90, u: "ml" },
+      { n: "Sparkling water", a: 90, u: "ml" },
+      { n: "Orange peel", a: 1, u: "strip" },
+      { n: "Rosemary", a: 1, u: "sprig" },
+    ],
+    steps: [
+      "Pour the cranberry juice into a chilled flute.",
+      "Top with the sparkling water.",
+      "Twist the orange peel over the glass and add the rosemary.",
+    ],
+  },
+  {
+    id: "festiveholidaynog",
+    name: "Holiday Nog",
+    na: true,
+    seasonal: "festive",
+    glass: "Mug",
+    ing: [
+      { n: "Whole milk", a: 120, u: "ml" },
+      { n: "Heavy cream", a: 60, u: "ml" },
+      { n: "Sugar", a: 10, u: "g" },
+      { n: "Vanilla extract", a: 2, u: "dashes" },
+      { n: "Nutmeg", a: 1, u: "pinch" },
+    ],
+    steps: [
+      "Whisk the milk, cream, sugar and vanilla in a small pot.",
+      "Warm it gently without boiling.",
+      "Pour into a mug and grate the nutmeg on top.",
+    ],
+  },
+  {
+    id: "festivegingerbread",
+    name: "Gingerbread Fizz",
+    na: true,
+    seasonal: "festive",
+    glass: "Tall glass",
+    ing: [
+      { n: "Ginger beer", a: 150, u: "ml" },
+      { n: "Molasses", a: 15, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Cinnamon syrup", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Stir the molasses, lemon juice and cinnamon syrup in a glass.",
+      "Add ice and pour in the ginger beer.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "festivewinterberry",
+    name: "Winter Berry Punch",
+    na: true,
+    seasonal: "festive",
+    glass: "Tall glass",
+    ing: [
+      { n: "Cranberry juice", a: 120, u: "ml" },
+      { n: "Apple juice", a: 90, u: "ml" },
+      { n: "Orange juice", a: 30, u: "ml" },
+      { n: "Cinnamon stick", a: 1, u: "stick" },
+      { n: "Star anise", a: 1, u: "whole" },
+    ],
+    steps: [
+      "Warm the cranberry, apple and orange juice with the cinnamon.",
+      "Take off the heat and add the star anise.",
+      "Pour into a glass and serve warm.",
+    ],
+  },
+  {
+    id: "festivepeppermintcocoa",
+    name: "Peppermint Cocoa",
+    na: true,
+    seasonal: "festive",
+    glass: "Mug",
+    ing: [
+      { n: "Whole milk", a: 180, u: "ml" },
+      { n: "Cocoa powder", a: 8, u: "g" },
+      { n: "Sugar", a: 8, u: "g" },
+      { n: "Peppermint extract", a: 2, u: "dashes" },
+      { n: "Whipped cream", a: 30, u: "g" },
+    ],
+    steps: [
+      "Warm the milk and whisk in the cocoa and sugar.",
+      "Stir in the peppermint extract.",
+      "Pour into a mug and top with whipped cream.",
+    ],
+  },
+  {
+    id: "festivepomegranate",
+    name: "Pomegranate Pine",
+    na: true,
+    seasonal: "festive",
+    glass: "Rocks glass",
+    ing: [
+      { n: "Pomegranate juice", a: 100, u: "ml" },
+      { n: "Tonic water", a: 100, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Rosemary", a: 1, u: "sprig" },
+    ],
+    steps: [
+      "Fill a rocks glass with ice.",
+      "Pour in the pomegranate juice and lemon juice.",
+      "Top with tonic water and add the rosemary.",
+    ],
+  },
+  {
+    id: "festivespicedpear",
+    name: "Spiced Pear Cooler",
+    na: true,
+    seasonal: "festive",
+    glass: "Tall glass",
+    ing: [
+      { n: "Pear juice", a: 140, u: "ml" },
+      { n: "Ginger ale", a: 80, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Cinnamon stick", a: 1, u: "stick" },
+    ],
+    steps: [
+      "Pour the pear juice and lemon juice over ice.",
+      "Add the ginger ale and stir once.",
+      "Add a cinnamon stick and serve.",
+    ],
+  },
+  {
+    id: "festivemistletoe",
+    name: "Mistletoe Mule",
+    na: false,
+    seasonal: "festive",
+    glass: "Mug",
+    ing: [
+      { n: "Vodka", a: 40, u: "ml" },
+      { n: "Ginger beer", a: 120, u: "ml" },
+      { n: "Lime juice", a: 15, u: "ml" },
+      { n: "Cranberry juice", a: 40, u: "ml" },
+    ],
+    steps: [
+      "Fill a mug with ice and add the vodka.",
+      "Add the lime juice and cranberry juice.",
+      "Top with ginger beer and stir once.",
+    ],
+  },
+  {
+    id: "festivechristmassangria",
+    name: "Christmas Sangria",
+    na: false,
+    seasonal: "festive",
+    glass: "Wine glass",
+    ing: [
+      { n: "Red wine", a: 120, u: "ml" },
+      { n: "Orange juice", a: 60, u: "ml" },
+      { n: "Cranberry juice", a: 60, u: "ml" },
+      { n: "Cinnamon stick", a: 1, u: "stick" },
+      { n: "Orange slice", a: 1, u: "slice" },
+    ],
+    steps: [
+      "Stir the wine, orange juice and cranberry juice in a jug.",
+      "Add the cinnamon stick and the orange slice.",
+      "Chill for ten minutes, then pour into a wine glass.",
+    ],
+  },
+  {
+    id: "festivefireside",
+    name: "Fireside Old Fashioned",
+    na: false,
+    seasonal: "festive",
+    glass: "Rocks glass",
+    ing: [
+      { n: "Bourbon", a: 45, u: "ml" },
+      { n: "Maple syrup", a: 10, u: "ml" },
+      { n: "Orange bitters", a: 2, u: "dashes" },
+      { n: "Orange peel", a: 1, u: "strip" },
+    ],
+    steps: [
+      "Stir the bourbon, maple syrup and bitters with ice.",
+      "Strain over a large ice cube in a rocks glass.",
+      "Express the orange peel over the drink and add it.",
+    ],
+  },
+  {
+    id: "valentinerose",
+    name: "Rose Petal Spritz",
+    na: true,
+    seasonal: "valentine",
+    glass: "Flute",
+    ing: [
+      { n: "Rose water", a: 5, u: "ml" },
+      { n: "Sparkling water", a: 150, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Raspberry syrup", a: 15, u: "ml" },
+    ],
+    steps: [
+      "Stir the rose water, lemon juice and raspberry syrup in a flute.",
+      "Top with the sparkling water.",
+      "Stir once and serve cold.",
+    ],
+  },
+  {
+    id: "valentinestrawberry",
+    name: "Strawberry Kiss",
+    na: true,
+    seasonal: "valentine",
+    glass: "Coupe",
+    ing: [
+      { n: "Strawberry puree", a: 60, u: "ml" },
+      { n: "Lemonade", a: 120, u: "ml" },
+      { n: "Mint", a: 4, u: "leaves" },
+    ],
+    steps: [
+      "Press the mint in the bottom of a shaker.",
+      "Add the strawberry puree and lemonade with ice and shake.",
+      "Strain into a coupe and serve.",
+    ],
+  },
+  {
+    id: "valentineraspberry",
+    name: "Raspberry Fizz",
+    na: true,
+    seasonal: "valentine",
+    glass: "Flute",
+    ing: [
+      { n: "Raspberry syrup", a: 20, u: "ml" },
+      { n: "Soda water", a: 150, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+    ],
+    steps: [
+      "Pour the raspberry syrup and lemon juice into a flute.",
+      "Top with the soda water.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "valentinegrapefruit",
+    name: "Pink Grapefruit Cooler",
+    na: true,
+    seasonal: "valentine",
+    glass: "Tall glass",
+    ing: [
+      { n: "Grapefruit juice", a: 120, u: "ml" },
+      { n: "Tonic water", a: 90, u: "ml" },
+      { n: "Honey", a: 10, u: "ml" },
+      { n: "Rosemary", a: 1, u: "sprig" },
+    ],
+    steps: [
+      "Stir the honey into the grapefruit juice.",
+      "Fill a tall glass with ice and pour in the juice.",
+      "Top with tonic water and add the rosemary.",
+    ],
+  },
+  {
+    id: "valentinecherry",
+    name: "Cherry Blossom Soda",
+    na: true,
+    seasonal: "valentine",
+    glass: "Tall glass",
+    ing: [
+      { n: "Cherry juice", a: 100, u: "ml" },
+      { n: "Ginger ale", a: 100, u: "ml" },
+      { n: "Lime juice", a: 15, u: "ml" },
+    ],
+    steps: [
+      "Pour the cherry juice and lime juice over ice.",
+      "Top with the ginger ale.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "valentinechocolateshake",
+    name: "Chocolate Cherry Shake",
+    na: true,
+    seasonal: "valentine",
+    glass: "Tall glass",
+    ing: [
+      { n: "Whole milk", a: 120, u: "ml" },
+      { n: "Cocoa powder", a: 8, u: "g" },
+      { n: "Cherry juice", a: 40, u: "ml" },
+      { n: "Vanilla ice cream", a: 80, u: "g" },
+    ],
+    steps: [
+      "Blend the milk, cocoa, cherry juice and ice cream until smooth.",
+      "Pour into a tall glass.",
+      "Serve at once with a straw.",
+    ],
+  },
+  {
+    id: "valentinelemonade",
+    name: "Love Letter Lemonade",
+    na: true,
+    seasonal: "valentine",
+    glass: "Tall glass",
+    ing: [
+      { n: "Lemonade", a: 150, u: "ml" },
+      { n: "Raspberry syrup", a: 15, u: "ml" },
+      { n: "Rose water", a: 3, u: "ml" },
+    ],
+    steps: [
+      "Stir the raspberry syrup and rose water into the lemonade.",
+      "Fill a tall glass with ice and pour it in.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "valentinebellini",
+    name: "Blush Bellini",
+    na: false,
+    seasonal: "valentine",
+    glass: "Flute",
+    ing: [
+      { n: "Prosecco", a: 100, u: "ml" },
+      { n: "Peach nectar", a: 50, u: "ml" },
+      { n: "Raspberry syrup", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Pour the peach nectar and raspberry syrup into a flute.",
+      "Add the prosecco slowly.",
+      "Stir once and serve cold.",
+    ],
+  },
+  {
+    id: "valentinemartini",
+    name: "Valentine Martini",
+    na: false,
+    seasonal: "valentine",
+    glass: "Coupe",
+    ing: [
+      { n: "Vodka", a: 45, u: "ml" },
+      { n: "Raspberry syrup", a: 15, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Rose water", a: 2, u: "dashes" },
+    ],
+    steps: [
+      "Shake the vodka, raspberry syrup, lemon juice and rose water with ice.",
+      "Strain into a chilled coupe.",
+      "Serve at once.",
+    ],
+  },
+  {
+    id: "valentinesangria",
+    name: "Sweetheart Sangria",
+    na: false,
+    seasonal: "valentine",
+    glass: "Wine glass",
+    ing: [
+      { n: "Rose wine", a: 120, u: "ml" },
+      { n: "Strawberry puree", a: 40, u: "ml" },
+      { n: "Orange juice", a: 40, u: "ml" },
+      { n: "Simple syrup", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Stir the wine, strawberry puree, orange juice and syrup in a jug.",
+      "Chill for ten minutes.",
+      "Pour into a wine glass over ice.",
+    ],
+  },
+  {
+    id: "springlilac",
+    name: "Lilac Lemonade",
+    na: true,
+    seasonal: "spring",
+    glass: "Tall glass",
+    ing: [
+      { n: "Lemonade", a: 150, u: "ml" },
+      { n: "Lavender syrup", a: 15, u: "ml" },
+      { n: "Soda water", a: 50, u: "ml" },
+    ],
+    steps: [
+      "Stir the lavender syrup into the lemonade.",
+      "Fill a tall glass with ice and pour it in.",
+      "Top with soda water and stir once.",
+    ],
+  },
+  {
+    id: "springhoneydew",
+    name: "Honeydew Cooler",
+    na: true,
+    seasonal: "spring",
+    glass: "Tall glass",
+    ing: [
+      { n: "Honeydew juice", a: 140, u: "ml" },
+      { n: "Lime juice", a: 15, u: "ml" },
+      { n: "Mint", a: 4, u: "leaves" },
+      { n: "Sparkling water", a: 60, u: "ml" },
+    ],
+    steps: [
+      "Press the mint in the bottom of a glass.",
+      "Add the honeydew juice, lime juice and ice.",
+      "Top with sparkling water and stir once.",
+    ],
+  },
+  {
+    id: "springchamomile",
+    name: "Chamomile Spritz",
+    na: true,
+    seasonal: "spring",
+    glass: "Wine glass",
+    ing: [
+      { n: "Chamomile tea", a: 120, u: "ml" },
+      { n: "Honey", a: 10, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Soda water", a: 60, u: "ml" },
+    ],
+    steps: [
+      "Stir the honey into the warm tea until it dissolves.",
+      "Add the lemon juice and chill.",
+      "Pour over ice in a wine glass and top with soda water.",
+    ],
+  },
+  {
+    id: "springrhubarb",
+    name: "Rhubarb Fizz",
+    na: true,
+    seasonal: "spring",
+    glass: "Flute",
+    ing: [
+      { n: "Rhubarb syrup", a: 30, u: "ml" },
+      { n: "Soda water", a: 150, u: "ml" },
+      { n: "Lemon juice", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Pour the rhubarb syrup and lemon juice into a flute.",
+      "Top with soda water.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "springcarrot",
+    name: "Carrot Ginger Refresher",
+    na: true,
+    seasonal: "spring",
+    glass: "Tall glass",
+    ing: [
+      { n: "Carrot juice", a: 120, u: "ml" },
+      { n: "Orange juice", a: 60, u: "ml" },
+      { n: "Ginger", a: 8, u: "g" },
+      { n: "Sparkling water", a: 40, u: "ml" },
+    ],
+    steps: [
+      "Grate the ginger into a glass.",
+      "Add the carrot juice, orange juice and ice.",
+      "Top with sparkling water and stir well.",
+    ],
+  },
+  {
+    id: "springapricot",
+    name: "Apricot Blossom",
+    na: true,
+    seasonal: "spring",
+    glass: "Wine glass",
+    ing: [
+      { n: "Apricot nectar", a: 120, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Tonic water", a: 80, u: "ml" },
+      { n: "Thyme", a: 1, u: "sprig" },
+    ],
+    steps: [
+      "Pour the apricot nectar and lemon juice over ice.",
+      "Top with tonic water.",
+      "Add the thyme and stir once.",
+    ],
+  },
+  {
+    id: "springgarden",
+    name: "Spring Garden Punch",
+    na: true,
+    seasonal: "spring",
+    glass: "Tall glass",
+    ing: [
+      { n: "White grape juice", a: 120, u: "ml" },
+      { n: "Cucumber juice", a: 60, u: "ml" },
+      { n: "Mint", a: 5, u: "leaves" },
+      { n: "Lime juice", a: 15, u: "ml" },
+    ],
+    steps: [
+      "Press the mint with the lime juice in a glass.",
+      "Add the grape and cucumber juice with ice.",
+      "Stir well and serve.",
+    ],
+  },
+  {
+    id: "springelderflower",
+    name: "Elderflower Spritz",
+    na: false,
+    seasonal: "spring",
+    glass: "Flute",
+    ing: [
+      { n: "Prosecco", a: 100, u: "ml" },
+      { n: "Elderflower cordial", a: 20, u: "ml" },
+      { n: "Soda water", a: 50, u: "ml" },
+      { n: "Lemon peel", a: 1, u: "strip" },
+    ],
+    steps: [
+      "Pour the elderflower cordial into a flute.",
+      "Add the prosecco, then the soda water.",
+      "Twist the lemon peel over the glass and add it.",
+    ],
+  },
+  {
+    id: "springcucumbergin",
+    name: "Garden Gin Cooler",
+    na: false,
+    seasonal: "spring",
+    glass: "Rocks glass",
+    ing: [
+      { n: "Gin", a: 40, u: "ml" },
+      { n: "Cucumber juice", a: 80, u: "ml" },
+      { n: "Lime juice", a: 15, u: "ml" },
+      { n: "Simple syrup", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Shake the gin, cucumber juice, lime juice and syrup with ice.",
+      "Strain over fresh ice in a rocks glass.",
+      "Serve cold.",
+    ],
+  },
+  {
+    id: "springstrawberrybasil",
+    name: "Strawberry Basil Smash",
+    na: false,
+    seasonal: "spring",
+    glass: "Rocks glass",
+    ing: [
+      { n: "Vodka", a: 40, u: "ml" },
+      { n: "Strawberry puree", a: 50, u: "ml" },
+      { n: "Basil", a: 4, u: "leaves" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Simple syrup", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Press the basil with the syrup in a shaker.",
+      "Add the vodka, strawberry puree, lemon juice and ice. Shake hard.",
+      "Strain over ice in a rocks glass.",
+    ],
+  },
+  {
+    id: "summerwatermelon",
+    name: "Watermelon Limeade",
+    na: true,
+    seasonal: "summer",
+    glass: "Tall glass",
+    ing: [
+      { n: "Watermelon juice", a: 180, u: "ml" },
+      { n: "Lime juice", a: 20, u: "ml" },
+      { n: "Simple syrup", a: 10, u: "ml" },
+      { n: "Mint", a: 4, u: "leaves" },
+    ],
+    steps: [
+      "Press the mint in the bottom of a tall glass.",
+      "Add the watermelon juice, lime juice and syrup with ice.",
+      "Stir well and serve.",
+    ],
+  },
+  {
+    id: "summerpineapple",
+    name: "Pineapple Coconut Cooler",
+    na: true,
+    seasonal: "summer",
+    glass: "Tall glass",
+    ing: [
+      { n: "Pineapple juice", a: 140, u: "ml" },
+      { n: "Coconut water", a: 80, u: "ml" },
+      { n: "Lime juice", a: 15, u: "ml" },
+    ],
+    steps: [
+      "Fill a tall glass with ice.",
+      "Pour in the pineapple juice, coconut water and lime juice.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "summerpeachtea",
+    name: "Peach Tea Cooler",
+    na: true,
+    seasonal: "summer",
+    glass: "Tall glass",
+    ing: [
+      { n: "Peach nectar", a: 60, u: "ml" },
+      { n: "Iced tea", a: 140, u: "ml" },
+      { n: "Lemon juice", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Pour the iced tea into a tall glass over ice.",
+      "Add the peach nectar and lemon juice.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "summermango",
+    name: "Mango Sunset",
+    na: true,
+    seasonal: "summer",
+    glass: "Tall glass",
+    ing: [
+      { n: "Mango juice", a: 120, u: "ml" },
+      { n: "Orange juice", a: 60, u: "ml" },
+      { n: "Grenadine", a: 10, u: "ml" },
+      { n: "Sparkling water", a: 40, u: "ml" },
+    ],
+    steps: [
+      "Pour the mango and orange juice over ice.",
+      "Slowly add the grenadine so it sinks.",
+      "Top with sparkling water and serve without stirring.",
+    ],
+  },
+  {
+    id: "summercucumbermint",
+    name: "Cucumber Mint Fizz",
+    na: true,
+    seasonal: "summer",
+    glass: "Wine glass",
+    ing: [
+      { n: "Cucumber juice", a: 120, u: "ml" },
+      { n: "Lime juice", a: 15, u: "ml" },
+      { n: "Mint", a: 5, u: "leaves" },
+      { n: "Soda water", a: 60, u: "ml" },
+    ],
+    steps: [
+      "Press the mint with the lime juice.",
+      "Add the cucumber juice and ice, then top with soda water.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "summerblueberry",
+    name: "Blueberry Basil Lemonade",
+    na: true,
+    seasonal: "summer",
+    glass: "Tall glass",
+    ing: [
+      { n: "Blueberry juice", a: 100, u: "ml" },
+      { n: "Lemonade", a: 100, u: "ml" },
+      { n: "Basil", a: 2, u: "leaves" },
+    ],
+    steps: [
+      "Press the basil in the bottom of a tall glass.",
+      "Add the blueberry juice and lemonade with ice.",
+      "Stir well and serve.",
+    ],
+  },
+  {
+    id: "summercitrus",
+    name: "Citrus Beach Punch",
+    na: true,
+    seasonal: "summer",
+    glass: "Tall glass",
+    ing: [
+      { n: "Orange juice", a: 90, u: "ml" },
+      { n: "Pineapple juice", a: 60, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Grenadine", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Stir the orange, pineapple and lemon juice with ice.",
+      "Add the grenadine and let it settle.",
+      "Serve in a tall glass.",
+    ],
+  },
+  {
+    id: "summerberry",
+    name: "Berry Breeze",
+    na: true,
+    seasonal: "summer",
+    glass: "Wine glass",
+    ing: [
+      { n: "Cranberry juice", a: 100, u: "ml" },
+      { n: "Grapefruit juice", a: 60, u: "ml" },
+      { n: "Soda water", a: 60, u: "ml" },
+      { n: "Mint", a: 3, u: "leaves" },
+    ],
+    steps: [
+      "Pour the cranberry and grapefruit juice over ice.",
+      "Top with soda water.",
+      "Add the mint and stir once.",
+    ],
+  },
+  {
+    id: "summerseaside",
+    name: "Seaside Spritz",
+    na: false,
+    seasonal: "summer",
+    glass: "Wine glass",
+    ing: [
+      { n: "Prosecco", a: 100, u: "ml" },
+      { n: "Aperitif bitters", a: 20, u: "ml" },
+      { n: "Soda water", a: 40, u: "ml" },
+      { n: "Orange slice", a: 1, u: "slice" },
+    ],
+    steps: [
+      "Fill a wine glass with ice.",
+      "Pour in the prosecco and aperitif bitters.",
+      "Top with soda water and add the orange slice.",
+    ],
+  },
+  {
+    id: "summerrumpunch",
+    name: "Rum Punch",
+    na: false,
+    seasonal: "summer",
+    glass: "Tall glass",
+    ing: [
+      { n: "White rum", a: 40, u: "ml" },
+      { n: "Pineapple juice", a: 80, u: "ml" },
+      { n: "Orange juice", a: 40, u: "ml" },
+      { n: "Lime juice", a: 15, u: "ml" },
+      { n: "Grenadine", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Shake the rum, pineapple, orange and lime juice with ice.",
+      "Pour into a tall glass and add the grenadine.",
+      "Stir once and serve.",
+    ],
+  },
+  {
+    id: "autumnapple",
+    name: "Apple Cinnamon Cooler",
+    na: true,
+    seasonal: "autumn",
+    glass: "Tall glass",
+    ing: [
+      { n: "Apple juice", a: 150, u: "ml" },
+      { n: "Cinnamon syrup", a: 15, u: "ml" },
+      { n: "Lemon juice", a: 10, u: "ml" },
+      { n: "Soda water", a: 50, u: "ml" },
+    ],
+    steps: [
+      "Stir the apple juice, cinnamon syrup and lemon juice.",
+      "Pour over ice in a tall glass.",
+      "Top with soda water and stir once.",
+    ],
+  },
+  {
+    id: "autumnpumpkin",
+    name: "Pumpkin Spice Latte",
+    na: true,
+    seasonal: "autumn",
+    glass: "Mug",
+    ing: [
+      { n: "Whole milk", a: 180, u: "ml" },
+      { n: "Espresso", a: 60, u: "ml" },
+      { n: "Pumpkin puree", a: 30, u: "g" },
+      { n: "Cinnamon", a: 1, u: "pinch" },
+      { n: "Nutmeg", a: 1, u: "pinch" },
+    ],
+    steps: [
+      "Warm the milk with the pumpkin puree and spices.",
+      "Whisk until smooth, then add the espresso.",
+      "Pour into a mug and serve warm.",
+    ],
+  },
+  {
+    id: "autumnmaple",
+    name: "Maple Pecan Milk",
+    na: true,
+    seasonal: "autumn",
+    glass: "Mug",
+    ing: [
+      { n: "Whole milk", a: 150, u: "ml" },
+      { n: "Maple syrup", a: 15, u: "ml" },
+      { n: "Pecan syrup", a: 10, u: "ml" },
+      { n: "Cinnamon", a: 1, u: "pinch" },
+    ],
+    steps: [
+      "Warm the milk with the maple and pecan syrup.",
+      "Whisk until it steams, without boiling.",
+      "Pour into a mug and add the cinnamon.",
+    ],
+  },
+  {
+    id: "autumnpear",
+    name: "Pear Vanilla Soda",
+    na: true,
+    seasonal: "autumn",
+    glass: "Tall glass",
+    ing: [
+      { n: "Pear juice", a: 140, u: "ml" },
+      { n: "Vanilla syrup", a: 15, u: "ml" },
+      { n: "Soda water", a: 60, u: "ml" },
+    ],
+    steps: [
+      "Stir the vanilla syrup into the pear juice.",
+      "Pour over ice in a tall glass.",
+      "Top with soda water and stir once.",
+    ],
+  },
+  {
+    id: "autumnfig",
+    name: "Fig Honey Fizz",
+    na: true,
+    seasonal: "autumn",
+    glass: "Wine glass",
+    ing: [
+      { n: "Fig juice", a: 100, u: "ml" },
+      { n: "Honey", a: 10, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Sparkling water", a: 80, u: "ml" },
+    ],
+    steps: [
+      "Stir the honey into the fig and lemon juice.",
+      "Pour over ice in a wine glass.",
+      "Top with sparkling water and stir once.",
+    ],
+  },
+  {
+    id: "autumncranberryapple",
+    name: "Cranberry Apple Punch",
+    na: true,
+    seasonal: "autumn",
+    glass: "Tall glass",
+    ing: [
+      { n: "Cranberry juice", a: 100, u: "ml" },
+      { n: "Apple juice", a: 80, u: "ml" },
+      { n: "Orange peel", a: 1, u: "strip" },
+      { n: "Cinnamon stick", a: 1, u: "stick" },
+    ],
+    steps: [
+      "Warm the cranberry and apple juice with the cinnamon.",
+      "Take off the heat and add the orange peel.",
+      "Pour into a glass and serve warm.",
+    ],
+  },
+  {
+    id: "autumnmarshmallow",
+    name: "Toasted Marshmallow Cocoa",
+    na: true,
+    seasonal: "autumn",
+    glass: "Mug",
+    ing: [
+      { n: "Whole milk", a: 160, u: "ml" },
+      { n: "Cocoa powder", a: 8, u: "g" },
+      { n: "Marshmallow syrup", a: 15, u: "ml" },
+      { n: "Whipped cream", a: 30, u: "g" },
+    ],
+    steps: [
+      "Warm the milk and whisk in the cocoa and marshmallow syrup.",
+      "Pour into a mug.",
+      "Top with whipped cream and serve.",
+    ],
+  },
+  {
+    id: "autumncider",
+    name: "Golden Hour Cider",
+    na: true,
+    seasonal: "autumn",
+    glass: "Mug",
+    ing: [
+      { n: "Apple cider", a: 150, u: "ml" },
+      { n: "Ginger ale", a: 80, u: "ml" },
+      { n: "Cinnamon stick", a: 1, u: "stick" },
+    ],
+    steps: [
+      "Warm the apple cider with the cinnamon stick.",
+      "Pour into a mug and top with ginger ale.",
+      "Serve warm.",
+    ],
+  },
+  {
+    id: "autumnwhiskey",
+    name: "Harvest Whiskey Smash",
+    na: false,
+    seasonal: "autumn",
+    glass: "Rocks glass",
+    ing: [
+      { n: "Whiskey", a: 40, u: "ml" },
+      { n: "Maple syrup", a: 10, u: "ml" },
+      { n: "Lemon juice", a: 15, u: "ml" },
+      { n: "Apple slice", a: 1, u: "slice" },
+    ],
+    steps: [
+      "Shake the whiskey, maple syrup and lemon juice with ice.",
+      "Strain over ice in a rocks glass.",
+      "Add the apple slice and serve.",
+    ],
+  },
+  {
+    id: "autumnrum",
+    name: "Autumn Spiced Rum",
+    na: false,
+    seasonal: "autumn",
+    glass: "Mug",
+    ing: [
+      { n: "Spiced rum", a: 40, u: "ml" },
+      { n: "Apple cider", a: 100, u: "ml" },
+      { n: "Ginger beer", a: 50, u: "ml" },
+      { n: "Lime juice", a: 10, u: "ml" },
+    ],
+    steps: [
+      "Warm the cider and pour it into a mug.",
+      "Add the spiced rum and lime juice.",
+      "Top with ginger beer and stir once.",
     ],
   },
 ];

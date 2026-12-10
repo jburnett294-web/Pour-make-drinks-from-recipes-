@@ -1,4 +1,4 @@
-import { JUICE_IDS, type Ingredient, type Recipe } from "./recipes";
+import { JUICE_IDS, SEASONAL_PERIODS, type Ingredient, type Recipe, type SeasonalPeriod } from "./recipes";
 
 export const SUBSCRIPTION_PRICE = "$3.99";
 export const SINGLE_RECIPE_PRICE = "$0.99";
@@ -8,10 +8,30 @@ const FULL_GLASS = 88;
 
 export type Access = { unlocked: boolean; owned: string[] };
 
-/** Community recipes need the subscription; alcoholic ones need it or a one-off purchase. */
+/** The seasonal window a date falls in, or null when the calendar has a gap. */
+export function seasonalPeriodAt(date: Date): SeasonalPeriod | null {
+  const key = (date.getMonth() + 1) * 100 + date.getDate();
+  for (const period of SEASONAL_PERIODS) {
+    const start = period.start[0] * 100 + period.start[1];
+    const end = period.end[0] * 100 + period.end[1];
+    const inWindow = start <= end ? key >= start && key <= end : key >= start || key <= end;
+    if (inWindow) return period;
+  }
+  return null;
+}
+
+/**
+ * Community and seasonal drinks need Pour Plus, whatever their price or alcohol level.
+ * The Seasonal filter, the lock and the drink tap read this one rule.
+ */
+export function needsSubscription(recipe: Recipe): boolean {
+  return recipe.cat === "comm" || Boolean(recipe.seasonal);
+}
+
+/** Community and seasonal recipes need the subscription; alcoholic ones need it or a one-off purchase. */
 export function isLocked(recipe: Recipe, access: Access): boolean {
   if (access.unlocked) return false;
-  if (recipe.cat === "comm") return true;
+  if (needsSubscription(recipe)) return true;
   if (isAlcoholic(recipe) && !access.owned.includes(recipe.id)) return true;
   return !recipe.free && !recipe.na && !access.owned.includes(recipe.id);
 }
@@ -77,7 +97,13 @@ export function isAlcoholic(recipe: Recipe): boolean {
   return !recipe.na && characterOfRecipe(recipe).boozy;
 }
 
-export function matchesFilter(recipe: Recipe, filter: string): boolean {
+/** True when the recipe belongs to the seasonal window that is open on this date. */
+export function isSeasonalVisible(recipe: Recipe, now: Date): boolean {
+  const period = seasonalPeriodAt(now);
+  return Boolean(period && recipe.seasonal === period.id);
+}
+
+export function matchesFilter(recipe: Recipe, filter: string, now: Date = new Date()): boolean {
   if (filter === "alc") return isAlcoholic(recipe);
   // The free juices are their own category, like the sodas, so they do not fill Healthy.
   if (filter === "healthy") return !JUICE_IDS.has(recipe.id) && characterOfRecipe(recipe).healthy;
@@ -92,12 +118,7 @@ export function matchesFilter(recipe: Recipe, filter: string): boolean {
     const words = wordsOf(recipe.ing);
     return !BOOZY_WORDS.test(words) && /\bjuice\b/i.test(words);
   }
-  if (filter === "seasonal") {
-    return Boolean(
-      recipe.tag &&
-        /\b(?:seasonal|spring|summer|autumn|fall|winter|holiday|spiced|mulled)\b/i.test(recipe.tag),
-    );
-  }
+  if (filter === "seasonal") return isSeasonalVisible(recipe, now);
   if (filter === "comm") return recipe.cat === filter;
   return true;
 }
