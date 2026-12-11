@@ -1163,7 +1163,8 @@
     .custom-heading h1 { margin-bottom: 3px; font-size: clamp(1.42rem, 5.8vw, 1.72rem); }
     .custom-heading span { font-size: 0.84rem; }
     .custom-game { display: flex; flex: 1; flex-direction: column; gap: 9px; align-items: stretch; min-height: 0; }
-    .custom-visual { position: relative; top: auto; width: 100%; flex: none; padding: 9px 7px 7px; border-radius: 14px; }
+    /* The glass sits 20px in, the same as the controls' left padding, so its edges sit flush with the boxes below it. */
+    .custom-visual { position: relative; top: auto; width: calc(100% - 20px); margin-left: 20px; flex: none; padding: 9px 7px 7px; border-radius: 14px; }
     .custom-glass-wrap { width: calc(130px * var(--glass-aspect, 1)); height: 130px; margin: 6px auto 0; }
     .custom-glass-step { width: 28px; height: 28px; }
     .custom-target span { left: 18%; padding: 1px 3px; font-size: 0.58rem; }
