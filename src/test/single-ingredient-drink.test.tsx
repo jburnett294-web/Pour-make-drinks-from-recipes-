@@ -24,7 +24,7 @@ it("serves a drink made of one ingredient", () => {
   fireEvent.click(screen.getByText("Liquors"));
   fireEvent.click(amountChip("Liquors", "+2 oz"));
   for (let tap = 0; tap < 3; tap += 1) add(/Add 2 oz of Bourbon/);
-  expect(fill()).toBe("6 / 18 oz capacity");
+  expect(fill()).toBe("6 / 8 oz capacity");
   expect(serve().disabled).toBe(false);
   fireEvent.click(serve());
   expect(feedback()).toContain("Rocks glass pour ready");
@@ -35,12 +35,12 @@ it("serves as soon as anything is poured, and ice does not count", () => {
   fireEvent.click(screen.getByText("Liquors"));
   fireEvent.click(amountChip("Liquors", "+0.5 oz"));
   add(/Add 0.5 oz of Bourbon/);
-  expect(fill()).toBe("0.5 / 18 oz capacity");
+  expect(fill()).toBe("0.5 / 3.5 oz capacity");
 
   // Shaker ice is strained out, so half a cup still leaves the drink at half an ounce.
   fireEvent.click(document.querySelector('[data-ingredient-group="ice"] > summary')!);
   add(/Add \S+ cup of Crushed ice/);
-  expect(fill()).toBe("0.5 / 18 oz capacity");
+  expect(fill()).toBe("0.5 / 3.5 oz capacity");
 
   expect(serve().disabled).toBe(false);
   fireEvent.click(serve());
@@ -52,7 +52,7 @@ it("names the glass from the size of the drink", () => {
   fireEvent.click(screen.getByText("Liquors"));
   fireEvent.click(amountChip("Liquors", "+2 oz"));
   for (let tap = 0; tap < 5; tap += 1) add(/Add 2 oz of Bourbon/);
-  expect(fill()).toBe("10 / 18 oz capacity");
+  expect(fill()).toBe("10 / 12 oz capacity");
   fireEvent.click(serve());
   expect(feedback()).toContain("Highball glass pour ready");
 });

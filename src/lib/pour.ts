@@ -73,12 +73,7 @@ export function characterOf(ingredients: Array<{ n: string }>): Record<DrinkChar
   return { healthy, sweet: sweet && !healthy, boozy };
 }
 
-/** The glass a mix is served in, read off how much is in it. */
-export function glassFor(totalOz: number): string {
-  if (totalOz >= 8) return "Highball glass";
-  if (totalOz >= 4) return "Rocks glass";
-  return "Cocktail glass";
-}
+export { glassFor } from "./drink-rules";
 
 /**
  * The marks a drink shows. A saved mix keeps the marks its maker set; every other

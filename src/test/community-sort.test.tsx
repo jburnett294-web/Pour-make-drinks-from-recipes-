@@ -1,6 +1,15 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
+import { RECIPES } from "@/lib/recipes";
+
+// These tests read the download ranking, so every community drink is already bought.
+beforeEach(() => {
+  localStorage.setItem(
+    "pourOwned",
+    JSON.stringify(RECIPES.filter((recipe) => recipe.cat === "comm").map((recipe) => recipe.id)),
+  );
+});
 
 // Rendering a hundred drinks is slow, and slower still when the whole suite runs.
 const SLOW = { timeout: 90000 };

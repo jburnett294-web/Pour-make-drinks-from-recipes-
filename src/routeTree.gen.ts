@@ -10,33 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiAdvancedAssistantRouteImport } from './routes/api/advanced-assistant'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdvancedAssistantRoute = ApiAdvancedAssistantRouteImport.update({
+  id: '/api/advanced-assistant',
+  path: '/api/advanced-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/advanced-assistant': typeof ApiAdvancedAssistantRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/advanced-assistant': typeof ApiAdvancedAssistantRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/advanced-assistant': typeof ApiAdvancedAssistantRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/advanced-assistant'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/advanced-assistant'
+  id: '__root__' | '/' | '/api/advanced-assistant'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiAdvancedAssistantRoute: typeof ApiAdvancedAssistantRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +58,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/advanced-assistant': {
+      id: '/api/advanced-assistant'
+      path: '/api/advanced-assistant'
+      fullPath: '/api/advanced-assistant'
+      preLoaderRoute: typeof ApiAdvancedAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiAdvancedAssistantRoute: ApiAdvancedAssistantRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

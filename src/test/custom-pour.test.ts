@@ -39,7 +39,8 @@ describe("custom drink pours", () => {
     expect(glassFor(3)).toBe("Cocktail glass");
     expect(glassFor(4)).toBe("Rocks glass");
     expect(glassFor(7.5)).toBe("Rocks glass");
-    expect(glassFor(8)).toBe("Highball glass");
+    expect(glassFor(8)).toBe("Rocks glass");
+    expect(glassFor(8.5)).toBe("Highball glass");
     expect(glassFor(16)).toBe("Highball glass");
   });
 });

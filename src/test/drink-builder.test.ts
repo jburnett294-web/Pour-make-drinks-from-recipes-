@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { CUSTOM_INGREDIENTS } from "@/lib/drink-catalogue";
 import { planDrink, type CatalogueItem } from "@/lib/drink-builder";
 
 const BAR: readonly CatalogueItem[] = [
@@ -63,6 +64,13 @@ describe("drink builder", () => {
     expect(plan.steps[3]).toBe("Garnish with strawberry.");
   });
 
+  it("adds the mixer at the end, not twice", () => {
+    const plan = planDrink("gin and sour mix", CUSTOM_INGREDIENTS)!;
+    expect(plan.steps[0]).toContain("gin");
+    expect(plan.steps[0]).not.toContain("sour mix");
+    expect(plan.steps[2]).toBe("Strain into a rocks glass, then top with sour mix.");
+  });
+
   it("stirs a drink made only of spirits", () => {
     const plan = planDrink("tequila", BAR)!;
     expect(plan.method).toBe("stir");
@@ -73,6 +81,53 @@ describe("drink builder", () => {
   it("keeps the pour inside the glass", () => {
     const plan = planDrink("tequila tequila tequila mango mango mango lime lime lime soda soda soda", BAR)!;
     expect(plan.totalOz).toBeLessThanOrEqual(18);
+  });
+
+  it("fills a named rocks glass to its standard 8 oz", () => {
+    const plan = planDrink("I got watermelon, gin and I want it in a rocks glass", CUSTOM_INGREDIENTS)!;
+    expect(plan).not.toBeNull();
+    // The glass words are not poured as ingredients.
+    expect(plan.pours.map((pour) => pour.label)).toEqual(["Watermelon juice", "Gin"]);
+    expect(plan.glass).toBe("Rocks glass");
+    expect(plan.totalOz).toBe(8);
+    // A standard rocks pour: 2 oz spirit, the rest juice.
+    expect(plan.pours.find((pour) => pour.id === "gin")!.amount).toBe(2);
+    expect(plan.pours.find((pour) => pour.id === "watermelon-juice")!.amount).toBe(6);
+    expect(plan.steps[0]).toContain("2 oz gin");
+    expect(plan.steps[2]).toContain("rocks glass");
+  });
+
+  it("fills a highball and a cocktail glass to their own sizes", () => {
+    const highball = planDrink("gin and tonic in a highball glass", CUSTOM_INGREDIENTS)!;
+    expect(highball.glass).toBe("Highball glass");
+    expect(highball.totalOz).toBe(12);
+    expect(highball.pours.find((pour) => pour.id === "gin")!.amount).toBe(2.5);
+
+    const cocktail = planDrink("vodka and cranberry juice in a cocktail glass", CUSTOM_INGREDIENTS)!;
+    expect(cocktail.glass).toBe("Cocktail glass");
+    expect(cocktail.totalOz).toBe(3.5);
+    expect(cocktail.pours.find((pour) => pour.id === "vodka")!.amount).toBe(1.5);
+  });
+
+  it("serves a coupe or a martini when the sentence asks for one", () => {
+    const coupe = planDrink("gin and orange juice in a coupe glass", CUSTOM_INGREDIENTS)!;
+    expect(coupe.glass).toBe("Coupe glass");
+    expect(coupe.totalOz).toBe(6);
+
+    const martini = planDrink("vodka and orange juice in a martini glass", CUSTOM_INGREDIENTS)!;
+    expect(martini.glass).toBe("Martini glass");
+    expect(martini.totalOz).toBe(6);
+  });
+
+  it("does not fill a glass of straight spirit", () => {
+    const plan = planDrink("gin in a rocks glass", CUSTOM_INGREDIENTS)!;
+    expect(plan.totalOz).toBe(1.5);
+    expect(plan.glass).toBe("Cocktail glass");
+  });
+
+  it("reads the word cocktail as a drink, not a glass", () => {
+    const plan = planDrink("gin and tonic cocktail", CUSTOM_INGREDIENTS)!;
+    expect(plan.glass).toBe("Rocks glass");
   });
 
   it("asks again when the sentence names nothing", () => {

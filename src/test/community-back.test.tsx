@@ -53,6 +53,21 @@ it("turns the rail's Community chip into a back arrow", async () => {
   expect(within(rail()).queryByRole("button", { name: "Back to the recipes" })).toBeNull();
 });
 
+it("starts the board again at ten drinks after a trip to another screen", async () => {
+  localStorage.setItem("pourPlus", "1");
+  render(<App />);
+  fireEvent.click(within(rail()).getByRole("button", { name: "Community" }));
+  const rows = () => document.querySelectorAll(".community-top-rated .community-made-row").length;
+  expect(rows()).toBe(10);
+  fireEvent.click(screen.getByRole("button", { name: "Show 10 more" }));
+  expect(rows()).toBe(20);
+
+  fireEvent.click(within(rail()).getByRole("button", { name: "Pour Playground" }));
+  await waitFor(() => expect(document.querySelector(".community-screen")).toBeNull());
+  fireEvent.click(within(rail()).getByRole("button", { name: "Community" }));
+  expect(rows()).toBe(10);
+});
+
 it("takes the arrow back to Community", async () => {
   openCommunityDrink();
   const back = await waitFor(() =>

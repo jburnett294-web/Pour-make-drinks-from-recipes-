@@ -28,7 +28,8 @@ it("heads the book Recipes while the category chip stays All drinks", () => {
   const chip = within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", {
     name: /^All drinks/,
   });
-  expect(chip.textContent).toBe("All drinks");
+  expect(chip.querySelector(".category-label")?.textContent).toBe("All drinks");
+  expect(chip.querySelector(".category-sub")?.textContent).toBe("Every recipe");
   expect(
     within(screen.getByRole("group", { name: "Drink categories" })).queryByRole("button", {
       name: /^Recipes/,

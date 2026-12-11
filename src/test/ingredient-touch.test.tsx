@@ -13,8 +13,7 @@ const openList = () => {
     <PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  const dropdown = document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown")!;
-  if (!dropdown.open) fireEvent.click(dropdown.querySelector<HTMLElement>("summary")!);
+  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
   return document.querySelector<HTMLElement>(".custom-splashes")!;
 };
 

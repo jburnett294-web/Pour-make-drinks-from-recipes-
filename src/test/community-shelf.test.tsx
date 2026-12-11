@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
+import { RECIPES } from "@/lib/recipes";
 
 function renderApp() {
   return render(
@@ -77,6 +78,11 @@ describe("community shelf", () => {
 
   it("keeps downloaded drinks in a scrollable two-drink list with remove buttons", () => {
     vi.useFakeTimers();
+    // The test is about the shelf: the drinks have already been bought.
+    localStorage.setItem(
+      "pourOwned",
+      JSON.stringify(RECIPES.filter((recipe) => recipe.cat === "comm").map((recipe) => recipe.id)),
+    );
     renderApp();
     fireEvent.click(railButton(/^Community$/));
     fireEvent.click(railButton(/^Subscribe for/i));

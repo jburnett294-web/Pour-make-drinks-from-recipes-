@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 const typeRequest = (text: string) => {
-  const area = screen.getByLabelText("Tell me what you have") as HTMLTextAreaElement;
+  const area = screen.getByLabelText("Mixology Assistant") as HTMLTextAreaElement;
   fireEvent.change(area, { target: { value: text } });
   area.setSelectionRange(text.length, text.length);
   fireEvent.select(area);

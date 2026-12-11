@@ -59,7 +59,7 @@ it("pours the amount picked on the row, so two taps make three ounces", () => {
   expect(screen.getByRole("button", { name: "Add 1.5 oz of Vodka" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Add 1.5 oz of Vodka" }));
   fireEvent.click(screen.getByRole("button", { name: "Add 1.5 oz of Vodka" }));
-  expect(fill()).toBe("3 / 18 oz capacity");
+  expect(fill()).toBe("3 / 3.5 oz capacity");
 });
 
 it("never lets a pinch fill the glass", () => {

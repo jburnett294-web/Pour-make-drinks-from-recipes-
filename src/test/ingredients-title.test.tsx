@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
-it("puts the ingredient sub-dropdowns inside a top-level Ingredients dropdown", () => {
+it("opens the ingredient list in its own window over the page", () => {
   render(
     <PourApp
       drinkId="__playground"
@@ -14,37 +14,47 @@ it("puts the ingredient sub-dropdowns inside a top-level Ingredients dropdown", 
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
 
+  // The two field titles stay on the page.
   const labels = Array.from(document.querySelectorAll(".custom-controls .custom-name-label")).map(
     (label) => label.textContent,
   );
-  expect(labels).toEqual(["Name your drink", "Tell me what you have"]);
+  expect(labels).toEqual(["Name your drink", "Mixology Assistant"]);
 
-  const dropdown = document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown");
-  expect(dropdown).toBeTruthy();
-  expect(dropdown?.open).toBe(false);
+  const trigger = screen.getByRole("button", { name: "Pour Solo" });
+  const windowEl = document.querySelector<HTMLElement>(".custom-ingredients-window");
+  expect(windowEl).toBeTruthy();
+  expect(windowEl?.classList.contains("open")).toBe(false);
 
-  const summary = screen.getByText("Ingredients").closest("summary");
-  expect(summary?.parentElement).toBe(dropdown);
-  // The search sits between the header and the list, out of the scroll area.
-  expect(summary?.nextElementSibling?.className).toContain("custom-ingredient-search-row");
-  const list = summary?.nextElementSibling?.nextElementSibling;
-  expect(list?.className).toContain("custom-splashes");
+  fireEvent.click(trigger);
+  expect(windowEl?.classList.contains("open")).toBe(true);
+  expect(screen.getByRole("dialog", { name: "Pour Solo" })).toBe(windowEl);
+  // The glass floats at the top of the same window.
+  expect(windowEl?.querySelector(".custom-ingredients-glass")).toBeTruthy();
+  // Manual mixing is its own section inside the window, not under the assistant.
+  const solo = windowEl?.querySelector(".custom-solo");
+  expect(solo).toBeTruthy();
+  expect(solo?.contains(screen.getByRole("button", { name: /^Shake$/ }))).toBe(true);
+  expect(solo?.contains(screen.getByRole("button", { name: /^Serve$/ }))).toBe(true);
+  expect(solo?.contains(document.querySelector(".custom-feedback"))).toBe(true);
+
+  // The search sits inside the window, above the scrolling list.
+  const search = screen.getByLabelText("Search ingredients");
+  expect(windowEl?.contains(search)).toBe(true);
+  const list = windowEl?.querySelector(".custom-splashes");
+  expect(list).toBeTruthy();
   expect(screen.getByRole("group", { name: "Ingredients" })).toBe(list);
 
-  fireEvent.click(summary!);
-  expect(dropdown?.open).toBe(true);
-
-  // Clicking inside the dropdown keeps it open.
+  // Clicking inside the window keeps it open.
   fireEvent.click(screen.getByText("Juices"));
-  expect(dropdown?.open).toBe(true);
+  expect(windowEl?.classList.contains("open")).toBe(true);
 
-  // Clicking blank space outside the dropdown minimizes it.
-  fireEvent.click(document.querySelector(".custom-heading")!);
-  expect(dropdown?.open).toBe(false);
+  // The background closes the window.
+  fireEvent.click(document.querySelector(".custom-ingredients-scrim")!);
+  expect(windowEl?.classList.contains("open")).toBe(false);
 
-  // Re-opening and tapping background via pointerdown also minimizes it.
-  fireEvent.click(summary!);
-  expect(dropdown?.open).toBe(true);
-  fireEvent.pointerDown(document.body);
-  expect(dropdown?.open).toBe(false);
+  // Escape closes it too.
+  fireEvent.click(trigger);
+  expect(windowEl?.classList.contains("open")).toBe(true);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(windowEl?.classList.contains("open")).toBe(false);
 });

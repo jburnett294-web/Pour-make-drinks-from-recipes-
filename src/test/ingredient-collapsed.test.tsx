@@ -24,13 +24,13 @@ it("opens the playground with every ingredient list collapsed", () => {
   fireEvent.click(screen.getByText("Juices"));
   expect(Array.from(document.querySelectorAll<HTMLDetailsElement>(".custom-ingredient-group")).filter((list) => list.open)).toHaveLength(0);
 
-  // Closing the whole list closes the group inside it.
-  const main = () => screen.getByText("Ingredients", { selector: "summary *, summary" });
-  fireEvent.click(main());
-  expect(document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown")!.open).toBe(true);
+  // Closing the whole window closes the group inside it.
+  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
+  expect(document.querySelector(".custom-ingredients-window")!.classList.contains("open")).toBe(true);
   fireEvent.click(screen.getByText("Juices"));
   expect(document.querySelectorAll<HTMLDetailsElement>(".custom-ingredient-group[open]")).toHaveLength(1);
 
-  fireEvent.click(main());
+  fireEvent.click(screen.getByRole("button", { name: "Close Pour Solo" }));
+  expect(document.querySelector(".custom-ingredients-window")!.classList.contains("open")).toBe(false);
   expect(document.querySelectorAll<HTMLDetailsElement>(".custom-ingredient-group[open]")).toHaveLength(0);
 });

@@ -1,4 +1,13 @@
-import { glassFor } from "./pour";
+import {
+  AMOUNT_BY_CATEGORY,
+  CAPACITY,
+  GLASS_OZ,
+  PORTION_CATEGORIES,
+  glassFor,
+  methodFor,
+  stepsFor,
+  totalOzOf,
+} from "./drink-rules";
 
 /**
  * Reads what someone says they have and plans a drink from it.
@@ -27,23 +36,6 @@ export type PlannedDrink = {
   steps: string[];
 };
 
-/** How much of each kind of ingredient one drink takes. */
-const AMOUNT: Record<string, number> = {
-  liquors: 1.5,
-  liqueurs: 0.5,
-  wines: 1,
-  juices: 2,
-  mixers: 3,
-  syrups: 0.5,
-  other: 1,
-  bitters: 2,
-  seasonings: 1,
-  garnishes: 1,
-  ice: 1,
-};
-/** These add flavour, not volume, so they never fill the glass. */
-const PORTION = new Set(["bitters", "seasonings", "garnishes", "ice"]);
-const CAPACITY = 18;
 /** A guessed ingredient is poured as a juice or a mixer would be. */
 const GUESSED_AMOUNT = 2;
 const GUESSED_COLORS = ["#E95765", "#F2A33A", "#64A83C", "#9273B8", "#D88434", "#3C8DCE"];
@@ -56,12 +48,115 @@ const FILLER = new Set(
     "its please thanks thank want wanna looking look use using anything something any ideas idea recipe recipes " +
     "drink drinks cocktail cocktails bar fridge kitchen home household pantry ingredients ingredient list here " +
     "them they be will juice juices left leftover bottle bottles can cans cup cups oz ml splash little bit fresh " +
-    "frozen ripe cold warm good great nice"
+    "frozen ripe cold warm good great nice " +
+    // Glass words say how to serve the drink, not what is in it.
+    "glass glasses rocks tumbler highball collins coupe martini cocktail tall flute wine mug dispenser pumpkin jug " +
+    "old fashioned serve served nick nora"
   ).split(" "),
 );
 
+/** The glass a request names, if it names one. */
+const GLASS_NAMES: Array<[RegExp, string]> = [
+  [/\b(?:rocks|tumbler)\b|\bold fashioned\b/, "Rocks glass"],
+  [/\b(?:highball|collins)\b|\btall glass\b/, "Highball glass"],
+  [/\bflute\b|\bchampagne glass\b/, "Flute glass"],
+  [/\bcoupe\b/, "Coupe glass"],
+  [/\bmartini\b/, "Martini glass"],
+  [/\bwine glass\b/, "Wine glass"],
+  [/\bmug\b/, "Mug"],
+  [/\bdispenser\b|\bpumpkin\b|\bjug\b/, "Glass jug"],
+  [/\bcocktail glass\b|\bnick and nora\b/, "Cocktail glass"],
+];
+
+function askedGlass(text: string): string | null {
+  for (const [test, glass] of GLASS_NAMES) if (test.test(text)) return glass;
+  return null;
+}
+
+/** How much of a full glass is spirit; the juices and mixers take the rest. */
+const SPIRIT_SHARE: Record<string, number> = {
+  "Cocktail glass": 1.5,
+  "Rocks glass": 2,
+  "Highball glass": 2.5,
+  "Coupe glass": 1.5,
+  "Martini glass": 2,
+  "Flute glass": 1.5,
+  "Wine glass": 1.5,
+  Mug: 2,
+  "Glass jug": 8,
+};
+const SPIRIT = new Set(["liquors", "liqueurs", "wines"]);
+const isLiquid = (pour: PlannedPour) => !PORTION_CATEGORIES.has(pour.category) && pour.category !== "ice";
+
+/**
+ * Lays the pours out to fill the glass the reader named. The spirit keeps a standard
+ * share and the juices and mixers take the rest, so the ratios suit the glass.
+ */
+function fillGlass(pours: PlannedPour[], glass: string): PlannedPour[] | null {
+  const target = GLASS_OZ[glass];
+  if (!target) return null;
+  const liquids = pours.filter(isLiquid);
+  const spirits = liquids.filter((pour) => SPIRIT.has(pour.category));
+  const fillers = liquids.filter((pour) => !SPIRIT.has(pour.category));
+  if (!fillers.length) return null;
+  const spiritSum = spirits.reduce((sum, pour) => sum + pour.amount, 0);
+  const fillerSum = fillers.reduce((sum, pour) => sum + pour.amount, 0);
+  if (fillerSum <= 0) return null;
+
+  const spiritBudget = Math.min(SPIRIT_SHARE[glass] ?? 2, target - fillers.length * 0.5);
+  const fillerBudget = target - spiritBudget;
+  const share = (pour: PlannedPour, sum: number, budget: number) =>
+    Math.max(0.5, Math.round((pour.amount / sum) * budget * 2) / 2);
+
+  const next = pours.map((pour) => {
+    if (!isLiquid(pour)) return { ...pour };
+    if (SPIRIT.has(pour.category)) {
+      return { ...pour, amount: spiritSum > 0 ? share(pour, spiritSum, spiritBudget) : pour.amount };
+    }
+    return { ...pour, amount: share(pour, fillerSum, fillerBudget) };
+  });
+  // Half ounces cannot always reach the line exactly, so the last half goes on the biggest filler.
+  const laid = next.filter(isLiquid);
+  const diff = Math.round((target - laid.reduce((sum, pour) => sum + pour.amount, 0)) * 2) / 2;
+  if (diff !== 0) {
+    const biggest = laid.filter((pour) => !SPIRIT.has(pour.category)).sort((a, b) => b.amount - a.amount)[0];
+    if (biggest) {
+      const at = next.indexOf(biggest);
+      next[at] = { ...biggest, amount: Math.max(0.5, biggest.amount + diff) };
+    }
+  }
+  return next;
+}
+
+/**
+ * Shrinks the liquid pours so they fit a smaller glass, in half ounces.
+ * The biggest pour takes the last half ounce, so the total lands on the glass size.
+ */
+export function fitPours(pours: PlannedPour[], targetOz: number): PlannedPour[] {
+  const total = pours.filter(isLiquid).reduce((sum, pour) => sum + pour.amount, 0);
+  const next = pours.map((pour) => ({ ...pour }));
+  if (total <= targetOz || total <= 0) return next;
+  const factor = targetOz / total;
+  for (let index = 0; index < next.length; index += 1) {
+    const pour = next[index]!;
+    if (!isLiquid(pour)) continue;
+    next[index] = { ...pour, amount: Math.max(0.5, Math.round(pour.amount * factor * 2) / 2) };
+  }
+  const laid = next.filter(isLiquid);
+  const diff = Math.round((targetOz - laid.reduce((sum, pour) => sum + pour.amount, 0)) * 2) / 2;
+  if (diff !== 0) {
+    const biggest = laid.slice().sort((a, b) => b.amount - a.amount)[0];
+    if (biggest) {
+      const at = next.indexOf(biggest);
+      next[at] = { ...biggest, amount: Math.max(0.5, biggest.amount + diff) };
+    }
+  }
+  return next;
+}
+
 // A plain word for an ingredient the bar list holds under a longer name.
-const ALIAS: Record<string, string> = {
+// The assistant reads the same aliases, so one name means one bar item.
+export const BAR_ALIASES: Record<string, string> = {
   lime: "lime-juice",
   limes: "lime-juice",
   lemon: "lemon-juice",
@@ -114,39 +209,33 @@ function singular(word: string): string {
   return word;
 }
 
-/** Lowercase words only, with punctuation turned into spaces. */
+/**
+ * Lowercase words only, with accents and punctuation turned into spaces.
+ * The bar keys use the same form, so "Bénédictine" and "benedictine" are one name.
+ */
 function clean(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Longest phrase first, so "lime juice" wins over "lime". */
 function phraseIndex(catalogue: readonly CatalogueItem[]): Map<string, CatalogueItem> {
   const index = new Map<string, CatalogueItem>();
-  for (const item of catalogue) index.set(item.label.toLowerCase().replace(/\s+/g, " "), item);
-  for (const [word, id] of Object.entries(ALIAS)) {
+  for (const item of catalogue) index.set(clean(item.label), item);
+  for (const [word, id] of Object.entries(BAR_ALIASES)) {
     const item = catalogue.find((entry) => entry.id === id);
-    if (item && !index.has(word)) index.set(word, item);
+    const name = clean(word);
+    if (item && !index.has(name)) index.set(name, item);
   }
   return index;
 }
 
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-
-function amounts(pours: PlannedPour[]): string {
-  return pours
-    .map((pour) =>
-      PORTION.has(pour.category) && pour.category !== "ice"
-        ? pour.label
-        : `${pour.amount} oz ${pour.label.toLowerCase()}`,
-    )
-    .join(", ");
-}
-
-function listOf(labels: string[]): string {
-  if (labels.length === 0) return "";
-  if (labels.length === 1) return labels[0]!;
-  return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
-}
 
 function nameFor(pours: PlannedPour[]): string {
   const spirit = pours.find((pour) => pour.category === "liquors" || pour.category === "liqueurs");
@@ -159,21 +248,6 @@ function nameFor(pours: PlannedPour[]): string {
   const short = (label: string) => label.replace(/\s*juice$/i, "");
   const head = [spirit ? short(spirit.label) : "", fruit ? short(fruit.label) : ""].filter(Boolean);
   return head.length ? `${head.join(" ")} ${style}` : "Your Custom Mix";
-}
-
-function stepsFor(pours: PlannedDrink["pours"], method: PlannedDrink["method"], glass: string): string[] {
-  const liquids = pours.filter((pour) => !PORTION.has(pour.category));
-  const garnish = pours.filter((pour) => pour.category === "garnishes").map((pour) => pour.label.toLowerCase());
-  const mixer = pours.find((pour) => pour.category === "mixers");
-  const verb = method === "shake" ? "Shake" : "Stir";
-  const vessel = method === "shake" ? "shaker" : "mixing glass";
-  const rest = mixer ? `Strain into a ${glass.toLowerCase()}, then top with ${mixer.label.toLowerCase()}.` : `Strain into a ${glass.toLowerCase()}.`;
-  return [
-    `Add ${amounts(liquids)} to a ${vessel}.`,
-    `${verb} with ice for ${method === "shake" ? 10 : 15} seconds.`,
-    rest,
-    garnish.length ? `Garnish with ${listOf(garnish)}.` : "Serve at once.",
-  ];
 }
 
 /**
@@ -217,7 +291,7 @@ export function planDrink(request: string, catalogue: readonly CatalogueItem[]):
         label: matched.label,
         color: matched.color,
         category: matched.category,
-        amount: AMOUNT[matched.category] ?? GUESSED_AMOUNT,
+        amount: AMOUNT_BY_CATEGORY[matched.category] ?? GUESSED_AMOUNT,
         known: true,
       });
       at += width;
@@ -242,26 +316,27 @@ export function planDrink(request: string, catalogue: readonly CatalogueItem[]):
   const fitted: PlannedPour[] = [];
   let total = 0;
   for (const pour of pours) {
-    const volume = PORTION.has(pour.category) ? 0 : pour.amount;
+    const volume = PORTION_CATEGORIES.has(pour.category) || pour.category === "ice" ? 0 : pour.amount;
     if (total + volume > CAPACITY) continue;
     fitted.push(pour);
     total += volume;
   }
   if (fitted.length === 0) return null;
 
-  const method: PlannedDrink["method"] = fitted.some(
-    (pour) => pour.category === "juices" || pour.category === "mixers" || pour.category === "other",
-  )
-    ? "shake"
-    : "stir";
-  const glass = glassFor(total);
+  // "In a rocks glass" sets the glass and fills it to its standard size.
+  const wanted = askedGlass(text);
+  const laid = wanted ? fillGlass(fitted, wanted) : null;
+  const finalPours = laid ?? fitted;
+  const method: PlannedDrink["method"] = methodFor(finalPours);
+  const finalTotal = totalOzOf(finalPours);
+  const glass = laid ? wanted! : glassFor(finalTotal);
 
   return {
-    name: nameFor(fitted),
-    pours: fitted,
-    totalOz: Math.round(total * 10) / 10,
+    name: nameFor(finalPours),
+    pours: finalPours,
+    totalOz: Math.round(finalTotal * 10) / 10,
     method,
     glass,
-    steps: stepsFor(fitted, method, glass),
+    steps: stepsFor(finalPours, method, glass),
   };
 }

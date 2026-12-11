@@ -29,7 +29,7 @@ const openLab = () => {
 it("offers an ingredient request below the drink's name", () => {
   openLab();
   const name = screen.getByLabelText("Name your drink");
-  const request = screen.getByLabelText("Tell me what you have");
+  const request = screen.getByLabelText("Mixology Assistant");
   expect(request.tagName).toBe("TEXTAREA");
   // It sits after the name field, not before it.
   const order = [name, request].map((node) => Array.from(document.querySelectorAll("*")).indexOf(node));
@@ -40,11 +40,15 @@ it("builds the drink from the sentence", () => {
   // Pour Plus is on: the sentence names a spirit.
   localStorage.setItem("pourPlus", "1");
   openLab();
-  const request = screen.getByLabelText("Tell me what you have");
+  const request = screen.getByLabelText("Mixology Assistant");
   fireEvent.change(request, {
     target: { value: "hey I have strawberries, limes, tequila and mango juice. What can I make?" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Build my drink" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ask the assistant" }));
+
+  // The helper answers first, then the drink goes into the glass.
+  expect(screen.getByText("Tequila Mango Sour")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Pour this drink" }));
 
   // The name, the pours and the steps all come from the sentence.
   expect((screen.getByLabelText("Name your drink") as HTMLInputElement).value).toBe(
@@ -53,8 +57,8 @@ it("builds the drink from the sentence", () => {
   const layers = document.querySelectorAll(".custom-layer");
   expect(layers.length).toBeGreaterThan(0);
   expect(document.querySelector(".custom-visual")?.textContent).toContain("Tequila Mango Sour");
-  // Each colour layer has a wing that names its ingredient and its amount.
-  const wings = Array.from(document.querySelectorAll(".custom-wing > span")).map((node) => node.textContent);
+  // Each colour layer has a name and a dot that carry its ingredient and amount.
+  const wings = Array.from(document.querySelectorAll(".custom-wing .custom-wing-name")).map((node) => node.textContent);
   expect(wings).toContain("Tequila");
   expect(wings).toHaveLength(3);
   // The strawberry is a garnish, so it has no layer and no wing.
@@ -72,7 +76,7 @@ it("builds the drink from the sentence", () => {
 
 it("cannot build an empty request", () => {
   openLab();
-  expect((screen.getByRole("button", { name: "Build my drink" }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("Tell me what you have"), { target: { value: "  " } });
-  expect((screen.getByRole("button", { name: "Build my drink" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Ask the assistant" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Mixology Assistant"), { target: { value: "  " } });
+  expect((screen.getByRole("button", { name: "Ask the assistant" }) as HTMLButtonElement).disabled).toBe(true);
 });

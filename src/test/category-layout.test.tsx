@@ -8,15 +8,23 @@ const rule = (selector: string) => {
   return at === -1 ? "" : css.slice(at, css.indexOf("}", at) + 1);
 };
 
-it("keeps the category row as plain pills that wrap", () => {
-  const row = rule(".all-drinks-inline .all-drinks-filters");
-  expect(row).toContain("flex-wrap: wrap");
-  expect(row).toContain("gap");
+it("keeps the category bubbles in a honeycomb in the app's theme", () => {
+  const row = rule(".all-drinks-bubbles");
+  expect(row).toContain("display: grid");
+  expect(row).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+  expect(row).toContain("gap: 10px");
+  // Every third bubble spans the row and sits in the middle.
+  expect(rule(".all-drinks-bubbles .category-chip-wrap:nth-child(3n)")).toContain("grid-column: 1 / -1");
+  expect(rule(".all-drinks-bubbles .category-chip-wrap:last-child:nth-child(3n + 1)")).toContain("justify-self: center");
 
   const chip = rule(".all-drinks-inline .all-drinks-filters .chip");
-  expect(chip).toContain("border-radius: 999px");
-  expect(chip).toContain("min-height: 46px");
-  // The remove button does not widen the pill.
+  expect(chip).toContain("border-radius: 22px");
+  expect(chip).toContain("min-height: 58px");
+  // The bubbles wear the app's card and ink colors.
+  expect(chip).toContain("background: var(--card)");
+  expect(chip).toContain("color: var(--foreground)");
+  expect(rule(".all-drinks-inline .all-drinks-filters .chip[aria-pressed=\"true\"]")).toContain("background: var(--foreground)");
+  // The remove button does not widen the bubble.
   expect(chip).not.toContain("padding-right: 30px");
 });
 
@@ -33,7 +41,7 @@ it("hides the remove button until the chip is hovered or focused", () => {
   expect(button).toContain("right: -5px");
 });
 
-it("sizes the add-a-category box to match the pills", () => {
+it("sizes the add-a-category box as a pill", () => {
   expect(rule(".category-new input")).toContain("min-height: 46px");
   expect(rule(".category-add")).toContain("min-height: 46px");
 });

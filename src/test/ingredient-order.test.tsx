@@ -180,7 +180,7 @@ it("offers the ingredient name the search is spelling", () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  fireEvent.click(document.querySelector(".custom-ingredients-dropdown > summary")!);
+  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
   const search = screen.getByLabelText("Search ingredients") as HTMLInputElement;
   fireEvent.change(search, { target: { value: "teq" } });
 
@@ -190,7 +190,7 @@ it("offers the ingredient name the search is spelling", () => {
   fireEvent.click(chip!);
   expect(search.value).toBe("tequila");
   // The tap only fixes the word: the list stays open.
-  expect(document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown")?.open).toBe(true);
+  expect(document.querySelector(".custom-ingredients-window")?.classList.contains("open")).toBe(true);
 
   localStorage.removeItem("pourPlus");
   cleanup();
@@ -208,7 +208,7 @@ it("keeps the list open when the tap removes the word it used", () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  fireEvent.click(document.querySelector(".custom-ingredients-dropdown > summary")!);
+  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
   fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "teq" } });
 
   const chip = document.querySelector<HTMLButtonElement>(".custom-search-spell .custom-spell")!;
@@ -216,7 +216,7 @@ it("keeps the list open when the tap removes the word it used", () => {
   document.addEventListener("click", () => chip.remove(), { capture: true, once: true });
   fireEvent.click(chip);
 
-  expect(document.querySelector<HTMLDetailsElement>(".custom-ingredients-dropdown")?.open).toBe(true);
+  expect(document.querySelector(".custom-ingredients-window")?.classList.contains("open")).toBe(true);
 
   localStorage.removeItem("pourPlus");
   cleanup();
@@ -234,7 +234,7 @@ it("opens the ice list when the search names the ice group", () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  fireEvent.click(document.querySelector(".custom-ingredients-dropdown > summary")!);
+  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
   fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "ice" } });
 
   const ice = document.querySelector<HTMLDetailsElement>('[data-ingredient-group="ice"]');

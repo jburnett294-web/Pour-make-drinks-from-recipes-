@@ -34,11 +34,15 @@ it("fits the Community screen inside a phone width", () => {
   expect(phoneBlock).toContain(".community-top-rated { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-bottom: 0; }");
   expect(rule(".community-top-rated .community-recipes {")).toContain("flex: 1 1 auto");
   expect(rule(".community-top-rated .community-recipes {")).toContain("min-height: 180px");
-  // Five cards tall, then the board scrolls inside itself.
+  // Three honeycomb rows show at 360, then the board scrolls inside itself.
   expect(rule(".community-top-rated .community-recipes {")).toContain("max-height: 458px");
-  // Cards are shorter than the desktop 108px and never force a wider row.
-  expect(rule(".community-top-recipe {")).toContain("86px");
-  expect(rule(".community-top-recipe {")).toContain("min-width: 0");
+  // Each bubble is a compact card, so two fit a phone width.
+  expect(rule(".community-top-rated .community-made-row {")).toContain("border-radius: 18px");
+  expect(rule(".community-avatar {")).toContain("30px");
+  // The sort note goes, so three honeycomb rows stay in view.
+  expect(rule(".community-top-rated .community-section-note {")).toContain("display: none");
+  // The action pills stay at 32px tall, side by side under the note.
+  expect(rule(".community-top-rated .community-row-actions .like-drink,")).toContain("height: 32px");
   // Tap targets stay at least 40px.
   expect(rule(".like-drink {")).toContain("width: 42px");
   expect(rule(".download-drink {")).toContain("width: 42px");
@@ -73,6 +77,40 @@ it("holds each screen's header still and scrolls only its content", () => {
   // A drink.
   expect(rule("&.frame-open .main {")).toContain("grid-template-rows: auto minmax(0, 1fr)");
   expect(rule("&.frame-open .main > .panel {")).toContain("overflow-y: auto");
+});
+
+it("scrolls the honeycomb bubbles in their own box", () => {
+  const bubbles = rule("&.frame-open .all-drinks-inline .all-drinks-bubbles {");
+  expect(bubbles).toContain("max-height: min(40dvh, 212px)");
+  expect(bubbles).toContain("overflow-y: auto");
+  // The box keeps its height instead of shrinking to one row.
+  expect(bubbles).toContain("flex: none");
+  // The side padding keeps the corner, the focus ring and the docked scale inside the box.
+  expect(bubbles).toContain("padding: 6px 12px");
+  expect(bubbles).toContain("margin: -6px 0 0");
+  // The edge fade and the dock only run while the box scrolls.
+  expect(rule("&.frame-open .all-drinks-inline .all-drinks-bubbles.has-overflow {")).toContain("mask-image");
+  // The phone book drops its intro line so three drinks stay in view.
+  expect(rule("&.frame-open .all-drinks-inline .custom-heading span {")).toContain("display: none");
+  // Every third bubble takes a centered row of its own.
+  expect(css).toContain(".all-drinks-bubbles .category-chip-wrap:nth-child(3n) { grid-column: 1 / -1;");
+  // The community board uses the same honeycomb, with the centered bubble at 78%.
+  expect(css).toContain(".community-top-rated .community-made-row:nth-child(3n),");
+  expect(css).toContain("justify-self: center; width: 78%;");
+  // It wears the book's dock too: a scroll-only scale and edge fade.
+  expect(css).toContain(".community-top-rated .community-recipes.has-overflow {");
+  expect(css).toContain("transform: scale(var(--lens, 1))");
+  // The docked bubble stays inside the parent menu, so no corner gets clipped.
+  const boardCss = css.slice(
+    css.indexOf(".community-top-rated .community-recipes {"),
+    css.indexOf("}", css.indexOf(".community-top-rated .community-recipes {")),
+  );
+  expect(boardCss).toContain("padding: 6px 7px");
+  expect(boardCss).not.toContain("-12px");
+  // Long shared names get three lines, so none ends in a cut-off word.
+  expect(css).toContain("-webkit-line-clamp: 3");
+  // The centered bubbles are a little taller.
+  expect(rule("&.frame-open .all-drinks-inline .all-drinks-bubbles .category-chip-wrap:nth-child(3n) .chip {")).toContain("min-height: 64px");
 });
 
 it("keeps short phones usable", () => {

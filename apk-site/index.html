@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f3ec" />
+    <title>Pour APK</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #f6f3ec;
+        color: #1d2b2b;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        background: #fffdf8;
+        border: 1px solid #e3ddd0;
+        border-radius: 20px;
+        padding: 28px 24px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(29, 43, 43, 0.08);
+      }
+      .mark {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        border-radius: 18px;
+        background: #173f43;
+        color: #fffdf8;
+        display: grid;
+        place-items: center;
+        font-size: 30px;
+        font-weight: 700;
+      }
+      h1 { margin: 0 0 4px; font-size: 1.35rem; }
+      .sub { margin: 0 0 18px; color: #5b6a68; font-size: 0.95rem; }
+      .button {
+        display: block;
+        padding: 15px 18px;
+        border-radius: 14px;
+        background: #173f43;
+        color: #fffdf8;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1rem;
+      }
+      .button:active { background: #0f2f33; }
+      .hint { margin: 16px 0 0; color: #5b6a68; font-size: 0.86rem; line-height: 1.5; }
+      .size { margin: 12px 0 0; color: #8a9593; font-size: 0.78rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark">P</div>
+      <h1>Pour - Drinks from recipes</h1>
+      <p class="sub">Alpha Build v2.0</p>
+      <a class="button" href="/pour-v2.0-kept.apk" download>Download the APK</a>
+      <p class="hint">
+        Tap the downloaded file. If Android asks, allow installs from your browser.
+        Then tap Update.
+      </p>
+      <p class="size">5.3 MB &middot; Android 8.0 or newer</p>
+    </main>
+  </body>
+</html>
