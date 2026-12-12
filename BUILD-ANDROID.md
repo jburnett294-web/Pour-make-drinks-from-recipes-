@@ -10,7 +10,7 @@ and that file ships in the APK.
 | Path | What it is |
 | --- | --- |
 | `mobile/index.html`, `mobile/main.tsx` | The phone entry point: mounts the Pour screen with no router and no server. |
-| `vite.mobile.config.ts` | The single-file build. |
+| `vite.mobile.config.ts` | The single-file build. It also sets the public Advanced API address, because the APK has no server of its own. |
 | `capacitor.config.json` | App id `app.pour.drinks`, name **Pour - Drinks from recipes (Alpha 1.0)**, web dir `mobile/www`. |
 | `android/` | The generated Android project. |
 

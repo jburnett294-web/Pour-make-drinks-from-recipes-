@@ -1338,7 +1338,8 @@ async function B(e, t = {}) {
 					content: `User request: ${JSON.stringify(n)}`
 				}],
 				temperature: .35,
-				max_tokens: 500
+				max_tokens: 2e3,
+				...t.jsonMode ? { response_format: { type: "json_object" } } : {}
 			}),
 			signal: o.signal
 		});
@@ -1357,10 +1358,10 @@ async function B(e, t = {}) {
 				message: t ? "Advanced is not available yet. Use Offline until it is set up." : "Advanced could not answer. Try again, or use Offline."
 			};
 		}
-		let t = R(L(await e.json().catch(() => null)));
-		return t ? {
+		let s = R(L(await e.json().catch(() => null)));
+		return s ? {
 			ok: !0,
-			answer: z(t)
+			answer: z(s)
 		} : {
 			ok: !1,
 			status: 502,
@@ -1457,7 +1458,8 @@ var Y = { async fetch(e, t) {
 				...n,
 				headers: r
 			});
-		}
+		},
+		jsonMode: !0
 	});
 	return a.ok ? q(a.answer) : q({
 		error: a.code,

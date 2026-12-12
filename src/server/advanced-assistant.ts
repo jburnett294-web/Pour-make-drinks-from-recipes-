@@ -146,7 +146,13 @@ export function answerFromDraft(draft: AdvancedDraft): MixologyAnswer {
  */
 export async function askAdvancedAssistant(
   message: string,
-  options: { apiKey?: string; model?: string; gatewayFetch?: typeof fetch } = {},
+  options: {
+    apiKey?: string;
+    model?: string;
+    gatewayFetch?: typeof fetch;
+    /** Ask the model for pure JSON. The Groq worker turns this on. */
+    jsonMode?: boolean;
+  } = {},
 ): Promise<AdvancedResult> {
   const text = message.trim().slice(0, MAX_MESSAGE);
   if (!text) return { ok: false, status: 400, code: "failed", message: "Tell me what you have first." };
@@ -180,7 +186,9 @@ export async function askAdvancedAssistant(
           { role: "user", content: `User request: ${JSON.stringify(text)}` },
         ],
         temperature: 0.35,
-        max_tokens: 500,
+        // gpt-oss spends tokens on reasoning, so keep room for the JSON after it.
+        max_tokens: 2000,
+        ...(options.jsonMode ? { response_format: { type: "json_object" } } : {}),
       }),
       signal: controller.signal,
     });

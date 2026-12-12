@@ -4,13 +4,29 @@ import type { MixologyAnswer } from "./mixology-assistant";
 /** The two helpers: the built-in one, and the online one behind Pour Plus. */
 export type AssistantMode = "offline" | "advanced";
 
+/** The public server for the phone build, which has no API of its own. */
+const PHONE_ADVANCED_URL =
+  "https://pour-advanced-ai-3t28t6-preview.freebuff.site/api/advanced-assistant";
+
+/** True inside the Android app: it loads from https://localhost and has no server. */
+function inPhoneShell(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.location.protocol === "https:" &&
+    window.location.hostname === "localhost"
+  );
+}
+
 /**
- * The phone build has no server, so it must name a public server in
- * VITE_ADVANCED_ASSISTANT_URL at build time. The web build uses its own route.
+ * The phone build has no server, so it calls the public server set in
+ * VITE_ADVANCED_ASSISTANT_URL at build time, or the public phone address.
+ * The web build uses its own /api route.
  */
 export function advancedAssistantEndpoint(): string {
   const configured = (import.meta.env["VITE_ADVANCED_ASSISTANT_URL"] as string | undefined)?.trim();
-  return configured || "/api/advanced-assistant";
+  if (configured) return configured;
+  if (inPhoneShell()) return PHONE_ADVANCED_URL;
+  return "/api/advanced-assistant";
 }
 
 export class AdvancedAssistantError extends Error {

@@ -108,6 +108,8 @@ export default {
       apiKey: key,
       model: env.GROQ_MODEL?.trim() || DEFAULT_MODEL,
       gatewayFetch: groqFetch,
+      // The model then returns one JSON object, which the app can always read.
+      jsonMode: true,
     });
     if (!result.ok) return json({ error: result.code, message: result.message }, result.status);
     return json(result.answer);
