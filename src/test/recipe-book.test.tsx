@@ -1,21 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
-
-// The dock only grows the bubbles while their box scrolls. These tests give the
-// box a size, since the test page has no layout.
-const savedHeights = {
-  scrollHeight: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight"),
-  clientHeight: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight"),
-};
-afterEach(() => {
-  for (const key of ["scrollHeight", "clientHeight"] as const) {
-    const saved = savedHeights[key];
-    if (saved) Object.defineProperty(HTMLElement.prototype, key, saved);
-    else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key];
-  }
-});
 
 function renderApp(overrides: { onPick?: (id: string) => void; onFilter?: (id: string) => void } = {}) {
   return render(
@@ -29,14 +15,18 @@ function renderApp(overrides: { onPick?: (id: string) => void; onFilter?: (id: s
   );
 }
 
-// The recipe book is the playground's own screen now: it shows in the playground's
-// window, starts on the home page, and the rail's round button returns to the playground.
+const categories = () => screen.getByRole("group", { name: "Drink categories" });
+const openAllDrinks = () => fireEvent.click(within(categories()).getByRole("button", { name: "All drinks" }));
+
+// The book opens on its honeycomb category menu. A category opens a drinks screen
+// under its own bubble, so the list never sits inside the honeycomb.
 describe("recipe book screen", () => {
-  it("opens in the playground window on the home page", () => {
+  it("opens on the honeycomb category menu, with no drinks list", () => {
     renderApp();
     expect(screen.getByRole("heading", { name: /recipes/i })).toBeTruthy();
     expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
-    expect(document.querySelector(".all-drinks-screen")).toBeNull();
+    expect(categories()).toBeTruthy();
+    expect(document.querySelector(".all-drink-entry")).toBeNull();
   });
 
   it("goes back to the playground from the rail button", () => {
@@ -46,35 +36,49 @@ describe("recipe book screen", () => {
     expect(screen.queryByRole("heading", { name: /recipes/i })).toBeNull();
   });
 
-  it("keeps the dock on after a trip to the playground", () => {
-    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 600 });
-    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 300 });
+  it("opens one category's drinks under its bubble, then returns to the menu", () => {
     renderApp();
-    const first = document.querySelector(".all-drinks-bubbles") as HTMLElement;
-    expect(first.classList.contains("has-overflow")).toBe(true);
-    expect((first.querySelector(".category-chip-wrap") as HTMLElement).style.getPropertyValue("--lens")).not.toBe("");
+    openAllDrinks();
+    expect(screen.getByRole("heading", { name: "All drinks" })).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Search drinks by name" })).toBeTruthy();
+    expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 
-    fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-    const rail = document.querySelector(".side") as HTMLElement;
-    fireEvent.click(within(rail).getByRole("button", { name: "All drinks" }));
-
-    const back = document.querySelector(".all-drinks-bubbles") as HTMLElement;
-    expect(back.classList.contains("has-overflow")).toBe(true);
-    expect((back.querySelector(".category-chip-wrap") as HTMLElement).style.getPropertyValue("--lens")).not.toBe("");
+    // The back button is the only way back to the honeycomb.
+    fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+    expect(categories()).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+    expect(document.querySelector(".all-drink-entry")).toBeNull();
   });
 
-  it("keeps the add-a-category box outside the bubble scroller", () => {
+  it("moves focus into a category screen and back to its bubble", () => {
     renderApp();
-    const bubbles = document.querySelector(".all-drinks-bubbles");
-    expect(bubbles).toBeTruthy();
-    expect(bubbles?.querySelector(".category-new")).toBeNull();
+    const chip = within(categories()).getByRole("button", { name: "All drinks" });
+    fireEvent.click(chip);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Recipes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+    expect(document.activeElement).toBe(within(categories()).getByRole("button", { name: "All drinks" }));
+  });
+
+  it("closes the category screen when the browser goes back", () => {
+    renderApp();
+    openAllDrinks();
+    fireEvent(window, new PopStateEvent("popstate"));
+    expect(categories()).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  });
+
+  it("keeps the add-a-category box under the honeycomb", () => {
+    renderApp();
     expect(document.querySelector(".all-drinks-filters > .category-new")).toBeTruthy();
+    expect(document.querySelector(".all-drinks-bubbles .category-new")).toBeNull();
   });
 
-  it("opens a recipe from the book", () => {
+  it("opens a recipe from its category screen", () => {
     const picked: string[] = [];
     renderApp({ onPick: (id) => picked.push(id) });
-    fireEvent.click(screen.getByRole("button", { name: "Dirty Cherry Cola" }));
+    openAllDrinks();
+    const list = document.querySelector(".all-drink-recipes") as HTMLElement;
+    fireEvent.click(within(list).getByRole("button", { name: /^Dirty Cherry Cola/ }));
     expect(picked).toEqual(["dirtycherrycola"]);
   });
 });

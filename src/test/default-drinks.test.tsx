@@ -30,8 +30,19 @@ const seedSavedDrink = () => {
   return drink;
 };
 
-const openBook = (filter: string) =>
-  render(<PourApp drinkId="__playground" filter={filter} onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
+const FILTER_LABELS: Record<string, string> = {
+  all: "All drinks",
+  healthy: "Healthy",
+  sweet: "Sweet",
+  boozy: "Boozy",
+  sodas: "Sodas",
+};
+const openBook = (filter: string) => {
+  const app = render(<PourApp drinkId="__playground" filter={filter} onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
+  // The book opens on the honeycomb; a category opens its drinks screen.
+  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: FILTER_LABELS[filter] ?? filter }));
+  return app;
+};
 const categories = () => screen.getByRole("group", { name: "Drink categories" });
 const rows = () =>
   Array.from(document.querySelectorAll(".all-drink-entry")).map((entry) => ({

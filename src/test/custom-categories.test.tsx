@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
 const openBook = () => {
@@ -7,6 +7,13 @@ const openBook = () => {
 };
 
 const categories = () => screen.getByRole("group", { name: "Drink categories" });
+const openCategory = (name: string) =>
+  fireEvent.click(within(categories()).getByRole("button", { name }));
+const back = () => fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+const addCategory = (name: string) => {
+  fireEvent.change(screen.getByRole("textbox", { name: "New category name" }), { target: { value: name } });
+  fireEvent.click(screen.getByRole("button", { name: "Add this category" }));
+};
 
 beforeEach(() => {
   // A fresh browser each time: the categories are kept in local storage.
@@ -26,39 +33,40 @@ beforeEach(() => {
   });
 });
 
-it("adds a category of your own and opens it", () => {
+it("adds a category of your own to the honeycomb, and opens it", () => {
   openBook();
-  fireEvent.change(screen.getByRole("textbox", { name: "New category name" }), { target: { value: "Sunday drinks" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add this category" }));
+  addCategory("Sunday drinks");
 
-  // It is a chip in the category row, empty and open.
+  // It joins the menu, and the menu stays in front so you can see it.
   const chip = within(categories()).getByRole("button", { name: /^Sunday drinks/ });
-  expect(chip.getAttribute("aria-pressed")).toBe("true");
-  // The heading stays Recipes; the chip carries the category.
+  expect(chip).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
-  expect(screen.getByText(/Nothing filed here yet/)).toBeTruthy();
   // It survives a reload: it is kept in this browser.
   expect(JSON.parse(localStorage.getItem("pourCategories") ?? "[]")).toHaveLength(1);
+
+  // A tap opens its own drinks screen, empty as promised.
+  fireEvent.click(chip);
+  expect(screen.getByRole("heading", { name: "Sunday drinks" })).toBeTruthy();
+  expect(screen.getByText(/Nothing filed here yet/)).toBeTruthy();
 });
 
 it("keeps a drink you filed in a category when it leaves the list", () => {
   openBook();
-  fireEvent.change(screen.getByRole("textbox", { name: "New category name" }), { target: { value: "Party" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add this category" }));
-  // The new category opens straight away, and it starts empty.
-  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
-  expect(screen.getByText(/Nothing filed here yet/)).toBeTruthy();
+  addCategory("Party");
 
-  // Back to All drinks, where a row can be filed.
-  fireEvent.click(within(categories()).getByRole("button", { name: /^All drinks/ }));
-  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
-  expect(screen.queryAllByRole("combobox")).toHaveLength(0);
-  // The free drinks have no bin, so the column is empty on every row.
+  // The new category opens with nothing in it.
+  openCategory("Party");
+  expect(screen.getByText(/Nothing filed here yet/)).toBeTruthy();
+  back();
+
+  // All drinks holds the free drinks, with no bin to take them away.
+  openCategory("All drinks");
   expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
   expect(screen.queryAllByRole("button", { name: /from your drinks$/ })).toHaveLength(0);
 
-  // Opening the category shows what it holds, and nothing else.
-  fireEvent.click(within(categories()).getByRole("button", { name: /^Party/ }));
+  // The category is still on the menu, and still empty.
+  back();
+  openCategory("Party");
   expect(screen.getByText(/Nothing filed here yet/)).toBeTruthy();
 });
 
@@ -72,8 +80,7 @@ it("takes a built-in category away and keeps it away", () => {
   }
 
   // A category of your own can be taken away.
-  fireEvent.change(screen.getByPlaceholderText("New category"), { target: { value: "Sunday drinks" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add this category" }));
+  addCategory("Sunday drinks");
   expect(within(categories()).getByRole("button", { name: /^Sunday drinks/ })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Remove the Sunday drinks category" }));
 

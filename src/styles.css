@@ -102,6 +102,7 @@
   --scrim-strong: oklch(0 0 0 / 67%);
   --shadow-card: 0 8px 30px oklch(0 0 0 / 13%);
   --shadow-drawer: 4px 0 24px oklch(0 0 0 / 20%);
+  --shadow-float: 0 28px 60px -24px oklch(0 0 0 / 55%), 0 10px 24px -14px oklch(0 0 0 / 35%);
   --bubble: oklch(1 0 0 / 35%);
   --bubble-edge: oklch(1 0 0 / 95%);
   --bubble-outline: oklch(0 0 0 / 12%);
@@ -215,6 +216,7 @@
   to { opacity: 1; transform: none; }
 }
 
+@keyframes screen-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes screen-exit {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(-12px) scale(0.99); }
@@ -271,6 +273,8 @@
   .list-flyout { display: flex; flex-direction: column; min-width: 0; margin-bottom: 16px; }
   .list-flyout.closed { display: none; }
   .chip { border: 1px solid var(--border); background: var(--card); color: var(--foreground); padding: 8px 14px; border-radius: 999px; }
+  /* The left rail floats: every round control carries its own soft shadow. */
+  .side .filters .chip, .side .favorite-shortcut-button, .sidebar-add-custom { box-shadow: 0 10px 20px -12px oklch(0 0 0 / 55%), inset 0 1px 0 color-mix(in oklab, white 7%, transparent); }
   .chip[aria-pressed="true"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
   .recipe-list { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; min-width: 0; margin: 0; }
   .recipe-list .chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -372,6 +376,12 @@
      content column beside the rail, so the rail stays in view and in reach. */
   .community-screen { grid-column: 2; grid-row: 1 / span 3; padding: 0 0 40px; }
   .custom-screen, .all-drinks-inline, .community-screen { animation: screen-enter 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* The Pour Solo window is fixed to the screen, so its screen only fades: a transform
+     on an ancestor would become the window's box and push it off centre. */
+  .custom-screen { animation: screen-fade 0.26s ease-out; }
+  /* While the Solo window is open its screen rises above the rail, so the dim layer
+     covers the rail too and the window floats on the whole screen. */
+  .custom-screen:has(.custom-ingredients-window.open) { position: relative; z-index: 32; }
   .community-screen.exiting, .custom-screen.exiting, .all-drinks-inline.exiting { animation: screen-exit 0.2s ease-in both; pointer-events: none; }
   .community-menu { position: relative; max-width: 860px; margin: 0 auto; }
   .community-heading { margin: 30px 0 22px; }
@@ -552,20 +562,50 @@
   .all-drinks-inline .custom-heading p { margin: 0 0 6px; color: var(--primary); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
   .all-drinks-inline .custom-heading h1 { margin: 0 0 6px; font-size: clamp(1.8rem, 5vw, 2.7rem); }
   .all-drinks-inline .custom-heading span { color: var(--muted-foreground); }
-  /* The category row is a honeycomb of bubbles: two side by side, then one centered. */
-  .all-drinks-inline .all-drinks-filters { display: flex; flex-direction: column; gap: 10px; margin: 0 0 20px; align-items: flex-start; min-width: 0; }
-  /* The bubbles sit in a honeycomb: two side by side, then one wide bubble centered. */
+  /* The category menu is a honeycomb: two bubbles side by side, then one wide
+     bubble centered under them. */
+  .all-drinks-inline .all-drinks-filters { display: flex; flex-direction: column; gap: 10px; margin: 0 0 20px; align-items: flex-start; min-width: 0; width: 100%; }
   .all-drinks-bubbles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; width: 100%; min-width: 0; }
   .all-drinks-bubbles .category-chip-wrap:nth-child(3n) { grid-column: 1 / -1; justify-self: center; width: 78%; }
   .all-drinks-bubbles .category-chip-wrap:last-child:nth-child(3n + 1) { grid-column: 1 / -1; justify-self: center; width: 78%; }
-  .all-drinks-bubbles::-webkit-scrollbar { display: none; }
   /* On a very narrow phone the honeycomb turns into one full-width bubble a row. */
   @media (max-width: 350px) {
     .all-drinks-bubbles { grid-template-columns: minmax(0, 1fr); }
     .all-drinks-bubbles .category-chip-wrap,
     .all-drinks-bubbles .category-chip-wrap:nth-child(3n),
-    .all-drinks-bubbles .category-chip-wrap:last-child:nth-child(3n + 1) { width: 100%; transform: none; opacity: 1; }
+    .all-drinks-bubbles .category-chip-wrap:last-child:nth-child(3n + 1) { width: 100%; }
   }
+  /* The drinks screen: a category bubble is the heading, and its drinks sit under it.
+     It enters with a short expand, so the bubble reads as the screen's start. */
+  .custom-menu.book-list-open { display: flex; flex-direction: column; min-height: 0; animation: screen-enter 0.24s ease-out both; }
+  .book-drinks-head { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
+  .book-back {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 0 13px 0 9px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--card); color: var(--foreground);
+    font: inherit; font-size: 0.82rem; font-weight: 700;
+  }
+  .book-back svg { width: 16px; height: 16px; }
+  .book-back:hover, .book-back:focus-visible { border-color: var(--primary); color: var(--primary); }
+  .book-category-bubble {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; min-width: 0; padding: 10px 14px 10px 10px;
+    border: 1px solid var(--foreground); border-radius: 24px;
+    background: var(--foreground); color: var(--background);
+    box-shadow: var(--shadow-card);
+  }
+  .book-category-bubble .category-icon {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; flex: none; border-radius: 50%;
+    background: color-mix(in oklch, var(--background) 18%, transparent);
+    color: var(--background);
+  }
+  .book-category-bubble .category-icon svg { width: 20px; height: 20px; }
+  .book-category-bubble .category-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+  .book-category-bubble .category-label { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1.1rem, 4.5vw, 1.4rem); font-weight: 800; line-height: 1.15; }
+  .book-category-bubble .category-sub { font-size: 0.72rem; font-weight: 600; color: color-mix(in oklch, var(--background) 75%, transparent); }
+  .book-category-bubble .category-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: color-mix(in oklch, var(--background) 18%, transparent); color: var(--background); font-size: 0.7rem; font-weight: 800; }
   /* The book's bubbles carry the app's own theme: the card, the ink text and the
      teal mark, with a round icon well and a short note under the name. */
   .all-drinks-inline .all-drinks-filters .chip {
@@ -625,10 +665,16 @@
   .category-chip-wrap .category-remove { opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
   .category-chip-wrap:hover .category-remove,
   .category-chip-wrap:focus-within .category-remove { opacity: 1; pointer-events: auto; }
+  /* A touch screen has no hover, so the × stays out where a thumb can reach it. */
+  @media (hover: none), (pointer: coarse) {
+    .category-chip-wrap .category-remove { opacity: 1; pointer-events: auto; }
+  }
   .category-chip-wrap .category-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: color-mix(in oklch, var(--foreground) 12%, transparent); font-size: 0.68rem; font-weight: 800; }
   .category-remove { position: absolute; top: -5px; right: -5px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); }
   .category-remove svg { width: 11px; height: 11px; }
   .category-remove:hover { color: var(--background); background: var(--foreground); border-color: var(--foreground); }
+  /* The × stays small, but its touch area reaches the 42px target. */
+  .category-remove::before { content: ""; position: absolute; inset: -11px; border-radius: 999px; }
   .category-new { display: inline-flex; align-items: center; gap: 6px; }
   .category-new input { width: 130px; min-height: 46px; padding: 0 12px; border: 1px dashed var(--border); border-radius: 999px; background: transparent; color: var(--foreground); font: inherit; font-size: 0.86rem; }
   .category-new input::placeholder { color: var(--muted-foreground); }
@@ -681,7 +727,8 @@
   .custom-glass-solid { fill: color-mix(in srgb, var(--foreground) 8%, var(--card)); stroke: color-mix(in srgb, var(--foreground) 32%, transparent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .custom-glass-switch { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 5px 0 0; }
   .custom-glass-name { margin: 0; color: var(--foreground); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.01em; }
-  .custom-glass-step { display: grid; flex: none; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--card); color: var(--foreground); font: inherit; font-size: 1.2rem; font-weight: 800; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* Plain chevrons: no ring and no filled circle around them. */
+  .custom-glass-step { display: grid; flex: none; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--foreground); font: inherit; font-size: 1.2rem; font-weight: 800; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .custom-glass-step svg { width: 14px; height: 14px; }
   .custom-glass-step:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   /* Wing labels: a line from each colour layer out to its ingredient name. */
@@ -766,31 +813,44 @@
   .custom-controls > .custom-ingredients { margin-top: 14px; margin-bottom: 20px; }
   .custom-ingredients-open { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; min-height: 46px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
   .custom-ingredients-open::after { content: "▾"; margin-left: 10px; color: var(--muted-foreground); font-size: 1rem; }
-  .custom-ingredients-scrim { position: fixed; inset: 0; z-index: 30; display: none; background: rgba(3, 10, 16, 0.68); }
+  .custom-ingredients-scrim { position: fixed; inset: 0; z-index: 30; display: none; background: rgba(3, 10, 16, 0.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .custom-ingredients-scrim.open { display: block; }
-  .custom-ingredients-window { position: fixed; z-index: 31; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column; box-sizing: border-box; width: min(calc(100% - 24px), 560px); max-height: min(84vh, 760px); overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--card); box-shadow: var(--shadow-card); }
+  .custom-ingredients-window { position: fixed; z-index: 31; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column; box-sizing: border-box; width: min(calc(100% - 32px), 560px); max-height: min(84vh, 760px); overflow: hidden; border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent); border-radius: 24px; background: linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, transparent) 0%, color-mix(in oklab, var(--card) 86%, transparent) 100%); -webkit-backdrop-filter: blur(18px) saturate(1.15); backdrop-filter: blur(18px) saturate(1.15); box-shadow: var(--shadow-float), inset 0 1px 0 color-mix(in oklab, white 14%, transparent); }
   .custom-ingredients-window.open { display: flex; }
   .custom-ingredients-window-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; }
   .custom-ingredients-window-head h2 { margin: 0; font-size: 1.1rem; }
-  .custom-ingredients-close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+  .custom-ingredients-close { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent); border-radius: 50%; background: color-mix(in oklab, var(--card) 70%, transparent); color: var(--muted-foreground); font-size: 1.5rem; line-height: 1; cursor: pointer; box-shadow: 0 8px 16px -12px oklch(0 0 0 / 65%); }
   /* The glass stays in view while the ingredient list scrolls under it. */
-  .custom-ingredients-glass { display: flex; flex: none; align-items: center; gap: 14px; margin: 0 16px 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--card) 84%, transparent); }
-  .custom-ingredients-glass-art { position: relative; display: block; flex: none; width: 58px; overflow: hidden; }
+  .custom-ingredients-glass { position: relative; display: flex; flex: none; align-items: center; gap: 14px; margin: 0 16px 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--card) 84%, transparent); }
+  /* Every glass sits in one box, so the card and the window never change size. */
+  .custom-ingredients-glass-art { position: relative; display: block; flex: none; width: 58px; height: 64px; overflow: hidden; }
   .custom-ingredients-glass-art .custom-glass-svg { display: block; width: 100%; height: 100%; }
-  .custom-ingredients-glass-meta { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+  .custom-ingredients-glass-meta { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; }
   .custom-ingredients-glass-meta strong { font-size: 0.95rem; }
   .custom-ingredients-glass-meta span { color: var(--muted-foreground); font-size: 0.76rem; font-weight: 700; }
   .custom-ingredients-glass-meta span.over { color: var(--destructive, #e95765); }
   .custom-ingredients-glass-meta small { overflow: hidden; color: var(--muted-foreground); font-size: 0.78rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  /* The hint sits beside the glass name, so the card keeps its height. */
+  .custom-ingredients-glass-hint { flex: none; max-width: 92px; margin: 0; color: var(--muted-foreground); font-size: 0.64rem; font-weight: 700; line-height: 1.15; text-align: right; }
+  /* The card is the button: one tap cycles to the next glass. */
+  .custom-ingredients-glass-tap { position: absolute; inset: 0; z-index: 2; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .custom-ingredients-glass-tap:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .custom-ingredients-window .custom-ingredient-search-row { padding: 0 16px 8px; background: transparent; }
-  .custom-ingredients-window .custom-splashes { flex: 1; min-height: 0; max-height: none; padding: 0 10px 12px; }
+  /* The list melts into the window edge, so no row is cut on a hard line above the dock. */
+  .custom-ingredients-window .custom-splashes { flex: 1; min-height: 0; max-height: none; padding: 0 10px 34px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent 100%); }
+  /* Each card in the window sits above the glass, with its own soft edge. */
+  .custom-ingredients-window .custom-ingredient-group, .custom-ingredients-window .custom-ingredient-section { border-color: color-mix(in oklab, var(--foreground) 12%, transparent); box-shadow: 0 10px 22px -18px oklch(0 0 0 / 70%); }
+  .custom-ingredients-window .custom-ingredients-glass, .custom-ingredients-window .custom-ingredient-search { box-shadow: 0 8px 18px -14px oklch(0 0 0 / 65%); }
   /* Manual mixing lives in the Pour Solo window, under the ingredient list. */
-  .custom-solo { flex: none; padding: 10px 16px 14px; border-top: 1px solid var(--border); background: var(--card); }
+  .custom-solo { flex: none; margin: 4px 8px 10px; padding: 12px; border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent); border-radius: 18px; background: color-mix(in oklab, var(--card) 84%, transparent); box-shadow: 0 16px 30px -24px oklch(0 0 0 / 80%), inset 0 1px 0 color-mix(in oklab, white 8%, transparent); }
   .custom-solo-title { margin: 0 0 8px; color: var(--muted-foreground); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
   .custom-solo .custom-actions { margin-top: 0; }
   .custom-solo .custom-feedback { min-height: 1.5em; margin: 7px 0 6px; }
   .custom-solo .custom-character { margin: 7px 0; }
   .custom-solo .custom-serve-final { margin-top: 8px; }
+  /* The mixing dock floats too: its buttons lift off the card's bottom edge. */
+  .custom-solo .custom-actions .chip, .custom-solo .custom-character-mark { box-shadow: 0 8px 16px -12px oklch(0 0 0 / 70%); }
+  .custom-solo .custom-mix-actions .buy, .custom-solo .custom-serve { box-shadow: 0 12px 24px -14px color-mix(in oklab, var(--primary) 65%, transparent); }
   .custom-ingredients-dropdown { border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--card) 76%, transparent); overflow: hidden; }
   .custom-ingredients-dropdown > summary { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 46px; padding: 7px 11px; background: var(--card); color: var(--foreground); font-size: 0.9rem; font-weight: 800; cursor: pointer; list-style: none; }
   .custom-ingredients-dropdown > summary::-webkit-details-marker { display: none; }
@@ -1118,29 +1178,9 @@
     /* The book: the heading, search and chips hold still; the list scrolls. A short
        phone keeps a floor of rows and scrolls the menu behind them instead. */
     &.frame-open .all-drinks-inline .custom-menu { overflow-y: auto; }
-    /* The phone book drops its intro line so three drinks stay in view. */
-    &.frame-open .all-drinks-inline .custom-heading span { display: none; }
     &.frame-open .all-drinks-inline .all-drink-recipes { min-height: 180px; }
-    /* The category bubbles keep their honeycomb look and scroll in their own box,
-       so the drink list below keeps its room. The cap shows three rows of the
-       honeycomb; the rest scroll. The add box stays below the box. */
-    &.frame-open .all-drinks-inline .all-drinks-bubbles {
-      flex: none;
-      max-height: min(40dvh, 212px);
-      overflow-x: hidden;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-width: none;
-      /* The side padding keeps the corner, the focus ring and the docked scale inside the box. */
-      padding: 6px 12px;
-      margin: -6px 0 0;
-    }
-    /* The kiosk edge fade and the dock only run while the bubbles scroll. */
-    &.frame-open .all-drinks-inline .all-drinks-bubbles.has-overflow {
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 5%, #000 14%, #000 86%, rgba(0, 0, 0, 0.45) 95%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 5%, #000 14%, #000 86%, rgba(0, 0, 0, 0.45) 95%, transparent 100%);
-    }
-    &.frame-open .all-drinks-inline .all-drinks-bubbles .category-chip-wrap:nth-child(3n) .chip { min-height: 64px; padding-inline: 26px; }
+    /* A category's drinks fill the frame, so only its list scrolls. */
+    &.frame-open .all-drinks-inline .book-list-open { flex: 1 1 auto; min-height: 0; }
     /* Community: the heading and sort chips hold still; the board scrolls. */
     &.frame-open .community-menu { overflow-y: auto; }
     &.frame-open .community-top-rated .community-recipes { max-height: none; }
@@ -1199,12 +1239,12 @@
     .custom-controls > .custom-description-box { margin-bottom: 6px; }
     .custom-controls > .custom-ingredients { margin-top: 10px; margin-bottom: 14px; }
     .custom-ingredients-open { min-height: 40px; padding: 5px 9px; font-size: 0.82rem; }
-    .custom-ingredients-window { width: calc(100% - 20px); max-height: min(88vh, 720px); border-radius: 16px; }
+    .custom-ingredients-window { left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: none; transform: none; border-radius: 22px; }
     .custom-ingredients-window-head { padding: 12px 14px 8px; }
     .custom-ingredients-glass { gap: 10px; margin: 0 12px 8px; padding: 7px 9px; }
-    .custom-ingredients-glass-art { width: 50px; }
+    .custom-ingredients-glass-art { width: 50px; height: 56px; }
     .custom-ingredients-window .custom-ingredient-search-row { padding: 0 12px 6px; }
-    .custom-solo { padding: 8px 12px 10px; }
+    .custom-solo { margin: 4px 6px 8px; padding: 8px 10px 10px; }
     .custom-solo-title { margin-bottom: 6px; font-size: 0.68rem; }
     .custom-solo .custom-feedback { min-height: 1.3em; margin: 5px 0 4px; }
     .custom-solo .custom-character { margin: 6px 0; }

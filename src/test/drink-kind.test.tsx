@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 import { characterOf } from "@/lib/pour";
 
-const openBook = () =>
+const openBook = () => {
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-const categories = () => screen.getByRole("group", { name: "Drink categories" });
+  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "All drinks" }));
+};
 
 const subtitle = (name: string) => {
   const row = Array.from(document.querySelectorAll(".all-drink-entry")).find(

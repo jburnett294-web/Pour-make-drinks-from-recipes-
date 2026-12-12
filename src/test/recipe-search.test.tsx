@@ -2,8 +2,15 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
-const openBook = () =>
+const renderApp = () =>
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
+const categories = () => screen.getByRole("group", { name: "Drink categories" });
+const openCategory = (name: string) =>
+  fireEvent.click(within(categories()).getByRole("button", { name }));
+const openBook = () => {
+  renderApp();
+  openCategory("All drinks");
+};
 
 beforeEach(() => {
   const kept = new Map<string, string>();
@@ -23,9 +30,6 @@ beforeEach(() => {
 });
 
 const search = () => screen.getByRole("searchbox", { name: "Search drinks by name" });
-const listed = () =>
-  screen.getAllByRole("button", { name: /^Remove .* from your drinks$/ })
-    .map((bin) => bin.closest(".all-drink-entry")!.querySelector("strong")!.textContent ?? "");
 
 it("narrows the list to drinks whose name matches", () => {
   openBook();
@@ -58,8 +62,8 @@ it("says when nothing matches, and clears back to the whole list", () => {
 });
 
 it("only searches inside the category that is open", () => {
-  openBook();
-  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: /^Sodas/ }));
+  renderApp();
+  openCategory("Sodas");
   expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
 
   // A drink outside the category does not show, even though the book holds it.
@@ -69,7 +73,8 @@ it("only searches inside the category that is open", () => {
   );
   expect(narrowed).toEqual(["Dirty Grape Soda"]);
 
-  // Changing category empties the box.
-  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: /^Sweet/ }));
+  // A new category starts with an empty box.
+  fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+  openCategory("Sweet");
   expect((search() as HTMLInputElement).value).toBe("");
 });

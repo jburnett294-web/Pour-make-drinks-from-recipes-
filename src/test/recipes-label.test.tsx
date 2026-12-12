@@ -65,6 +65,8 @@ it("keeps the Recipes heading and shows the free drinks even when filter starts 
   );
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Community" })).toBeNull();
+  // The book opens on the honeycomb; open its all-drinks screen to see the drinks.
+  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "All drinks" }));
   const entries = Array.from(document.querySelectorAll(".all-drink-entry strong")).map(
     (node) => node.textContent ?? "",
   );
@@ -94,25 +96,25 @@ it("makes all 40 default drinks non-removable and locks Boozy and Seasonal", () 
       onFilter={() => {}}
     />,
   );
-  const categories = screen.getByRole("group", { name: "Drink categories" });
-
   // All drinks holds the 40 that come with Pour; each drink category holds ten.
   for (const [catName, count] of [["All drinks", 40], ["Sodas", 10], ["Juices", 10], ["Sweet", 10], ["Healthy", 10]] as const) {
-    fireEvent.click(within(categories).getByRole("button", { name: catName }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: catName }));
     const entries = Array.from(document.querySelectorAll(".all-drink-entry"));
     expect(entries).toHaveLength(count);
     expect(entries.every((entry) => Boolean(entry.querySelector(".drink-kept")))).toBe(true);
     expect(entries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
+    // Back to the honeycomb for the next category.
+    fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
   }
 
   // Seasonal is a paid category too: its chip is locked and opens the offer.
-  const seasonalChip = within(categories).getByRole("button", { name: "Seasonal" });
+  const seasonalChip = within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "Seasonal" });
   expect(within(seasonalChip).getByRole("img", { name: "Locked" })).toBeTruthy();
   fireEvent.click(seasonalChip);
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 
-  const boozyChip = within(categories).getByRole("button", { name: "Boozy" });
+  const boozyChip = within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "Boozy" });
   expect(within(boozyChip).getByRole("img", { name: "Locked" })).toBeTruthy();
   fireEvent.click(boozyChip);
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
@@ -195,10 +197,11 @@ it("starts the drink list at the top after a category change", () => {
       onFilter={() => {}}
     />,
   );
+  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "All drinks" }));
   const list = document.querySelector(".all-drink-recipes") as HTMLDivElement;
   list.scrollTop = 300;
-  const categories = screen.getByRole("group", { name: "Drink categories" });
-  fireEvent.click(within(categories).getByRole("button", { name: "Sweet" }));
+  // A new search starts the list at the top, not where the old one ended.
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search drinks by name" }), { target: { value: "dirty" } });
   expect(list.scrollTop).toBe(0);
 });
 

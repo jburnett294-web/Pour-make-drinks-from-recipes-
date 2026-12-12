@@ -15,8 +15,13 @@ const seedSavedDrink = () => {
   return drink;
 };
 
-const openBook = () =>
+const renderBook = () =>
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
+const categories = () => screen.getByRole("group", { name: "Drink categories" });
+const openCategory = (name: string) =>
+  fireEvent.click(within(categories()).getByRole("button", { name }));
+const openAll = () => openCategory("All drinks");
+const back = () => fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
 
 beforeEach(() => {
   const kept = new Map<string, string>();
@@ -36,7 +41,8 @@ beforeEach(() => {
 });
 
 it("puts a favourites heart on every drink in the list", () => {
-  openBook();
+  renderBook();
+  openAll();
   const hearts = screen.getAllByRole("button", { name: / to favorites$/ });
   expect(hearts.length).toBeGreaterThan(5);
 
@@ -50,7 +56,8 @@ it("puts a favourites heart on every drink in the list", () => {
 });
 
 it("keeps a drink from the list in the rail's favorites", () => {
-  openBook();
+  renderBook();
+  openAll();
   expect(screen.queryByRole("group", { name: "Favorite drinks" })).toBeNull();
 
   const heart = screen.getAllByRole("button", { name: /^Add .* to favorites$/ })[0]!;
@@ -73,7 +80,8 @@ it("keeps a drink from the list in the rail's favorites", () => {
 
 it("takes a drink you saved off the list and keeps it off", () => {
   const saved = seedSavedDrink();
-  const first = openBook();
+  const first = renderBook();
+  openAll();
   fireEvent.click(screen.getByRole("button", { name: `Remove ${saved.name} from your drinks` }));
 
   // Gone from the list, and remembered in this browser.
@@ -83,22 +91,26 @@ it("takes a drink you saved off the list and keeps it off", () => {
 
   // A fresh visit does not bring it back, and the free drinks are still there.
   first.unmount();
-  openBook();
+  renderBook();
+  openAll();
   expect(screen.queryAllByRole("button", { name: saved.name })).toHaveLength(0);
   expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 });
 
 it("keeps the bin beside every drink you saved, inside your own categories too", () => {
   seedSavedDrink();
-  openBook();
+  renderBook();
+  // The add box lives on the honeycomb menu; a new category does not jump away.
   fireEvent.change(screen.getByRole("textbox", { name: "New category name" }), { target: { value: "Mine" } });
   fireEvent.click(screen.getByRole("button", { name: "Add this category" }));
+  openCategory("Mine");
 
   // The new category opens empty: nothing to list, so nothing to remove.
   expect(screen.queryAllByRole("button", { name: /from your drinks$/ })).toHaveLength(0);
 
   // Back on the full list the saved drink keeps its bin, and no dropdown is left behind.
-  fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: /^All drinks/ }));
+  back();
+  openAll();
   expect(screen.queryAllByRole("combobox")).toHaveLength(0);
   expect(screen.getAllByRole("button", { name: /from your drinks$/ })).toHaveLength(1);
 });

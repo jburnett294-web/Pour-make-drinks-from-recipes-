@@ -75,6 +75,27 @@ it("goes left and right from the sides of the glass", () => {
   expect(shape()).toBe("highball");
 });
 
+it("changes the glass from the Pour Solo window and keeps it on the playground", () => {
+  openLab();
+  fireEvent.click(document.querySelector('.custom-splash[data-ingredient="gin"]')!);
+  expect(shape()).toBe("cocktail");
+
+  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
+  // The card says how to change the glass.
+  expect(screen.getByText("Tap to change the glass")).toBeTruthy();
+  // No arrow buttons: the glass card is the control.
+  expect(screen.queryByRole("button", { name: "Next glass in Pour Solo" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Previous glass in Pour Solo" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: /Change the glass in Pour Solo/ }));
+  expect(shape()).toBe("martini");
+
+  // The playground behind the window shows the same choice.
+  fireEvent.click(screen.getByRole("button", { name: "Close Pour Solo" }));
+  expect(shape()).toBe("martini");
+  expect(fill()).toBe("0.5 / 6 oz capacity");
+});
+
 it("fits the pours into a glass smaller than the drink", () => {
   openLab();
   fireEvent.click(

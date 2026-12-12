@@ -1,5 +1,6 @@
 import { BAR_ALIASES, planDrink, type CatalogueItem, type PlannedDrink } from "./drink-builder";
 import { listOf } from "./drink-rules";
+import { LEARNED_CLASSICS, LEARNED_MOODS, type LearnedMood } from "./offline-classics";
 
 /**
  * The built-in mixology helper. It reads a sentence, picks a drink, and
@@ -29,42 +30,94 @@ export const MIXOLOGY_PROMPTS = [
 const ALCOHOL = new Set(["liquors", "liqueurs", "wines"]);
 const FRUIT_BASE = "lime juice, orange juice and club soda";
 
-type Classic = { name: string; test: RegExp; request: string };
+type Classic = { name: string; test: RegExp; request: string; note?: string };
 
-// A short book of drinks people ask for by name.
-const CLASSICS: Classic[] = [
-  { name: "Margarita", test: /\bmargarita\b/i, request: "tequila, lime juice and triple sec" },
-  { name: "Mojito", test: /\bmojito\b/i, request: "white rum, lime juice, mint leaves, club soda and simple syrup" },
-  { name: "Gin and tonic", test: /\bgin and tonic\b/i, request: "gin and tonic water" },
-  { name: "Whiskey sour", test: /\bwhiskey sour\b/i, request: "bourbon, lemon juice and simple syrup" },
-  { name: "Negroni", test: /\bnegroni\b/i, request: "gin, campari and sweet vermouth" },
-  { name: "Old fashioned", test: /\bold fashioned\b/i, request: "bourbon, simple syrup and aromatic bitters" },
-  { name: "Daiquiri", test: /\bdaiquiri\b/i, request: "white rum, lime juice and simple syrup" },
-  { name: "Moscow mule", test: /\bmoscow mule\b/i, request: "vodka, lime juice and ginger beer" },
-  { name: "Cosmopolitan", test: /\bcosmopolitan\b/i, request: "vodka, triple sec, cranberry juice and lime juice" },
-  { name: "Mai Tai", test: /\bmai tai\b/i, request: "white rum, orange liqueur, lime juice and orgeat" },
-  { name: "Paloma", test: /\bpaloma\b/i, request: "tequila, grapefruit juice, lime juice and club soda" },
-  { name: "Espresso martini", test: /\bespresso martini\b/i, request: "vodka, coffee liqueur, espresso and simple syrup" },
-  { name: "Piña colada", test: /\bpi(?:ñ|n)a colada\b/i, request: "white rum, pineapple juice and coconut cream" },
-  { name: "Aperol spritz", test: /\baperol spritz\b/i, request: "aperol, sparkling wine and club soda" },
-  { name: "Bloody Mary", test: /\bbloody mary\b/i, request: "vodka, tomato juice, lemon juice and salt" },
-  { name: "Mimosa", test: /\bmimosa\b/i, request: "orange juice and sparkling wine" },
-  { name: "French 75", test: /\bfrench 75\b/i, request: "gin, lemon juice, simple syrup and sparkling wine" },
-  { name: "Sidecar", test: /\bsidecar\b/i, request: "brandy, triple sec and lemon juice" },
-];
+const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Lowercase, no accents or apostrophes, so a name matches the way people type it. */
+function normalized(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/['’]/g, "")
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .trim();
+}
+
+const phrasePattern = (phrase: string) => escapePattern(phrase).replace(/ /g, "\\s+");
+
+/** Matches a whole drink or mood name, so "martini" does not read "espresso martini". */
+const nameTest = (names: readonly string[]) =>
+  new RegExp(`(?:^|[^a-z0-9])(?:${names.map(phrasePattern).join("|")})(?![a-z0-9])`, "i");
+
+// Drinks people ask for by name, with the recipes and tips the Advanced
+// assistant gave for them. The longest name wins, so "espresso martini"
+// is not read as "martini".
+const CLASSICS: Classic[] = [...LEARNED_CLASSICS]
+  .sort(
+    (a, b) =>
+      Math.max(...b.match.map((name) => name.length)) -
+      Math.max(...a.match.map((name) => name.length)),
+  )
+  .map((drink) => ({
+    name: drink.name,
+    test: nameTest(drink.match),
+    request: drink.request,
+    note: drink.note,
+  }));
 
 const VIRGIN_CLASSICS: Classic[] = [
-  { name: "Virgin mojito", test: /\bvirgin mojito\b/i, request: "lime juice, mint leaves, club soda and simple syrup" },
-  { name: "Virgin margarita", test: /\bvirgin margarita\b/i, request: "lime juice, orange juice and club soda" },
-  { name: "Shirley Temple", test: /\bshirley temple\b/i, request: "ginger ale, grenadine and lime juice" },
+  {
+    name: "Virgin mojito",
+    test: nameTest(["virgin mojito"]),
+    request: "lime juice, mint leaves, club soda and simple syrup",
+  },
+  {
+    name: "Virgin margarita",
+    test: nameTest(["virgin margarita"]),
+    request: "lime juice, orange juice and club soda",
+  },
+  {
+    name: "Shirley Temple",
+    test: nameTest(["shirley temple"]),
+    request: "ginger ale, grenadine and lime juice",
+  },
 ];
+
+const MOOD_TESTS = LEARNED_MOODS.map((mood) => ({ mood, test: nameTest(mood.words) }));
 
 const MOOD_WORDS =
   /\b(?:something|anything|some|any|sweet|sugary|dessert|refreshing|fresh|light|fizzy|sour|tart|strong|no|non[- ]?alcoholic|alcohol|virgin|mocktail|sober|surprise|random|me|please|make|could|you|what|can|i|want|would|like|a|an|the|my|have|got|with|and|or|drink|drinks|cocktail|cocktails)\b/gi;
 
-const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The learned mood words come from one list, so a new mood cleans up too.
+const LEARNED_MOOD_WORDS = new RegExp(
+  `\\b(?:${LEARNED_MOODS.flatMap((mood) => mood.words.map(escapePattern)).join("|")})\\b`,
+  "gi",
+);
+
+// Words just before a bar name that take that name away: "no gin", "without lime".
+const EXCLUSION_BEFORE =
+  /(?:\bno|\bwithout|\bhold|\bskip|\bavoid|\ballergic to|\bcan(?:not|'t) (?:have|drink|use)|\bcan not (?:have|drink|use)|\bdo not (?:have|want|like)|\bdon'?t (?:have|want|like)|\bdoesn'?t have)\s+(?:(?:the|any|more)\s+)?$/i;
 
 type Part = { text: string; item?: CatalogueItem };
+
+/** One index of bar labels and aliases, so every reader finds the same names. */
+function barNames(catalogue: readonly CatalogueItem[]): Map<string, CatalogueItem> {
+  const items = new Map<string, CatalogueItem>();
+  for (const item of catalogue) items.set(item.label.toLowerCase(), item);
+  for (const [name, id] of Object.entries(BAR_ALIASES)) {
+    const item = catalogue.find((entry) => entry.id === id);
+    if (item && !items.has(name)) items.set(name, item);
+  }
+  return items;
+}
+
+function barNamePattern(items: Map<string, CatalogueItem>, flags: string): RegExp {
+  const names = [...items.keys()].sort((a, b) => b.length - a.length).map(escapePattern);
+  return new RegExp(`(?<![\\p{L}\\p{N}])(${names.join("|")})(?![\\p{L}\\p{N}])`, flags);
+}
 
 /**
  * Splits a message into plain words and whole bar names.
@@ -72,20 +125,10 @@ type Part = { text: string; item?: CatalogueItem };
  * The bar list and its aliases are the one source of names.
  */
 function splitBarNames(text: string, catalogue: readonly CatalogueItem[]): Part[] {
-  const items = new Map<string, CatalogueItem>();
-  for (const item of catalogue) items.set(item.label.toLowerCase(), item);
-  for (const [name, id] of Object.entries(BAR_ALIASES)) {
-    const item = catalogue.find((entry) => entry.id === id);
-    if (item && !items.has(name)) items.set(name, item);
-  }
-  const names = [...items.keys()].sort((a, b) => b.length - a.length).map(escapePattern);
-  if (!names.length) return [{ text }];
-  const pattern = new RegExp(
-    `(?<![\\p{L}\\p{N}])(${names.join("|")})(?![\\p{L}\\p{N}])`,
-    "giu",
-  );
+  const items = barNames(catalogue);
+  if (!items.size) return [{ text }];
   return text
-    .split(pattern)
+    .split(barNamePattern(items, "giu"))
     .map((part, index) => {
       if (index % 2 === 0) return { text: part };
       const item = items.get(part.toLowerCase());
@@ -94,9 +137,26 @@ function splitBarNames(text: string, catalogue: readonly CatalogueItem[]): Part[
     .filter((part) => part.text.length > 0);
 }
 
+/** Bar items the message says to leave out. */
+function excludedBarItems(
+  text: string,
+  catalogue: readonly CatalogueItem[],
+): Map<string, CatalogueItem> {
+  const items = barNames(catalogue);
+  const found = new Map<string, CatalogueItem>();
+  if (!items.size) return found;
+  for (const match of text.matchAll(barNamePattern(items, "giu"))) {
+    const before = text.slice(Math.max(0, (match.index ?? 0) - 32), match.index).trimEnd();
+    const item = items.get(match[0].toLowerCase());
+    if (item && EXCLUSION_BEFORE.test(`${before} `)) found.set(item.id, item);
+  }
+  return found;
+}
+
 function clean(text: string): string {
   return text
     .replace(MOOD_WORDS, " ")
+    .replace(LEARNED_MOOD_WORDS, " ")
     .replace(/[^a-zA-Z0-9ñáéíóúü ]+/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -107,12 +167,32 @@ function question(message: string): MixologyAnswer {
 }
 
 function findClassic(text: string, list: readonly Classic[]): Classic | undefined {
-  return list.find((classic) => classic.test.test(text));
+  const plain = normalized(text);
+  return list.find((classic) => classic.test.test(plain));
+}
+
+/** A mood starter, used only when the message names no bar item. */
+function findMood(text: string): LearnedMood | undefined {
+  const plain = normalized(text);
+  return MOOD_TESTS.find((entry) => entry.test.test(plain))?.mood;
 }
 
 function withoutAlcohol(text: string, catalogue: readonly CatalogueItem[]): string {
   return splitBarNames(text, catalogue)
     .filter((part) => !part.item || !ALCOHOL.has(part.item.category))
+    .map((part) => part.text)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function withoutExcluded(
+  text: string,
+  catalogue: readonly CatalogueItem[],
+  excluded: Map<string, CatalogueItem>,
+): string {
+  return splitBarNames(text, catalogue)
+    .filter((part) => !part.item || !excluded.has(part.item.id))
     .map((part) => part.text)
     .join(" ")
     .replace(/\s+/g, " ")
@@ -144,7 +224,11 @@ export function askMixology(request: string, catalogue: readonly CatalogueItem[]
   }
 
   const parts = splitBarNames(text, catalogue);
-  const plain = parts
+  const excluded = excludedBarItems(text, catalogue);
+  const kept = excluded.size
+    ? parts.filter((part) => !part.item || !excluded.has(part.item.id))
+    : parts;
+  const plain = kept
     .filter((part) => !part.item)
     .map((part) => part.text)
     .join(" ");
@@ -157,12 +241,18 @@ export function askMixology(request: string, catalogue: readonly CatalogueItem[]
   const alcoholClassic = findClassic(text, CLASSICS);
   const virgin = wantsNoAlcohol ? findClassic(text, VIRGIN_CLASSICS) : undefined;
   const classic = wantsNoAlcohol ? undefined : alcoholClassic;
-  const fromText = parts
+  const hasBarItem = parts.some((part) => part.item);
+  // A mood alone has no ingredient, so the learned starter supplies one.
+  const mood = wantsNoAlcohol || hasBarItem ? undefined : findMood(plain);
+  const fromText = kept
+    // When the guest leaves a bar item out, only the named items set the drink.
+    .filter((part) => (excluded.size ? Boolean(part.item) : true))
     .map((part) => (part.item ? part.text : clean(part.text)))
     .filter(Boolean)
     .join(" ")
     .trim();
   let query = virgin?.request ?? classic?.request ?? fromText;
+  if (!classic && !virgin && mood) query = mood.request;
 
   // A mood with no ingredient still needs something to pour.
   if (!query.trim() && wantsSweet) query = "lime juice and orange juice";
@@ -182,38 +272,54 @@ export function askMixology(request: string, catalogue: readonly CatalogueItem[]
 
   if (wantsSurprise) {
     if (!query.trim()) query = "gin, lime juice and club soda";
-    else if (!wantsNoAlcohol) query = `${query}, lime juice, club soda`;
+    else if (!wantsNoAlcohol && !mood) query = `${query}, lime juice, club soda`;
   }
 
+  if (excluded.size) query = withoutExcluded(query, catalogue, excluded);
+
   if (!query.trim()) {
-    return question("I need one ingredient to start. Tell me something in your fridge, like lime, mint or gin.");
+    if (excluded.size) {
+      return question(
+        `I can leave out ${listOf([...excluded.values()].map((item) => item.label))}. Tell me another ingredient you can have.`,
+      );
+    }
+    return question(
+      "I need one ingredient to start. Tell me something in your fridge, like lime, mint or gin.",
+    );
   }
 
   const plan = planDrink(query, catalogue);
   if (!plan) {
-    return question("I could not find an ingredient in that. Try a simple list, like gin, lime and soda.");
+    return question(
+      "I could not find an ingredient in that. Try a simple list, like gin, lime and soda.",
+    );
   }
 
   if (classic) plan.name = classic.name;
-  if (virgin) plan.name = virgin.name;
+  else if (virgin) plan.name = virgin.name;
+  else if (mood) plan.name = mood.name;
 
-  const ingredients = plan.pours.filter((pour) => pour.category !== "ice").map((pour) => pour.label);
+  const ingredients = plan.pours
+    .filter((pour) => pour.category !== "ice")
+    .map((pour) => pour.label);
   if (!ingredients.length) {
     return question("I need a drink ingredient, not only ice. Try gin, lime or juice.");
   }
   const shown =
-    ingredients.length > 3
-      ? `${ingredients.slice(0, 3).join(", ")} and more`
-      : listOf(ingredients);
+    ingredients.length > 3 ? `${ingredients.slice(0, 3).join(", ")} and more` : listOf(ingredients);
   const method = plan.method === "shake" ? "Shake" : "Stir";
-  const message = wantsSurprise
-    ? `Here is a good place to start: a ${plan.name}. It uses ${shown}. ${method} it, then pour it into a ${plan.glass.toLowerCase()}.`
-    : `I built a ${plan.name} from ${shown}. ${method} it, then pour it into a ${plan.glass.toLowerCase()}.`;
+  const room = /^[aeiou]/i.test(plan.name) ? "an" : "a";
+  const idea = Boolean(wantsSurprise || mood);
+  const message = idea
+    ? `Here is a good place to start: ${room} ${plan.name}. It uses ${shown}. ${method} it, then pour it into a ${plan.glass.toLowerCase()}.`
+    : `I built ${room} ${plan.name} from ${shown}. ${method} it, then pour it into a ${plan.glass.toLowerCase()}.`;
+  // The Advanced answer brings a tip for the drink; fall back to the local rule.
+  const learnedNote = classic?.note || mood?.note || "";
 
   return {
     kind: "drink",
     message,
-    note: tipFor(plan, Boolean(wantsNoAlcohol)),
+    note: wantsNoAlcohol ? tipFor(plan, true) : learnedNote || tipFor(plan, false),
     plan,
   };
 }

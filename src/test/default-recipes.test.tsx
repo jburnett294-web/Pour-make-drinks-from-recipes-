@@ -105,10 +105,13 @@ it("closes a side-menu layer and shows the book after a long absence", () => {
 // A purchase in front is not a layer the start rule may close.
 it("keeps the Pour Plus panel when the app comes back after a long absence", () => {
   vi.useFakeTimers();
+  // A fresh browser: an unlocked one would open the Boozy list, not the offer.
+  localStorage.clear();
   const onRecipes = vi.fn();
   renderApp(onRecipes);
   // Boozy is behind Pour Plus, so its locked chip opens the purchase panel.
   fireEvent.click(screen.getAllByRole("button", { name: "Boozy" })[0]!);
+  expect(document.querySelector(".modal.open")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
 
   hideAndShow(6 * 60 * 1000);

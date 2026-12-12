@@ -24,6 +24,9 @@ const rail = () => document.querySelector("#side") as HTMLElement;
 // Opens the book on Juices and picks the Orange Sunrise Juice from its row.
 const openOrangeJuice = () => {
   render(<Harness />);
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "Juices" }),
+  );
   const row = document.querySelector('[data-recipe-id="juiceorange"]') as HTMLElement;
   fireEvent.click(row.querySelector("button.community-recipe") as HTMLButtonElement);
 };
@@ -90,12 +93,9 @@ it("takes the arrow back to the book, at the drink that was open", () => {
   openOrangeJuice();
   fireEvent.click(within(rail()).getByRole("button", { name: "Back to the recipes" }));
 
-  // The book is back, titled Recipes, on the category the drink came from.
-  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
-  const chips = screen.getByRole("group", { name: "Drink categories" });
-  expect(within(chips).getByRole("button", { name: "Juices" }).getAttribute("aria-pressed")).toBe(
-    "true",
-  );
+  // The book is back on the Juices drinks screen, under its own bubble.
+  expect(screen.getByRole("heading", { name: "Juices" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Recipes" })).toBeTruthy();
   // The drink that was open is listed there, still kept rather than removable.
   const row = document.querySelector('[data-recipe-id="juiceorange"]') as HTMLElement;
   expect(row.textContent).toContain("Orange Sunrise Juice");

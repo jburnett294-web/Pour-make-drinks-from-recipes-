@@ -24,6 +24,11 @@ const rule = (selector: string) => {
   return at === -1 ? "" : phoneBlock.slice(at, phoneBlock.indexOf("}", at) + 1);
 };
 
+const baseRule = (selector: string) => {
+  const at = css.indexOf(`${selector} {`);
+  return at === -1 ? "" : css.slice(at, css.indexOf("}", at) + 1);
+};
+
 it("fits the Community screen inside a phone width", () => {
   expect(phoneBlock).toContain(".community-screen {");
   // Side padding plus the card's own must leave room at 390px.
@@ -79,22 +84,19 @@ it("holds each screen's header still and scrolls only its content", () => {
   expect(rule("&.frame-open .main > .panel {")).toContain("overflow-y: auto");
 });
 
-it("scrolls the honeycomb bubbles in their own box", () => {
-  const bubbles = rule("&.frame-open .all-drinks-inline .all-drinks-bubbles {");
-  expect(bubbles).toContain("max-height: min(40dvh, 212px)");
-  expect(bubbles).toContain("overflow-y: auto");
-  // The box keeps its height instead of shrinking to one row.
-  expect(bubbles).toContain("flex: none");
-  // The side padding keeps the corner, the focus ring and the docked scale inside the box.
-  expect(bubbles).toContain("padding: 6px 12px");
-  expect(bubbles).toContain("margin: -6px 0 0");
-  // The edge fade and the dock only run while the box scrolls.
-  expect(rule("&.frame-open .all-drinks-inline .all-drinks-bubbles.has-overflow {")).toContain("mask-image");
-  // The phone book drops its intro line so three drinks stay in view.
-  expect(rule("&.frame-open .all-drinks-inline .custom-heading span {")).toContain("display: none");
-  // Every third bubble takes a centered row of its own.
-  expect(css).toContain(".all-drinks-bubbles .category-chip-wrap:nth-child(3n) { grid-column: 1 / -1;");
-  // The community board uses the same honeycomb, with the centered bubble at 78%.
+it("keeps the phone book in a honeycomb menu with a scrolling drinks screen", () => {
+  // The categories are a two-column honeycomb, not a sideways rail.
+  const bubbles = baseRule(".all-drinks-bubbles");
+  expect(bubbles).toContain("display: grid");
+  expect(bubbles).toContain("repeat(2, minmax(0, 1fr))");
+  expect(css).toContain(".all-drinks-bubbles .category-chip-wrap:nth-child(3n)");
+  expect(css).toContain("justify-self: center; width: 78%;");
+  expect(css).not.toContain(".category-add-jump");
+  // A category's drinks fill the frame, and the list scrolls inside it.
+  expect(rule("&.frame-open .all-drinks-inline .book-list-open {")).toContain("flex: 1 1 auto");
+  // The menu keeps its intro line, so the two-screen flow is explained on a phone.
+  expect(css).not.toContain("&.frame-open .all-drinks-inline .custom-heading span { display: none; }");
+  // The community board still uses the honeycomb, with the centered bubble at 78%.
   expect(css).toContain(".community-top-rated .community-made-row:nth-child(3n),");
   expect(css).toContain("justify-self: center; width: 78%;");
   // It wears the book's dock too: a scroll-only scale and edge fade.
@@ -109,8 +111,6 @@ it("scrolls the honeycomb bubbles in their own box", () => {
   expect(boardCss).not.toContain("-12px");
   // Long shared names get three lines, so none ends in a cut-off word.
   expect(css).toContain("-webkit-line-clamp: 3");
-  // The centered bubbles are a little taller.
-  expect(rule("&.frame-open .all-drinks-inline .all-drinks-bubbles .category-chip-wrap:nth-child(3n) .chip {")).toContain("min-height: 64px");
 });
 
 it("keeps short phones usable", () => {

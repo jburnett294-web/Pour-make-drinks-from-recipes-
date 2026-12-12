@@ -1198,12 +1198,8 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                 </header>
                 {/* The glass stays in view while the list scrolls under it. */}
                 <div className="custom-ingredients-glass">
-                  <div
-                    className="custom-ingredients-glass-art"
-                    style={{ aspectRatio: glassShape.aspect }}
-                    aria-hidden="true"
-                  >
-                    <svg className="custom-glass-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <div className="custom-ingredients-glass-art" aria-hidden="true">
+                    <svg className="custom-glass-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
                       <defs>
                         <clipPath id={miniGlassClipId}>
                           <path d={glassShape.clip} />
@@ -1240,6 +1236,14 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
                     </span>
                     <small>{drinkName.trim() || "Your Custom Mix"}</small>
                   </div>
+                  <p className="custom-ingredients-glass-hint">Tap to change the glass</p>
+                  {/* One tap moves to the next glass, in the same order as the playground. */}
+                  <button
+                    type="button"
+                    className="custom-ingredients-glass-tap"
+                    aria-label={`Change the glass in Pour Solo. Now a ${glassShape.short.toLowerCase()}, ${glassShape.oz} ounces.`}
+                    onClick={() => cycleGlass(1)}
+                  />
                 </div>
                 {/* The search sits above the scrolling list, so nothing can pass it. */}
                 <div className="custom-ingredient-search-row">
@@ -2150,10 +2154,20 @@ const attachDock = (box: HTMLElement, itemSelector: string) => {
     if (!frame) frame = requestAnimationFrame(place);
   };
   place();
+  // The screen opens with an animation, so the first measurement can be early.
+  const later = window.setTimeout(place, 300);
+  // The bubbles can arrive after the board mounts, so watch the board itself.
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onScroll);
+  observer?.observe(box);
+  const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(onScroll);
+  mutations?.observe(box, { childList: true });
   box.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   return () => {
     if (frame) cancelAnimationFrame(frame);
+    window.clearTimeout(later);
+    observer?.disconnect();
+    mutations?.disconnect();
     box.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onScroll);
   };
@@ -2229,6 +2243,9 @@ export function PourApp({
   // category, in the playground's own place rather than as a full-screen layer.
   // It is the playground's own screen, so it starts open.
   const [allDrinksOpen, setAllDrinksOpen] = useState(true);
+  // The book opens on its honeycomb category menu. A category opens its own drinks
+  // screen, so the drinks sit under the category bubble, not inside the menu.
+  const [bookListOpen, setBookListOpen] = useState(false);
   const [favoriteDrinkIds, setFavoriteDrinkIds] = useState<string[]>([]);
   const [pinnedCustomDrinkIds, setPinnedCustomDrinkIds] = useState<string[]>([]);
   // Recipes from the Recipes page, pinned to the side menu from the plus button.
@@ -2382,13 +2399,14 @@ export function PourApp({
   }, []);
   const closeAllDrinks = useCallback(() => {
     setAllDrinksOpen(false);
+    setBookListOpen(false);
     onHome();
   }, [onHome]);
   // The drink the rail's back arrow leads back to, so the book opens on its own row.
   const bookReturnId = useRef<string | null>(null);
   useEffect(() => {
     const wanted = bookReturnId.current;
-    if (!showingBook || !wanted) return;
+    if (!showingBook || !bookListOpen || !wanted) return;
     bookReturnId.current = null;
     // One frame later the book has drawn its rows and can be scrolled to the drink.
     const frame = requestAnimationFrame(() => {
@@ -2398,12 +2416,21 @@ export function PourApp({
       row?.scrollIntoView({ block: "center" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [showingBook]);
+  }, [showingBook, bookListOpen]);
   const returnToBook = () => {
     bookReturnId.current = selectedMadeDrink ? `custom-${selectedMadeDrink.id}` : recipe.id;
     setOpenedFromCommunity(false);
     setAllDrinksOpen(true);
+    setBookListOpen(true);
     onHome();
+  };
+  // Back from the drinks to the honeycomb menu. The category stays marked, so the
+  // menu shows which one the drinks came from, and its bubble takes the focus back.
+  const returnToCategories = () => {
+    restoreCategoryFocusRef.current = true;
+    setBookListOpen(false);
+    setRecipeSearch("");
+    window.scrollTo(0, 0);
   };
   // The rail's Community chip turns into an arrow while a community drink is open.
   const returnToCommunity = () => {
@@ -2441,34 +2468,17 @@ export function PourApp({
   const AWAY_BEFORE_RESET = 5 * 60 * 1000;
   const hiddenAtRef = useRef<number | null>(null);
   const drinkListRef = useRef<HTMLDivElement | null>(null);
-  const bubblesRef = useRef<HTMLDivElement | null>(null);
   const communityBoardRef = useRef<HTMLDivElement | null>(null);
-  // True after a new category: the box scrolls to show it once it renders.
-  const scrollToNewCategoryRef = useRef(false);
+  const bookBackRef = useRef<HTMLButtonElement | null>(null);
+  // The bubble to focus when the drinks screen closes, and whether to move focus.
+  const lastCategoryLabelRef = useRef<string | null>(null);
+  const restoreCategoryFocusRef = useRef(false);
   // True while the builder holds a drink: the start rule must not throw it away.
   const buildingRef = useRef(false);
   const noteBuilding = useCallback((building: boolean) => {
     buildingRef.current = building;
   }, []);
   const resetToRecipesRef = useRef<() => void>(() => {});
-
-  // A new category lands at the end of the bubbles; scroll the box so it shows.
-  useEffect(() => {
-    if (!scrollToNewCategoryRef.current) return;
-    scrollToNewCategoryRef.current = false;
-    const box = bubblesRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [customCategories.length]);
-
-  // The bubbles grow and brighten as they cross the middle of their box, like the
-  // dock on a drink machine. The box only docks while it scrolls.
-  useEffect(() => {
-    const box = bubblesRef.current;
-    if (!box) return;
-    return attachDock(box, ".category-chip-wrap");
-    // The book unmounts on the playground and the community, so the dock must
-    // start again when it comes back.
-  }, [customCategories.length, showingBook]);
 
   // The community board wears the same dock: its bubbles grow as they cross the
   // middle of the board, and the board only docks while it scrolls.
@@ -2821,6 +2831,40 @@ export function PourApp({
     ],
     [customCategories, hiddenCategories],
   );
+  // Opening a category bubble shows that category's drinks on their own screen.
+  const openBookCategory = (id: string) => {
+    const option = allFilters.find((filterOption) => filterOption.id === id);
+    if ((option?.paid || option?.locked) && !access.unlocked) {
+      chooseFilter(id);
+      return;
+    }
+    chooseFilter(id);
+    if (id !== "comm") {
+      lastCategoryLabelRef.current = option?.label ?? null;
+      setBookListOpen(true);
+    }
+  };
+  // A category's drinks are a screen of their own: focus follows it in and back out.
+  useEffect(() => {
+    if (bookListOpen) {
+      bookBackRef.current?.focus();
+      return;
+    }
+    if (!restoreCategoryFocusRef.current) return;
+    restoreCategoryFocusRef.current = false;
+    const chips = Array.from(document.querySelectorAll<HTMLElement>(".all-drinks-bubbles .chip"));
+    chips.find((chip) => chip.getAttribute("aria-label") === lastCategoryLabelRef.current)?.focus();
+  }, [bookListOpen]);
+  // Browser Back closes a category's screen before it leaves the page.
+  useEffect(() => {
+    if (!bookListOpen) return;
+    const onBack = () => {
+      setBookListOpen(false);
+      restoreCategoryFocusRef.current = true;
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, [bookListOpen]);
   // Taking a drink off the list: it leaves the book, the rail's flyout and any favourites,
   // and stays off until it is put back by clearing this browser's save.
   const removeRecipe = (id: string) => {
@@ -2861,15 +2905,11 @@ export function PourApp({
     const label = newCategoryName.trim();
     if (!label) return;
     const id = `cat-${Date.now().toString(36)}`;
-    scrollToNewCategoryRef.current = true;
     storeCategories([...customCategories, { id, label, members: [] }]);
     setNewCategoryName("");
-    // A new category opens straight away, so there is somewhere to file drinks.
+    // The new bubble stays on the honeycomb menu, ready to open with a tap.
     setListOpen(false);
-    setCommunityOpen(false);
-    setAllDrinksOpen(true);
-    setOwnFilter(id);
-    onFilter(id);
+    setBookListOpen(false);
   };
   // A category goes, and with it the drinks it held: the drinks themselves stay put.
   const storeHidden = (next: string[]) => {
@@ -2935,26 +2975,30 @@ export function PourApp({
       return;
     }
     if (!FILTERS.some((option) => option.id === id)) {
-      // A category of your own: the book shows what you have filed into it.
+      // A category of your own opens its own drinks screen.
       setListOpen(false);
       setCommunityOpen(false);
       setAllDrinksOpen(true);
+      setBookListOpen(true);
       setOwnFilter(id);
       if (id !== activeFilter) onFilter(id);
       return;
     }
     if (id === "all") {
+      // All drinks is the book itself: open the honeycomb category menu.
       setListOpen(false);
       if (communityOpen) closeCommunity();
       else setCommunityOpen(false);
       setAllDrinksOpen(true);
+      setBookListOpen(false);
       setOwnFilter(id);
       if (id !== activeFilter) onFilter(id);
       return;
     }
     if (allDrinksOpen) {
-      // The book stays open on the category that was picked, and its own heading follows.
+      // A category opens its drinks screen under the category bubble.
       setListOpen(false);
+      setBookListOpen(true);
       setOwnFilter(id);
       onFilter(id);
       return;
@@ -2964,6 +3008,7 @@ export function PourApp({
         setSideOpen(false);
         setListOpen(false);
         setAllDrinksOpen(true);
+        setBookListOpen(true);
         setOwnFilter(id);
         onFilter(id);
         window.scrollTo(0, 0);
@@ -2992,6 +3037,7 @@ export function PourApp({
     if (openedFromBook) {
       setOpenedFromBook(false);
       setAllDrinksOpen(true);
+      setBookListOpen(true);
       return;
     }
     onPick("");
@@ -3030,6 +3076,11 @@ export function PourApp({
         setOpenedFromCommunity(false);
       },
     },
+    {
+      // A category's drinks sit above the honeycomb menu, so back returns to it.
+      open: allDrinksOpen && bookListOpen && !communityOpen,
+      close: () => returnToCategories(),
+    },
   ];
   const closeLayerRef = useRef<() => boolean>(() => false);
   closeLayerRef.current = () => {
@@ -3063,6 +3114,7 @@ export function PourApp({
     setBookExiting(false);
     setBookHandingOver(false);
     setListOpen(false);
+    setBookListOpen(false);
     setRecipeSearch("");
     setOwnFilter("all");
     setAllDrinksOpen(true);
@@ -3281,6 +3333,10 @@ export function PourApp({
   }, [orderedRecipes, recipeSearch]);
   // The book always calls itself Recipes: the category chips carry the choice.
   const bookHeading = "Recipes";
+  // The bubble at the top of a category's drinks screen mirrors its menu chip.
+  const bookCategoryOption = allFilters.find((option) => option.id === bookFilter);
+  const bookCategoryLabel = customCategory?.label ?? bookCategoryOption?.label ?? "All drinks";
+  const bookCategorySub = customCategory ? "Yours" : bookCategoryOption?.sub ?? "Every recipe";
 
   const renderFilter = (f: (typeof FILTERS)[number], rail = false) => {
     // Community and Recipes are screens, so their chips stay pressed while that
@@ -3680,50 +3736,67 @@ export function PourApp({
         // look, sitting in the playground's place instead of covering the page.
         <div className={bookExiting ? "all-drinks-inline exiting" : "all-drinks-inline"}>
           <div className="custom-screen">
-          <div className="custom-menu">
-            <header className="custom-heading">
-              <p>Pour</p>
-              <h1 id="all-drinks-title">{bookHeading}</h1>
-              <span>
-                {bookFilter === "seasonal"
-                  ? `${seasonalPeriodAt(seasonalNow)?.label ?? "Seasonal"} drinks.`
-                  : "Choose a category, then pick a recipe to make."}
-              </span>
-            </header>
-            <form
-              className="recipe-search"
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                // Enter opens the one drink it found, so the box works on its own.
-                const only = foundRecipes.length === 1 ? foundRecipes[0] : null;
-                if (only) choose(only.id);
-              }}
-            >
-              <SearchIcon />
-              <input
-                type="search"
-                aria-label="Search drinks by name"
-                placeholder="Search drinks by name"
-                value={recipeSearch}
-                onChange={(event) => setRecipeSearch(event.target.value)}
-              />
-              {recipeSearch ? (
-                <button
-                  type="button"
-                  className="recipe-search-clear"
-                  aria-label="Clear the search"
-                  onClick={() => setRecipeSearch("")}
+          <div className={bookListOpen ? "custom-menu book-list-open" : "custom-menu"}>
+            {bookListOpen ? (
+              <>
+                <div className="book-drinks-head">
+                  <button type="button" className="book-back" ref={bookBackRef} onClick={returnToCategories}>
+                    <BackArrowIcon />
+                    <span>Recipes</span>
+                  </button>
+                  <div className="book-category-bubble">
+                    <span className="category-icon">
+                      {customCategory ? <StarIcon filled /> : <CategoryIcon category={bookFilter} />}
+                    </span>
+                    <div className="category-text">
+                      <h1 id="book-category-title" className="category-label">{bookCategoryLabel}</h1>
+                      <span className="category-sub">{bookCategorySub}</span>
+                    </div>
+                    {customCategory ? <span className="category-count">{customCategory.members.length}</span> : null}
+                  </div>
+                </div>
+                <form
+                  className="recipe-search"
+                  role="search"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    // Enter opens the one drink it found, so the box works on its own.
+                    const only = foundRecipes.length === 1 ? foundRecipes[0] : null;
+                    if (only) choose(only.id);
+                  }}
                 >
-                  <RemoveIcon />
-                </button>
-              ) : null}
-            </form>
-            <div className="all-drinks-filters" role="group" aria-label="Drink categories">
-              {/* The bubbles scroll on a phone; the add box below them stays in view. */}
-              <div className="all-drinks-bubbles" ref={bubblesRef}>
-              {allFilters.filter((f) => !f.paid).map((f) => {
-                const on = f.id === "all" ? bookFilter === "all" : f.id === bookFilter;
+                  <SearchIcon />
+                  <input
+                    type="search"
+                    aria-label="Search drinks by name"
+                    placeholder="Search drinks by name"
+                    value={recipeSearch}
+                    onChange={(event) => setRecipeSearch(event.target.value)}
+                  />
+                  {recipeSearch ? (
+                    <button
+                      type="button"
+                      className="recipe-search-clear"
+                      aria-label="Clear the search"
+                      onClick={() => setRecipeSearch("")}
+                    >
+                      <RemoveIcon />
+                    </button>
+                  ) : null}
+                </form>
+              </>
+            ) : (
+              <>
+                <header className="custom-heading">
+                  <p>Pour</p>
+                  <h1 id="all-drinks-title">{bookHeading}</h1>
+                  <span>Choose a category, then pick a recipe to make.</span>
+                </header>
+                <div className="all-drinks-filters" role="group" aria-label="Drink categories">
+                  {/* The honeycomb menu: two bubbles, a wide centered one, then two more. */}
+                  <div className="all-drinks-bubbles">
+                  {allFilters.filter((f) => !f.paid).map((f) => {
+                    const on = f.id === bookFilter;
                 const mine = !f.builtin;
                 const count = mine ? customCategories.find((c) => c.id === f.id)?.members.length ?? 0 : 0;
                 return (
@@ -3736,7 +3809,7 @@ export function PourApp({
                         f.locked && !access.unlocked ? `${f.label} · Pour Plus required` : f.label
                       }
                       aria-pressed={on}
-                      onClick={() => chooseFilter(f.id)}
+                      onClick={() => openBookCategory(f.id)}
                     >
                       <span className="category-icon">
                         {mine ? <StarIcon filled /> : <CategoryIcon category={f.id} />}
@@ -3770,29 +3843,38 @@ export function PourApp({
                     )}
                   </div>
                 );
-              })}
-              </div>
-              <form
-                className="category-new"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  createCategory();
-                }}
-              >
-                <input
-                  type="text"
-                  aria-label="New category name"
-                  placeholder="New category"
-                  maxLength={28}
-                  value={newCategoryName}
-                  onChange={(event) => setNewCategoryName(event.target.value)}
-                />
-                <button type="submit" className="category-add" disabled={!newCategoryName.trim()} aria-label="Add this category">
-                  Add
-                </button>
-              </form>
-            </div>
-            {isCharacterCategory && !recipeSearch.trim() && defaultCount > 0 ? (
+                  })}
+                  </div>
+                  <form
+                    className="category-new"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      createCategory();
+                    }}
+                  >
+                    <input
+                      type="text"
+                      aria-label="New category name"
+                      placeholder="New category"
+                      maxLength={28}
+                      value={newCategoryName}
+                      onChange={(event) => setNewCategoryName(event.target.value)}
+                    />
+                    <button type="submit" className="category-add" disabled={!newCategoryName.trim()} aria-label="Add this category">
+                      Add
+                    </button>
+                  </form>
+                </div>
+              </>
+            )}
+            {bookListOpen ? (
+              <>
+                {bookFilter === "seasonal" ? (
+                  <p className="category-note">
+                    {`${seasonalPeriodAt(seasonalNow)?.label ?? "Seasonal"} drinks.`}
+                  </p>
+                ) : null}
+                {isCharacterCategory && !recipeSearch.trim() && defaultCount > 0 ? (
               <p className="category-note">
                 {extraCount === 0
                   ? `The ${defaultCount} drinks that come with Pour, yours to keep.`
@@ -3802,7 +3884,7 @@ export function PourApp({
             {customCategory ? (
               <p className="category-note">
                 {customCategory.members.length === 0
-                  ? "Nothing filed here yet. Add a drink from a category below, or from Recipes."
+                  ? "Nothing filed here yet."
                   : `${customCategory.members.length} drink${customCategory.members.length === 1 ? "" : "s"} filed here.`}
               </p>
             ) : null}
@@ -3886,6 +3968,8 @@ export function PourApp({
                   );
                 })}
             </div>
+              </>
+            ) : null}
           </div>
           </div>
         </div>
