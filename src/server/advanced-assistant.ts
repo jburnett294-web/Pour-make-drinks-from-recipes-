@@ -1,7 +1,7 @@
 import { CUSTOM_INGREDIENTS } from "@/lib/drink-catalogue";
 import { planDrink, type PlannedDrink } from "@/lib/drink-builder";
 import { listOf } from "@/lib/drink-rules";
-import type { MixologyAnswer } from "@/lib/mixology-assistant";
+import type { MixologyAnswer } from "@/lib/assistant-types";
 
 /**
  * The online assistant. This file runs only on the server. It calls Lovable's AI

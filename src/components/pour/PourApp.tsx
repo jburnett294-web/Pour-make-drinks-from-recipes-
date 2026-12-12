@@ -22,7 +22,7 @@ import {
 } from "@/lib/pour";
 import { fitPours, type PlannedDrink } from "@/lib/drink-builder";
 import { CUSTOM_INGREDIENTS } from "@/lib/drink-catalogue";
-import { askMixology, type MixologyAnswer } from "@/lib/mixology-assistant";
+import type { MixologyAnswer } from "@/lib/assistant-types";
 import { methodFor } from "@/lib/drink-rules";
 import {
   GLASSES,
@@ -32,7 +32,7 @@ import {
 } from "@/lib/glasses";
 import { GlassIcon, GlassOutline, glassStyle } from "@/components/pour/GlassShape";
 import { DrinkRequest } from "@/components/pour/DrinkRequest";
-import { AdvancedAssistantError, type AssistantMode, requestAdvancedAnswer } from "@/lib/advanced-assistant";
+import { AdvancedAssistantError, requestAdvancedAnswer } from "@/lib/advanced-assistant";
 import { suggestFor } from "@/lib/spellcheck";
 import { showsPlayground } from "@/lib/pour-view";
 import {
@@ -564,9 +564,9 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   const ingredientsListRef = useRef<HTMLDivElement | null>(null);
   const [feedback, setFeedback] = useState("Choose ingredients to start your drink.");
   const [assistantAnswer, setAssistantAnswer] = useState<MixologyAnswer | null>(null);
-  // Offline is the default. Advanced is online and needs Pour Plus.
-  const [assistantMode, setAssistantMode] = useState<AssistantMode>("offline");
   const [assistantBusy, setAssistantBusy] = useState(false);
+  // A failed Advanced call marks the reply as offline, so the badge turns gray.
+  const [assistantOffline, setAssistantOffline] = useState(false);
   // Liquid is counted in half ounces, and anything else in whole portions, so the glass
   // only ever lands on a marked line.
   // Poured liquid counts in ounces. A cup of ice is eight ounces of the glass, but only
@@ -708,16 +708,6 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     setFeedback(`${plan.totalOz} oz in a ${plan.glass.toLowerCase()}. Mix and serve when it looks right.`);
   };
 
-  const changeAssistantMode = (mode: AssistantMode) => {
-    if (assistantBusy) return;
-    if (mode === "advanced" && !isSubscriber) {
-      onRequestSubscription();
-      return;
-    }
-    setAssistantMode(mode);
-    setAssistantAnswer(null);
-  };
-
   // The advanced helper sends the sentence to the server, which calls the model.
   const askOnlineAssistant = async (text: string) => {
     const message = text.trim();
@@ -728,12 +718,14 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     }
     setAssistantBusy(true);
     setAssistantAnswer(null);
+    setAssistantOffline(false);
     setFeedback("The advanced assistant is thinking…");
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 25000);
     try {
       const answer = await requestAdvancedAnswer(message, controller.signal);
       setAssistantAnswer(answer);
+      setAssistantOffline(false);
       if (answer.kind === "drink") {
         setFeedback(`${answer.plan.totalOz} oz in a ${answer.plan.glass.toLowerCase()}. Pour it when ready.`);
       } else {
@@ -747,6 +739,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
           : "Advanced needs the internet. Check your connection, or use Offline.";
       if (status === 402) onRequestSubscription();
       setAssistantAnswer({ kind: "question", message: messageText });
+      setAssistantOffline(true);
       setFeedback(messageText);
     } finally {
       window.clearTimeout(timer);
@@ -754,20 +747,10 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     }
   };
 
-  // The built-in helper answers from the same bar list as the glass.
+  // The online helper is the only assistant now.
   const askAssistant = (text = drinkRequest) => {
     if (assistantBusy) return;
-    if (assistantMode === "advanced") {
-      void askOnlineAssistant(text);
-      return;
-    }
-    const answer = askMixology(text, CUSTOM_INGREDIENTS);
-    setAssistantAnswer(answer);
-    if (answer.kind === "drink") {
-      setFeedback(`${answer.plan.totalOz} oz in a ${answer.plan.glass.toLowerCase()}. Pour it when ready.`);
-    } else {
-      setFeedback("Tell the assistant what you have, or tap a starter.");
-    }
+    void askOnlineAssistant(text);
   };
 
   // One tap moves left or right to the next glass. A smaller glass fits the pours to its size.
@@ -1156,14 +1139,14 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
               value={drinkRequest}
               labels={SPELL_WORDS}
               answer={assistantAnswer}
-              mode={assistantMode}
-              onModeChange={changeAssistantMode}
               isSubscriber={isSubscriber}
               onRequestSubscription={onRequestSubscription}
               busy={assistantBusy}
+              advancedOffline={assistantOffline}
               onChange={(value) => {
                 setDrinkRequest(value);
                 setAssistantAnswer(null);
+                setAssistantOffline(false);
               }}
               onAsk={askAssistant}
               onPour={pourPlannedDrink}

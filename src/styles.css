@@ -733,8 +733,8 @@
   .custom-glass-step:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   /* Wing labels: a line from each colour layer out to its ingredient name. */
   .custom-wings { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-  .custom-wing { position: absolute; left: 110%; width: 78px; translate: 0 -50%; display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 0.54rem; font-weight: 700; line-height: 1.15; text-align: left; }
-  /* The name sits nearest the glass, the dot on the far side. */
+  .custom-wing { position: absolute; left: 110%; width: 78px; translate: 0 -50%; display: flex; align-items: center; justify-content: flex-start; gap: 5px; font-size: 0.54rem; font-weight: 700; line-height: 1.15; text-align: left; }
+  /* The name sits nearest the glass, the dot right beside it. */
   .custom-wing.left { left: auto; right: 110%; flex-direction: row-reverse; text-align: right; }
   .custom-wing-text { min-width: 0; }
   .custom-wing-name { display: block; }
@@ -763,13 +763,6 @@
   .custom-build:disabled { opacity: 0.45; }
   /* The built-in helper answers under its box, with a short recipe card. */
   .custom-assistant-intro { margin: -2px 0 6px; color: var(--muted-foreground); font-size: 0.72rem; font-weight: 600; line-height: 1.3; }
-  /* Two ways to ask: the built-in helper, or the online one behind Pour Plus. */
-  .custom-assistant-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
-  .custom-assistant-mode { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted-foreground); font: inherit; font-size: 0.78rem; font-weight: 800; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .custom-assistant-mode[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in oklch, var(--primary) 14%, var(--card)); color: var(--primary); }
-  .custom-assistant-mode:disabled { opacity: 0.55; cursor: default; }
-  .custom-assistant-mode:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-  .custom-assistant-mode-lock { flex: none; }
   .custom-assistant-mode-badge { display: inline-flex; align-items: center; width: fit-content; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; }
   .custom-assistant-mode-badge.advanced { border-color: color-mix(in oklch, var(--primary) 45%, var(--border)); color: var(--primary); }
   .custom-assistant-prompts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
@@ -1213,7 +1206,7 @@
     .custom-extras { margin-top: 2px; font-size: 0.62rem; }
     /* On a phone the wing label sits inside the card, so a long name is not cut.
        The small gap keeps the name off the glass wall. */
-    .custom-wing { left: calc(100% + 5px); width: 62px; font-size: 0.47rem; gap: 4px; }
+    .custom-wing { left: calc(100% + 5px); width: auto; max-width: 62px; font-size: 0.47rem; gap: 4px; }
     .custom-wing-dot { width: 7px; height: 7px; }
     .custom-wing.left { left: auto; right: calc(100% + 5px); }
     .custom-wings svg { stroke-width: 2.25; }
@@ -1224,8 +1217,6 @@
     .custom-description { height: 72px; min-height: 72px; max-height: 72px; padding: 6px 9px; font-size: 0.9rem; }
     .custom-assistant-intro { margin-bottom: 4px; font-size: 0.68rem; }
     .custom-assistant-chip { min-height: 27px; padding: 3px 8px; font-size: 0.67rem; }
-    .custom-assistant-modes { gap: 5px; margin-bottom: 6px; }
-    .custom-assistant-mode { min-height: 30px; padding: 3px 6px; font-size: 0.72rem; }
     .custom-assistant-mode-badge { font-size: 0.6rem; }
     .custom-assistant-reply { gap: 6px; padding: 9px; }
     .custom-assistant-message { font-size: 0.75rem; }

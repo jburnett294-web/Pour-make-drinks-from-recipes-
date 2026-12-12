@@ -1,8 +1,5 @@
 import type { PlannedDrink } from "./drink-builder";
-import type { MixologyAnswer } from "./mixology-assistant";
-
-/** The two helpers: the built-in one, and the online one behind Pour Plus. */
-export type AssistantMode = "offline" | "advanced";
+import type { MixologyAnswer } from "./assistant-types";
 
 /** The public server for the phone build, which has no API of its own. */
 const PHONE_ADVANCED_URL =

@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Lock } from "lucide-react";
 
-import type { AssistantMode } from "@/lib/advanced-assistant";
 import type { PlannedDrink } from "@/lib/drink-builder";
-import { MIXOLOGY_PROMPTS, type MixologyAnswer } from "@/lib/mixology-assistant";
+import { MIXOLOGY_PROMPTS, type MixologyAnswer } from "@/lib/assistant-types";
 import { suggestFor, type SpellSuggestion } from "@/lib/spellcheck";
 
 type Props = {
   value: string;
   labels: readonly string[];
   answer: MixologyAnswer | null;
-  mode: AssistantMode;
-  onModeChange: (mode: AssistantMode) => void;
   isSubscriber: boolean;
   onRequestSubscription: () => void;
   busy?: boolean;
+  /** The last Advanced request failed, so the reply says the helper is offline. */
+  advancedOffline?: boolean;
   onChange: (value: string) => void;
   onAsk: (text?: string) => void;
   onPour: (plan: PlannedDrink) => void;
@@ -28,11 +26,10 @@ export function DrinkRequest({
   value,
   labels,
   answer,
-  mode,
-  onModeChange,
   isSubscriber,
   onRequestSubscription,
   busy = false,
+  advancedOffline = false,
   onChange,
   onAsk,
   onPour,
@@ -99,40 +96,10 @@ export function DrinkRequest({
         Mixology Assistant
       </label>
       <p className="custom-assistant-intro">
-        {mode === "advanced"
+        {isSubscriber
           ? "Advanced guide. Uses the internet to read your words better."
-          : "Offline guide. Works without internet. Advanced needs internet and Pour Plus."}
+          : "Advanced guide. Uses the internet to read your words better. Pour Plus required."}
       </p>
-      <div className="custom-assistant-modes" role="group" aria-label="Which assistant">
-        <button
-          type="button"
-          className="custom-assistant-mode"
-          aria-pressed={mode === "offline"}
-          disabled={busy}
-          onClick={() => onModeChange("offline")}
-        >
-          Offline
-        </button>
-        <button
-          type="button"
-          className="custom-assistant-mode"
-          aria-pressed={mode === "advanced"}
-          aria-label={isSubscriber ? "Advanced assistant" : "Advanced assistant, Pour Plus required"}
-          title={isSubscriber ? "Uses the internet." : "Uses the internet. Pour Plus required."}
-          disabled={busy}
-          onClick={() => {
-            if (mode === "advanced") return;
-            if (!isSubscriber) {
-              onRequestSubscription();
-              return;
-            }
-            onModeChange("advanced");
-          }}
-        >
-          {isSubscriber ? null : <Lock className="custom-assistant-mode-lock" size={13} aria-hidden="true" />}
-          Advanced
-        </button>
-      </div>
       <div className="custom-request">
         <textarea
           ref={areaRef}
@@ -213,8 +180,8 @@ export function DrinkRequest({
 
       {answer ? (
         <div className="custom-assistant-reply" ref={replyRef}>
-          <span className={mode === "advanced" ? "custom-assistant-mode-badge advanced" : "custom-assistant-mode-badge"}>
-            {mode === "advanced" ? "Advanced · online" : "Offline · no internet"}
+          <span className={advancedOffline ? "custom-assistant-mode-badge" : "custom-assistant-mode-badge advanced"}>
+            {advancedOffline ? "Advanced · offline" : "Advanced · online"}
           </span>
           <p className="custom-assistant-message" aria-live="polite">
             {answer.message}

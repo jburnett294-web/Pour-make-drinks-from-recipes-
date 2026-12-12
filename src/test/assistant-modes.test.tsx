@@ -24,18 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("answers from the offline helper without a network call", () => {
-  const fetchMock = vi.fn();
-  vi.stubGlobal("fetch", fetchMock);
-  openLab();
-
-  fireEvent.click(screen.getByRole("button", { name: "Gin, lime and soda" }));
-
-  expect(screen.getByText(/I built a/)).toBeTruthy();
-  expect(fetchMock).not.toHaveBeenCalled();
-});
-
-it("sends an advanced request only after Pour Plus is on", async () => {
+it("sends an advanced request when Pour Plus is on", async () => {
   localStorage.setItem("pourPlus", "1");
   const answer = {
     kind: "drink" as const,
@@ -75,9 +64,6 @@ it("sends an advanced request only after Pour Plus is on", async () => {
   vi.stubGlobal("fetch", fetchMock);
   openLab();
 
-  fireEvent.click(await screen.findByRole("button", { name: "Advanced assistant" }));
-  expect(screen.getByRole("button", { name: "Advanced assistant" }).getAttribute("aria-pressed")).toBe("true");
-
   fireEvent.change(screen.getByPlaceholderText(/Ask for a drink idea/), {
     target: { value: "something bright with gin and lime" },
   });
@@ -92,10 +78,14 @@ it("sends an advanced request only after Pour Plus is on", async () => {
   expect(String(init?.body)).toContain("something bright with gin and lime");
 });
 
-it("opens Pour Plus instead of the advanced helper for a free guest", () => {
+it("asks for Pour Plus when a free guest asks", () => {
   openLab();
-  fireEvent.click(screen.getByRole("button", { name: "Advanced assistant, Pour Plus required" }));
+
+  fireEvent.change(screen.getByPlaceholderText(/Ask for a drink idea/), {
+    target: { value: "something bright with gin and lime" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Ask the assistant" }));
 
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Offline" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByText("Advanced picked a Gimlet.")).toBeNull();
 });
