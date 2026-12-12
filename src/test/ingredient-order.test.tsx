@@ -168,60 +168,6 @@ it("keeps the whole alcohol section shut until Pour Plus is on", () => {
   cleanup();
 });
 
-it("offers the ingredient name the search is spelling", () => {
-  localStorage.setItem("pourPlus", "1");
-  render(
-    <PourApp
-      drinkId="__playground"
-      filter="all"
-      onPick={() => {}}
-      onHome={() => {}}
-      onFilter={() => {}}
-    />,
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
-  const search = screen.getByLabelText("Search ingredients") as HTMLInputElement;
-  fireEvent.change(search, { target: { value: "teq" } });
-
-  // The search box offers the bar name, like the sentence box does.
-  const chip = document.querySelector<HTMLButtonElement>(".custom-search-spell .custom-spell");
-  expect(chip?.textContent).toBe("tequila");
-  fireEvent.click(chip!);
-  expect(search.value).toBe("tequila");
-  // The tap only fixes the word: the list stays open.
-  expect(document.querySelector(".custom-ingredients-window")?.classList.contains("open")).toBe(true);
-
-  localStorage.removeItem("pourPlus");
-  cleanup();
-});
-
-it("keeps the list open when the tap removes the word it used", () => {
-  localStorage.setItem("pourPlus", "1");
-  render(
-    <PourApp
-      drinkId="__playground"
-      filter="all"
-      onPick={() => {}}
-      onHome={() => {}}
-      onFilter={() => {}}
-    />,
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
-  fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "teq" } });
-
-  const chip = document.querySelector<HTMLButtonElement>(".custom-search-spell .custom-spell")!;
-  // The word goes away as the tap lands, before the page hears the click.
-  document.addEventListener("click", () => chip.remove(), { capture: true, once: true });
-  fireEvent.click(chip);
-
-  expect(document.querySelector(".custom-ingredients-window")?.classList.contains("open")).toBe(true);
-
-  localStorage.removeItem("pourPlus");
-  cleanup();
-});
-
 it("opens the ice list when the search names the ice group", () => {
   localStorage.setItem("pourPlus", "1");
   render(

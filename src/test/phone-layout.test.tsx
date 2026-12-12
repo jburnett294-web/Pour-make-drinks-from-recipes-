@@ -55,6 +55,20 @@ it("fits the Community screen inside a phone width", () => {
   expect(rule(".community-sort-chip {")).toContain("36px");
 });
 
+it("lights no rail chip from a leftover hover", () => {
+  // A thumb leaves no hover behind, and Chrome can leave one on the icon you just
+  // left. Only a hovering pointer may light a chip, so the rail marks one screen.
+  expect(phoneBlock).toMatch(/@media \(hover: hover\) \{\s*\.side \.filters \.chip:hover/);
+  expect(css).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.custom-home:hover/);
+});
+
+it("keeps the rail chip of the open screen lit", () => {
+  // A phone tap leaves no hover behind, so the pressed chip must stay filled:
+  // the phone block may not paint it back as a plain card.
+  expect(baseRule('.chip[aria-pressed="true"]')).toContain("background: var(--foreground)");
+  expect(phoneBlock).not.toContain('.side .filters .chip[aria-pressed="true"] { background: var(--card)');
+});
+
 it("pins every screen to the phone frame", () => {
   const frame = rule("&.frame-open {");
   expect(frame).toContain("position: fixed");

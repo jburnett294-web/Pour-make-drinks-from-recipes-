@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import type { PlannedDrink } from "@/lib/drink-builder";
 import { MIXOLOGY_PROMPTS, type MixologyAnswer } from "@/lib/assistant-types";
-import { suggestFor, type SpellSuggestion } from "@/lib/spellcheck";
 
 type Props = {
   value: string;
-  labels: readonly string[];
   answer: MixologyAnswer | null;
   isSubscriber: boolean;
   onRequestSubscription: () => void;
@@ -19,12 +17,11 @@ type Props = {
 };
 
 /**
- * The Mixology Assistant box, with the ingredient spell helper.
+ * The Mixology Assistant box.
  * The answer sits under the box, so the next step is always in view.
  */
 export function DrinkRequest({
   value,
-  labels,
   answer,
   isSubscriber,
   onRequestSubscription,
@@ -36,11 +33,6 @@ export function DrinkRequest({
 }: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const replyRef = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number; at: number; maxDy: number; collapsed: boolean } | null>(null);
-  const [caret, setCaret] = useState(0);
-
-  const suggestions = useMemo(() => suggestFor(value, caret, labels, 1), [value, caret, labels]);
-  const suggestion = suggestions[0];
 
   // A new answer comes into view, so the pour button is never lost below the phone.
   useEffect(() => {
@@ -48,25 +40,6 @@ export function DrinkRequest({
     const timer = window.setTimeout(() => replyRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 80);
     return () => window.clearTimeout(timer);
   }, [answer]);
-
-  const syncCaret = () => {
-    const area = areaRef.current;
-    if (!area) return;
-    const next = area.selectionStart ?? 0;
-    setCaret((current) => (current === next ? current : next));
-  };
-
-  const accept = (pick: SpellSuggestion) => {
-    const next = value.slice(0, pick.start) + pick.text + value.slice(pick.end);
-    onChange(next);
-    const nextCaret = pick.start + pick.text.length;
-    setCaret(nextCaret);
-    const area = areaRef.current;
-    if (area) {
-      area.focus();
-      window.requestAnimationFrame?.(() => area.setSelectionRange(nextCaret, nextCaret));
-    }
-  };
 
   const usePrompt = (prompt: string) => {
     if (busy) return;
@@ -108,63 +81,9 @@ export function DrinkRequest({
           value={value}
           maxLength={300}
           rows={2}
-          aria-autocomplete="list"
           placeholder="Ask for a drink idea, or list what you have…"
-          onChange={(event) => {
-            onChange(event.target.value);
-            setCaret(event.target.selectionStart ?? event.target.value.length);
-          }}
-          onSelect={syncCaret}
-          onClick={syncCaret}
-          onKeyUp={syncCaret}
-          onScroll={syncCaret}
-          onPointerDown={(event) => {
-            const area = event.currentTarget;
-            swipe.current = {
-              x: event.clientX,
-              y: event.clientY,
-              at: Date.now(),
-              maxDy: 0,
-              // A word is only replaced when no text was selected to start with.
-              collapsed: area.selectionStart === area.selectionEnd,
-            };
-          }}
-          onPointerMove={(event) => {
-            const start = swipe.current;
-            if (start) start.maxDy = Math.max(start.maxDy, Math.abs(event.clientY - start.y));
-          }}
-          onPointerUp={(event) => {
-            const start = swipe.current;
-            swipe.current = null;
-            if (!start || !suggestion) return;
-            const area = event.currentTarget;
-            const dx = event.clientX - start.x;
-            const ms = Date.now() - start.at;
-            const level = Math.max(start.maxDy, Math.abs(event.clientY - start.y)) <= 16;
-            // A deliberate flick: over 100px right, level, quick, and no text selected
-            // while it runs. A slow drag that selects text fails these tests.
-            if (dx < 100 || !level || ms < 80 || ms > 350) return;
-            if (!start.collapsed || area.selectionStart !== area.selectionEnd) return;
-            accept(suggestion);
-          }}
-          onPointerCancel={() => {
-            swipe.current = null;
-          }}
+          onChange={(event) => onChange(event.target.value)}
         />
-        {suggestion ? (
-          <div className="custom-spell-row">
-            <span className="custom-spell-label">Did you mean</span>
-            <button
-              type="button"
-              className="custom-spell"
-              title="Swipe right or tap to use this word"
-              aria-label={`Use the suggestion ${suggestion.text}`}
-              onClick={() => accept(suggestion)}
-            >
-              {suggestion.text}
-            </button>
-          </div>
-        ) : null}
       </div>
 
       {!answer ? promptChips("Starter questions") : null}

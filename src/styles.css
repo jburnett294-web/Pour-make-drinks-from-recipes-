@@ -217,6 +217,16 @@
 }
 
 @keyframes screen-fade { from { opacity: 0; } to { opacity: 1; } }
+/* A category opens: its drink bubbles grow out toward the reader. */
+@keyframes drink-expand {
+  from { opacity: 0; transform: scale(0.6) translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+/* Back: every drink bubble shrinks up into the category bubble above it. */
+@keyframes drink-gather {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.18) translateY(-38vh); }
+}
 @keyframes screen-exit {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(-12px) scale(0.99); }
@@ -417,6 +427,8 @@
   .profile-shelf-row small { color: var(--muted-foreground); font-size: 0.76rem; }
   .profile-shelf-item { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: stretch; }
   .profile-shelf-item .download-drink { align-self: stretch; height: auto; }
+  /* A bought drink cannot be removed, so its row has no second column. */
+  .profile-downloaded-list .profile-purchased-item { grid-template-columns: minmax(0, 1fr); }
   .profile-shelf-ingredients { color: var(--muted-foreground); font-size: 0.74rem; line-height: 1.35; overflow-wrap: anywhere; }
   .profile-done { align-self: stretch; }
   .community-heading p { margin: 0 0 6px; color: var(--primary); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -547,10 +559,13 @@
   /* The recipe list is long, so the picker gives it the room and keeps a way back to the book. */
   .custom-home { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 auto 8px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--card); color: var(--foreground); }
   .custom-home svg { display: block; }
-  /* The drinks game's rail icon reads selected while the playground is open, and
-     turns white on hover, the same as the category icons beside it. */
-  .custom-home.active,
-  .custom-home:hover { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+  /* The drinks game's rail icon reads selected while the playground is open. */
+  .custom-home.active { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+  /* A mouse may light it before the click. A thumb has no hover, and Chrome can
+     leave one behind, which lit two rail icons at once after a fast switch. */
+  @media (hover: hover) and (pointer: fine) {
+    .custom-home:hover { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+  }
   .custom-inline, .all-drinks-inline { grid-column: 2; min-width: 0; }
   .custom-inline.exiting { animation: screen-exit 0.2s ease-in both; pointer-events: none; }
   .main.swapping > .stage, .main.swapping > .panel { animation: screen-exit 0.2s ease-in both; pointer-events: none; }
@@ -575,6 +590,14 @@
     .all-drinks-bubbles .category-chip-wrap:nth-child(3n),
     .all-drinks-bubbles .category-chip-wrap:last-child:nth-child(3n + 1) { width: 100%; }
   }
+  /* The side menu's drink list, in the page between Sweet and Sodas. It scrolls
+     inside its own card, so the rest of the honeycomb stays in reach. */
+  .book-list-menu { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); }
+  .book-list-title { margin: 0; padding: 0 4px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+  .book-list-rows { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+  .book-list-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.86rem; font-weight: 600; text-align: left; cursor: pointer; }
+  .book-list-row:active { background: color-mix(in oklch, var(--foreground) 6%, var(--card)); }
+  .book-list-row .lk { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); }
   /* The drinks screen: a category bubble is the heading, and its drinks sit under it.
      It enters with a short expand, so the bubble reads as the screen's start. */
   .custom-menu.book-list-open { display: flex; flex-direction: column; min-height: 0; animation: screen-enter 0.24s ease-out both; }
@@ -875,16 +898,8 @@
   .custom-description { display: block; width: 100%; height: 84px; min-height: 84px; max-height: 84px; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; line-height: 1.4; resize: none; overflow-y: hidden; scrollbar-width: none; }
   .custom-description::-webkit-scrollbar { width: 0; height: 0; }
   .custom-description:focus-visible { outline: none; }
-  /* The sentence box holds the spell helper: a chip that follows the caret. */
   .custom-request { position: relative; }
   .custom-request .custom-description { touch-action: pan-y; }
-  .custom-request:has(.custom-spell) .custom-description { border-color: var(--primary); }
-  /* The suggestion sits in its own row under the box, so a phone keyboard never hides it. */
-  .custom-spell-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-  .custom-spell-label { color: var(--muted-foreground); font-size: 0.74rem; font-weight: 700; }
-  .custom-search-spell { margin-top: 6px; }
-  .custom-spell { display: inline-flex; align-items: center; max-width: 100%; margin: 0; padding: 2px 8px; border: 1px solid var(--primary); border-radius: 999px; background: var(--card); color: var(--primary); font: inherit; font-size: 0.78rem; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-  .custom-spell::after { content: "→"; margin-left: 4px; }
   .custom-splash-amounts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 6px; background: color-mix(in srgb, var(--card) 92%, transparent); }
   .custom-amount { min-height: 30px; padding: 4px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 0.78rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
   .custom-amount.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, var(--card)); color: var(--primary); }
@@ -1051,9 +1066,14 @@
     .side .category-icon { display: inline-flex; align-items: center; justify-content: center; }
     .side .category-label, .side .lkf, .side .list-flyout.closed, .side .relock, .side .end-demo .lbl { display: none; }
     .side .filters .chip[aria-pressed="true"]::after { display: none; content: none; }
-    .side .filters .chip[aria-pressed="true"] { background: var(--card); color: var(--foreground); border-color: var(--border); }
+    /* The chip of the screen on show stays lit after a tap elsewhere: a phone has
+       no hover to hold it, and the rail must still mark where the reader is. */
     .side .filters .chip[aria-expanded="true"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
-    .side .filters .chip:hover { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+    /* Only a hovering pointer lights a chip: a thumb leaves no hover behind, so
+       the rail never shows two screens as selected. */
+    @media (hover: hover) {
+      .side .filters .chip:hover { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+    }
     .side .filters .chip:active { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
     .side .list-flyout:not(.closed) { display: flex; position: absolute; top: var(--flyout-top, 0); left: calc(100% + 8px); z-index: 30; width: min(250px, calc(100vw - 76px)); max-height: 55vh; overflow: hidden; gap: 0; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-card); }
     .side .recipe-list { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; padding: 8px; }
@@ -1189,7 +1209,23 @@
     &.frame-open .main > .panel { min-height: 0; overflow-y: auto; }
     .all-drinks-inline .custom-screen { display: flex; height: 100%; min-height: 0; }
     .all-drinks-inline .custom-menu { flex: 1 1 auto; min-width: 0; min-height: 0; }
-    .all-drinks-inline .all-drink-recipes { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+    /* A category's drinks are a honeycomb like the menu: two bubbles side by side,
+       then one centered, inside the same scrolling box. */
+    .all-drinks-inline .all-drink-recipes { flex: 1 1 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+    .all-drinks-inline .all-drink-recipes .all-drink-entry { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-card); animation: drink-expand 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .all-drinks-inline .all-drink-recipes .all-drink-entry:nth-child(3n),
+    .all-drinks-inline .all-drink-recipes .all-drink-entry:last-of-type:nth-child(3n + 1) { grid-column: 1 / -1; justify-self: center; width: 78%; }
+    .all-drinks-inline .all-drink-entry .all-drink-recipe { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .all-drinks-inline .all-drink-entry .all-drink-recipe > .lk { position: absolute; top: 0; right: 0; margin: 0; }
+    .all-drinks-inline .all-drink-entry .all-drink-glass { width: 34px; height: 34px; flex: none; border-radius: 10px; }
+    .all-drinks-inline .all-drink-entry .all-drink-glass svg { width: 20px; height: 20px; }
+    .all-drinks-inline .all-drink-entry .community-recipe-copy strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.86rem; line-height: 1.16; }
+    .all-drinks-inline .all-drink-entry .community-recipe-copy small { font-size: 0.66rem; line-height: 1.2; }
+    .all-drinks-inline .all-drink-entry .all-drink-actions { gap: 5px; }
+    .all-drinks-inline .all-drink-entry .all-drink-actions > button { flex: 1; min-width: 0; min-height: 32px; border-radius: 10px; }
+    .all-drinks-inline .all-drink-entry .all-drink-actions svg { width: 15px; height: 15px; }
+    /* Back gathers every drink bubble into the category bubble it came from. */
+    .all-drinks-inline .all-drink-recipes.gathering .all-drink-entry { animation: drink-gather 0.22s ease-in both !important; animation-delay: 0ms !important; }
     .custom-screen .custom-back { min-height: 40px; padding: 0; font-size: 0; }
     .custom-heading { margin: 8px 0 10px; }
     .custom-heading p { margin-bottom: 3px; font-size: 0.72rem; }
@@ -1210,7 +1246,6 @@
     .custom-wing-dot { width: 7px; height: 7px; }
     .custom-wing.left { left: auto; right: calc(100% + 5px); }
     .custom-wings svg { stroke-width: 2.25; }
-    .custom-spell { font-size: 0.74rem; }
     .custom-controls { display: flex; flex: 1; flex-direction: column; width: 100%; min-height: 0; max-height: none; overflow: visible; padding-right: 0; }
     .custom-name-label { margin-bottom: 4px; font-size: 0.82rem; }
     .custom-name { min-height: 40px; padding: 6px 9px; font-size: 0.9rem; }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
@@ -20,7 +20,9 @@ afterEach(() => {
   window.localStorage?.clear();
 });
 
-const railButton = (name: string | RegExp) => screen.getAllByRole("button", { name })[0]!;
+// The book's category bubbles carry the same names as the rail, so read the rail itself.
+const rail = () => document.querySelector("#side") as HTMLElement;
+const railButton = (name: string | RegExp) => within(rail()).getAllByRole("button", { name })[0]!;
 
 // Exactly one thing in the rail is marked at a time: the screen you are on.
 describe("rail selection", () => {
@@ -44,7 +46,7 @@ describe("rail selection", () => {
     renderApp();
     // Community is a paid category: take the demo subscription so the click opens it.
     fireEvent.click(railButton(/^Community$/));
-    fireEvent.click(railButton(/^Subscribe for/i));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Subscribe for/i })[0]!);
     act(() => {
       vi.advanceTimersByTime(1300);
     });

@@ -33,7 +33,7 @@ it("opens a profile page from the person button on the Community heading", () =>
   expect(page).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Your pours" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Saved drinks" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Downloaded drinks" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Purchased drinks" })).toBeTruthy();
 
   // The name can be changed, and the page closes again.
   fireEvent.click(screen.getByRole("button", { name: "Edit name" }));

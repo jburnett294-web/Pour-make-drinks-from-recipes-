@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
@@ -97,7 +97,7 @@ it("takes a drink you saved off the list and keeps it off", () => {
   expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 });
 
-it("keeps the bin beside every drink you saved, inside your own categories too", () => {
+it("keeps the bin beside every drink you saved, inside your own categories too", async () => {
   seedSavedDrink();
   renderBook();
   // The add box lives on the honeycomb menu; a new category does not jump away.
@@ -109,7 +109,9 @@ it("keeps the bin beside every drink you saved, inside your own categories too",
   expect(screen.queryAllByRole("button", { name: /from your drinks$/ })).toHaveLength(0);
 
   // Back on the full list the saved drink keeps its bin, and no dropdown is left behind.
+  // The drinks gather into the category bubble before the menu returns.
   back();
+  await waitFor(() => expect(categories()).toBeTruthy());
   openAll();
   expect(screen.queryAllByRole("combobox")).toHaveLength(0);
   expect(screen.getAllByRole("button", { name: /from your drinks$/ })).toHaveLength(1);

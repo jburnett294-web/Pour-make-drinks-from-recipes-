@@ -37,14 +37,14 @@ describe("community shelf", () => {
     expect(within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ })).toBeTruthy();
     // The shelves moved to the profile: Community keeps the board only.
     expect(within(shelf).queryByRole("heading", { name: "Saved drinks" })).toBeNull();
-    expect(within(shelf).queryByRole("heading", { name: "Downloaded drinks" })).toBeNull();
+    expect(within(shelf).queryByRole("heading", { name: "Purchased drinks" })).toBeNull();
 
     // …and the profile holds them, with their empty states.
     fireEvent.click(within(shelf).getByRole("button", { name: "Open your profile" }));
     const profile = screen.getByRole("region", { name: "Guest" });
     expect(within(profile).getByRole("heading", { name: "Saved drinks" })).toBeTruthy();
-    expect(within(profile).getByRole("heading", { name: "Downloaded drinks" })).toBeTruthy();
-    expect(within(profile).getByText(/nothing downloaded yet/i)).toBeTruthy();
+    expect(within(profile).getByRole("heading", { name: "Purchased drinks" })).toBeTruthy();
+    expect(within(profile).getByText(/nothing purchased yet/i)).toBeTruthy();
   });
 
   it("ranks the community's drinks and moves a hearted one to the top", () => {
@@ -76,13 +76,20 @@ describe("community shelf", () => {
     expect(after.indexOf(`Unlike ${lastDrink}`)).toBeLessThan(names.length - 1);
   });
 
-  it("keeps downloaded drinks in a scrollable two-drink list with remove buttons", () => {
+  it("keeps purchased drinks in a scrollable two-drink list with no remove buttons", () => {
     vi.useFakeTimers();
-    // The test is about the shelf: the drinks have already been bought.
-    localStorage.setItem(
-      "pourOwned",
-      JSON.stringify(RECIPES.filter((recipe) => recipe.cat === "comm").map((recipe) => recipe.id)),
-    );
+    // The drinks are already bought: a bought drink leaves the board, and the
+    // profile holds the ones kept on the shelf.
+    const kept = ["Limeade", "Cucumber Rose Water", "Mezcal Orange"].map((name, index) => ({
+      id: `shelf-${index}`,
+      name,
+      ingredients: [],
+      totalOz: 4,
+      glass: "Highball · 12 oz",
+      method: "shake",
+    }));
+    localStorage.setItem("pourDownloaded", JSON.stringify(kept));
+    localStorage.setItem("pourOwned", JSON.stringify(kept.map((drink) => drink.id)));
     renderApp();
     fireEvent.click(railButton(/^Community$/));
     fireEvent.click(railButton(/^Subscribe for/i));
@@ -96,23 +103,18 @@ describe("community shelf", () => {
 
     const shelf = screen.getByRole("region", { name: /community recipes/i });
     const board = within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ }).closest("section")!;
-    const downloadButtons = within(board).getAllByRole("button", { name: /^Download / });
-    expect(downloadButtons.length).toBeGreaterThanOrEqual(3);
-    for (const button of downloadButtons.slice(0, 3)) {
-      fireEvent.click(button);
-    }
+    // The board offers no download button: a drink you can download is already
+    // yours, so its row has left the board.
+    expect(within(board).queryByRole("button", { name: /^Download / })).toBeNull();
 
     fireEvent.click(within(shelf).getByRole("button", { name: "Open your profile" }));
-    const downloadedSection = screen.getByRole("heading", { name: "Downloaded drinks" }).closest("section")!;
-    const list = downloadedSection.querySelector("ul.profile-downloaded-list");
+    const purchasedSection = screen.getByRole("heading", { name: "Purchased drinks" }).closest("section")!;
+    const list = purchasedSection.querySelector("ul.profile-downloaded-list");
     expect(list).toBeTruthy();
+    expect(list!.querySelectorAll("li")).toHaveLength(3);
 
-    const removeButtons = within(downloadedSection).getAllByRole("button", { name: /^Remove .* from downloaded drinks$/ });
-    expect(removeButtons).toHaveLength(3);
-    expect(removeButtons[0]!.className).toContain("profile-shelf-remove");
-    expect(removeButtons[0]!.className).not.toContain("selected");
-
-    fireEvent.click(removeButtons[0]!);
-    expect(within(downloadedSection).getAllByRole("button", { name: /^Remove .* from downloaded drinks$/ })).toHaveLength(2);
+    // A purchase cannot be removed: no bin sits beside any bought drink.
+    expect(within(purchasedSection).queryAllByRole("button", { name: /^Remove / })).toHaveLength(0);
+    expect(purchasedSection.querySelectorAll(".profile-shelf-remove")).toHaveLength(0);
   });
 });

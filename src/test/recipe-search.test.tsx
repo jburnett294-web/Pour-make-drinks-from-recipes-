@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
@@ -61,7 +61,7 @@ it("says when nothing matches, and clears back to the whole list", () => {
   expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 });
 
-it("only searches inside the category that is open", () => {
+it("only searches inside the category that is open", async () => {
   renderApp();
   openCategory("Sodas");
   expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(10);
@@ -73,8 +73,10 @@ it("only searches inside the category that is open", () => {
   );
   expect(narrowed).toEqual(["Dirty Grape Soda"]);
 
-  // A new category starts with an empty box.
+  // A new category starts with an empty box. The drinks gather first, so the menu
+  // comes back a beat after the tap.
   fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+  await waitFor(() => expect(categories()).toBeTruthy());
   openCategory("Sweet");
   expect((search() as HTMLInputElement).value).toBe("");
 });

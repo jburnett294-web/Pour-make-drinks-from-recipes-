@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
 
@@ -59,13 +59,43 @@ it("starts the board again at ten drinks after a trip to another screen", async 
   fireEvent.click(within(rail()).getByRole("button", { name: "Community" }));
   const rows = () => document.querySelectorAll(".community-top-rated .community-made-row").length;
   expect(rows()).toBe(10);
-  fireEvent.click(screen.getByRole("button", { name: "Show 10 more" }));
-  expect(rows()).toBe(20);
+  fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+  expect(rows()).toBe(35);
 
   fireEvent.click(within(rail()).getByRole("button", { name: "Pour Playground" }));
   await waitFor(() => expect(document.querySelector(".community-screen")).toBeNull());
   fireEvent.click(within(rail()).getByRole("button", { name: "Community" }));
   expect(rows()).toBe(10);
+});
+
+it("keeps the book open when the reader switches back before the fade ends", () => {
+  vi.useFakeTimers();
+  localStorage.setItem("pourPlus", "1");
+  render(<App />);
+  const railButton = (name: string) => within(rail()).getByRole("button", { name });
+
+  // Community, then the book, then Community again while the book is still fading.
+  fireEvent.click(railButton("Community"));
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
+  fireEvent.click(railButton("All drinks"));
+  act(() => {
+    vi.advanceTimersByTime(120);
+  });
+  fireEvent.click(railButton("Community"));
+  act(() => {
+    vi.advanceTimersByTime(120);
+  });
+  fireEvent.click(railButton("All drinks"));
+  act(() => {
+    vi.advanceTimersByTime(800);
+  });
+
+  // The book is the screen on show: no late timer may drop back to the playground.
+  expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
+  expect(document.querySelector(".custom-inline")).toBeNull();
+  vi.useRealTimers();
 });
 
 it("takes the arrow back to Community", async () => {

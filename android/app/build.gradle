@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId "app.pour.drinks"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 17
+        versionCode 27
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

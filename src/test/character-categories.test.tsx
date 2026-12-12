@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 import { RECIPES } from "@/lib/recipes";
@@ -57,7 +57,7 @@ const savedDrink = (id: string, name: string, labels: string[]) => ({
   method: "shake",
 });
 
-it("lists exactly the drinks that read that way, the sodas and your own alike", () => {
+it("lists exactly the drinks that read that way, the sodas and your own alike", async () => {
   // Boozy sits behind Pour Plus, so its list opens with the unlock saved.
   localStorage.setItem("pourPlus", "1");
   const saved = [
@@ -91,9 +91,11 @@ it("lists exactly the drinks that read that way, the sodas and your own alike", 
     expect(expected.some((name) => /^Dirty /.test(name))).toBe(false);
     // Your own drinks are filed by what they read.
     expect(expected).toContain(mine[label]);
-    // Back on the honeycomb, the chip still marks the category you just read.
+    // Back on the honeycomb, no chip looks chosen: the menu is a chooser.
+    // The drinks gather into the category bubble first, so the menu returns later.
     back();
-    expect(within(categories()).getByRole("button", { name: label }).getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(categories()).toBeTruthy());
+    expect(within(categories()).getByRole("button", { name: label }).getAttribute("aria-pressed")).toBe("false");
   }
 });
 
@@ -132,17 +134,19 @@ it("draws each category with the same mark the playground uses", () => {
   expect(within(categories()).getByRole("button", { name: "Sweet" }).querySelectorAll(".category-icon svg circle")).toHaveLength(1);
 });
 
-it("keeps each free drink in its own category", () => {
+it("keeps each free drink in its own category", async () => {
   localStorage.setItem("pourPlus", "1");
   openBook();
   openCategory("Boozy");
   // A soda, a juice, a sweet drink and a healthy drink each read one category.
   expect(listed()).toEqual([]);
   back();
+  await waitFor(() => expect(categories()).toBeTruthy());
 
   for (const label of ["Sodas", "Juices", "Sweet", "Healthy"]) {
     openCategory(label);
     expect(listed()).toHaveLength(10);
     back();
+    await waitFor(() => expect(categories()).toBeTruthy());
   }
 });

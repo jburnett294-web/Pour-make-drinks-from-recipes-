@@ -1,15 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
-import { RECIPES } from "@/lib/recipes";
-
-// These tests read the download ranking, so every community drink is already bought.
-beforeEach(() => {
-  localStorage.setItem(
-    "pourOwned",
-    JSON.stringify(RECIPES.filter((recipe) => recipe.cat === "comm").map((recipe) => recipe.id)),
-  );
-});
 
 // Rendering a hundred drinks is slow, and slower still when the whole suite runs.
 const SLOW = { timeout: 90000 };
@@ -40,9 +31,9 @@ const boardNames = () => {
 const board = () => screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ }).closest("section")!;
 
 const showAll = () => {
-  // The board holds ten at a time; ask for the rest so a whole ranking can be compared.
+  // The board opens with ten; ask for the rest so a whole ranking can be compared.
   for (let click = 0; click < 12; click += 1) {
-    const more = screen.queryByRole("button", { name: /^Show \d+ more$/ });
+    const more = screen.queryByRole("button", { name: /^Show more$/ });
     if (!more) break;
     fireEvent.click(more);
   }
@@ -89,6 +80,19 @@ it("opens on the most loved drinks and switches to most recent", SLOW, () => {
   expect(new Set(byRecent)).toEqual(new Set(afterHeart));
 });
 
+it("keeps a bought drink off the board, with no download button", SLOW, () => {
+  vi.useFakeTimers();
+  // Limeade is bought, so its row leaves the board.
+  localStorage.setItem("pourOwned", JSON.stringify(["aloeveralimeade7"]));
+  render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
+  openCommunity();
+  const board = screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ }).closest("section")!;
+  expect(within(board).queryByRole("button", { name: /Limeade, shared by/ })).toBeNull();
+  expect(within(board).queryByRole("button", { name: /Limeade/ })).toBeNull();
+  // The rest of the board is still there.
+  expect(within(board).getAllByRole("button", { name: /, shared by/ })).toHaveLength(10);
+});
+
 it("ranks most downloaded by how many people kept a drink", SLOW, () => {
   vi.useFakeTimers();
   render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
@@ -100,36 +104,23 @@ it("ranks most downloaded by how many people kept a drink", SLOW, () => {
   expect(screen.getByRole("heading", { name: "Most downloaded" })).toBeTruthy();
 
   // Each row shows how many people have kept it, and the counts run high to low.
+  // A drink you have not bought carries a Buy pill, and the count sits inside it.
   const counts = within(board())
-    .getAllByRole("button", { name: /^Download |^Remove .* from downloaded drinks$/ })
+    .getAllByRole("button", { name: /^Buy / })
     .map((b) => Number(b.textContent ?? "0"));
   expect(counts.length).toBe(10);
   expect([...counts].sort((a, b) => b - a)).toEqual(counts);
-
-  // Keeping a drink lifts it above the drinks it was level with.
-  showAll();
-  const names = boardNames();
-  const last = names[names.length - 1]!;
-  const keptBefore = Number(
-    within(board()).getByRole("button", { name: `Download ${last}` }).textContent ?? "0",
-  );
-  fireEvent.click(within(board()).getByRole("button", { name: `Download ${last}` }));
-  const keptAfter = Number(
-    within(board()).getByRole("button", { name: `Remove ${last} from downloaded drinks` }).textContent ?? "0",
-  );
-  // Keeping it adds one to its count, which is what the ranking reads.
-  expect(keptAfter).toBe(keptBefore + 1);
 });
 
-it("opens holding ten and brings the rest in ten at a time", SLOW, () => {
+it("opens holding ten and adds twenty-five each time Show more is tapped", SLOW, () => {
   vi.useFakeTimers();
   render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   openCommunity();
 
   expect(boardNames()).toHaveLength(10);
-  const more = screen.getByRole("button", { name: "Show 10 more" });
+  const more = screen.getByRole("button", { name: "Show more" });
   fireEvent.click(more);
-  expect(boardNames()).toHaveLength(20);
+  expect(boardNames()).toHaveLength(35);
   // A different ranking starts again from ten.
   fireEvent.click(screen.getByRole("button", { name: "Most recent" }));
   expect(boardNames()).toHaveLength(10);
