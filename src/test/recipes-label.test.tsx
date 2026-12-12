@@ -103,8 +103,8 @@ it("makes all 40 default drinks non-removable and locks Boozy and Seasonal", () 
     expect(entries).toHaveLength(count);
     expect(entries.every((entry) => Boolean(entry.querySelector(".drink-kept")))).toBe(true);
     expect(entries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
-    // Back to the honeycomb for the next category.
-    fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+    // Collapse the inline expanded panel before opening the next category.
+    fireEvent.click(within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: catName }));
   }
 
   // Seasonal is a paid category too: its chip is locked and opens the offer.

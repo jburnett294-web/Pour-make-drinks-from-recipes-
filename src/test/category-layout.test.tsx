@@ -33,21 +33,44 @@ it("keeps the categories in the app's honeycomb, with no sideways rail", () => {
   expect(rule(".all-drinks-inline .all-drinks-filters .chip[aria-pressed=\"true\"]")).toContain("background: var(--foreground)");
   // The remove button does not widen the bubble.
   expect(chip).not.toContain("padding-right: 30px");
+
+  const label = rule(".all-drinks-inline .all-drinks-filters .category-label");
+  expect(label).toContain("overflow: visible");
+  expect(label).toContain("white-space: normal");
+  expect(label).not.toContain("text-overflow: ellipsis");
+  const sub = rule(".all-drinks-inline .all-drinks-filters .category-sub");
+  expect(sub).toContain("overflow: visible");
+  expect(sub).toContain("white-space: normal");
+  expect(sub).not.toContain("text-overflow: ellipsis");
 });
 
-it("shows a category's drinks under its honeycomb bubble", () => {
-  // The bubble is the screen's heading, in the app's ink-on-light theme.
-  const bubble = rule(".book-category-bubble");
-  expect(bubble).toContain("background: var(--foreground)");
-  expect(bubble).toContain("color: var(--background)");
-  expect(bubble).toContain("border-radius: 24px");
-  expect(rule(".book-category-bubble .category-label")).toContain("font-weight: 800");
-  // The list screen enters with a short expand from the menu.
-  expect(rule(".custom-menu.book-list-open")).toContain("display: flex");
-  expect(rule(".custom-menu.book-list-open")).toContain("screen-enter");
-  // The back button returns to the honeycomb menu, at the app's 44px tap size.
-  expect(rule(".book-back")).toContain("border-radius: 999px");
-  expect(rule(".book-back")).toContain("min-height: 44px");
+it("extends a category's drinks inline as a borderless Droste 2-1 honeycomb", () => {
+  const panel = rule(".book-expanded-panel");
+  expect(panel).toContain("border: 0");
+  expect(panel).toContain("background: transparent");
+  expect(panel).toContain("screen-enter");
+  expect(rule(".book-expanded-head")).toContain("justify-content: center");
+  expect(rule(".book-expanded-head")).toContain("text-align: center");
+  expect(rule(".book-expanded-title")).toContain("font-weight: 800");
+  expect(css).not.toContain(".book-expanded-close");
+
+  const list = rule(".all-drinks-inline .all-drink-recipes");
+  expect(list).toContain("display: grid");
+  expect(list).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+  expect(list).toContain("overflow: visible");
+  const entry = rule(".all-drinks-inline .all-drink-recipes .all-drink-entry");
+  expect(entry).toContain("border-radius: 22px");
+  expect(entry).toContain("min-height: 58px");
+  expect(entry).toContain("flex-direction: row");
+  const glass = rule(".all-drinks-inline .all-drink-entry .all-drink-glass");
+  expect(glass).toContain("border-radius: 50%");
+  expect(glass).toContain("width: 32px");
+  const title = rule(".all-drinks-inline .all-drink-entry .community-recipe-copy strong");
+  expect(title).toContain("overflow: visible");
+  expect(title).toContain("white-space: normal");
+  expect(title).not.toContain("-webkit-line-clamp");
+  expect(rule(".all-drinks-inline .all-drink-recipes .all-drink-entry:nth-child(3n)")).toContain("width: 78%");
+  expect(rule(".all-drinks-inline .all-drink-recipes .all-drink-entry:last-of-type:nth-child(3n + 1)")).toContain("width: 78%");
 });
 
 it("keeps a category's remove button visible on a touch screen", () => {

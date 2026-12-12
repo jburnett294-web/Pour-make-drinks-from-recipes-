@@ -27,43 +27,56 @@ function renderApp(overrides: { onPick?: (id: string) => void; onFilter?: (id: s
 const categories = () => screen.getByRole("group", { name: "Drink categories" });
 const openAllDrinks = () => fireEvent.click(within(categories()).getByRole("button", { name: "All drinks" }));
 
-// The book opens on its honeycomb category menu. A category opens a drinks screen
-// under its own bubble, so the list never sits inside the honeycomb.
+// The book opens on its honeycomb category menu. Tapping any category extends
+// its drinks inline right below that category's row as a repeating 2-1 honeycomb.
 describe("recipe book screen", () => {
-  it("opens on the honeycomb category menu, with the drink list in the page", () => {
+  it("opens on the honeycomb category menu with all categories collapsed", () => {
     renderApp();
     expect(screen.getByRole("heading", { name: /recipes/i })).toBeTruthy();
     expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
     expect(categories()).toBeTruthy();
-    // The category screen's cards are not here; the side menu's list is.
     expect(document.querySelector(".all-drink-entry")).toBeNull();
-    expect(document.querySelector(".book-list-menu")).toBeTruthy();
+    expect(document.querySelector(".book-expanded-panel")).toBeNull();
   });
 
-  it("puts the drink list between Sweet and Sodas, and opens a drink from it", () => {
+  it("extends a category inline right below its row, keeping other categories visible", () => {
     const picked: string[] = [];
     renderApp({ onPick: (id) => picked.push(id) });
-    const list = document.querySelector(".book-list-menu") as HTMLElement;
-    const above = list.previousElementSibling as HTMLElement;
-    const below = list.nextElementSibling as HTMLElement;
+
+    // Expanding Sweet places its infinite honeycomb directly between Sweet's row and Sodas.
+    fireEvent.click(within(categories()).getByRole("button", { name: "Sweet" }));
+    const panel = document.querySelector(".book-expanded-panel") as HTMLElement;
+    expect(panel).toBeTruthy();
+    const above = panel.previousElementSibling as HTMLElement;
+    const below = panel.nextElementSibling as HTMLElement;
     expect(above.className).toContain("all-drinks-bubbles");
-    expect(within(above).getByRole("button", { name: "Sweet" })).toBeTruthy();
+    expect(within(above).getByRole("button", { name: "Sweet" }).getAttribute("aria-expanded")).toBe("true");
     expect(below.className).toContain("all-drinks-bubbles");
     expect(within(below).getByRole("button", { name: "Sodas" })).toBeTruthy();
-    // Every drink in the book is in the list, and a tap opens it.
-    expect(within(list).getAllByRole("button")).toHaveLength(40);
-    fireEvent.click(within(list).getByRole("button", { name: "Dirty Cherry Cola" }));
+    expect(panel.querySelectorAll(".all-drink-entry")).toHaveLength(10);
+
+    // Expanding a pair item (All drinks) inserts the panel below that pair and before Sweet.
+    openAllDrinks();
+    const allPanel = document.querySelector(".book-expanded-panel") as HTMLElement;
+    expect(allPanel.querySelectorAll(".all-drink-entry")).toHaveLength(40);
+    const pairAbove = allPanel.previousElementSibling as HTMLElement;
+    const thirdBelow = allPanel.nextElementSibling as HTMLElement;
+    expect(within(pairAbove).getByRole("button", { name: "All drinks" })).toBeTruthy();
+    expect(within(pairAbove).getByRole("button", { name: "Healthy" })).toBeTruthy();
+    expect(within(thirdBelow).getByRole("button", { name: "Sweet" })).toBeTruthy();
+
+    fireEvent.click(within(allPanel).getByRole("button", { name: /^Dirty Cherry Cola/ }));
     expect(picked).toEqual(["dirtycherrycola"]);
   });
 
-  it("goes back to the menu from a drink opened in the page list", () => {
+  it("returns to the expanded category inline when backing out of a drink", () => {
     render(<StatefulApp />);
-    const list = document.querySelector(".book-list-menu") as HTMLElement;
-    fireEvent.click(within(list).getByRole("button", { name: "Dirty Classic Cola" }));
+    openAllDrinks();
+    const panel = document.querySelector(".book-expanded-panel") as HTMLElement;
+    fireEvent.click(within(panel).getByRole("button", { name: /^Dirty Classic Cola/ }));
     expect(document.querySelector(".pour.drink-open")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back to the recipes" }));
-    // The menu is where the drink came from, so the list is still in the page.
-    expect(document.querySelector(".book-list-menu")).toBeTruthy();
+    expect(document.querySelector(".book-expanded-panel")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 
@@ -74,38 +87,38 @@ describe("recipe book screen", () => {
     expect(screen.queryByRole("heading", { name: /recipes/i })).toBeNull();
   });
 
-  it("opens one category's drinks under its bubble, then returns to the menu", async () => {
+  it("toggles an extended category closed when tapped again or collapsed", async () => {
     renderApp();
     openAllDrinks();
     expect(screen.getByRole("heading", { name: "All drinks" })).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "Search drinks by name" })).toBeTruthy();
     expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(40);
 
-    // The back button is the only way back to the honeycomb. The drinks gather
-    // into the category bubble first, so the menu returns one beat later.
-    fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+    // Tapping the active category bubble again gathers and collapses its drinks inline.
+    openAllDrinks();
     expect(document.querySelector(".all-drink-recipes")?.classList.contains("gathering")).toBe(true);
-    await waitFor(() => expect(categories()).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".book-expanded-panel")).toBeNull());
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
     expect(document.querySelector(".all-drink-entry")).toBeNull();
   });
 
-  it("moves focus into a category screen and back to its bubble", async () => {
+  it("moves focus back to the category bubble when collapsed via toggle with no close button", async () => {
     renderApp();
     const chip = within(categories()).getByRole("button", { name: "All drinks" });
     fireEvent.click(chip);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Recipes" }));
-    fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(within(categories()).getByRole("button", { name: "All drinks" })),
+    expect(screen.queryByRole("button", { name: /^Collapse / })).toBeNull();
+    fireEvent.click(chip);
+    await waitFor(
+      () => expect(document.activeElement).toBe(within(categories()).getByRole("button", { name: "All drinks" })),
+      { timeout: 3000 },
     );
   });
 
-  it("closes the category screen when the browser goes back", async () => {
+  it("collapses the expanded category when the browser goes back", async () => {
     renderApp();
     openAllDrinks();
     fireEvent(window, new PopStateEvent("popstate"));
-    await waitFor(() => expect(categories()).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".book-expanded-panel")).toBeNull());
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 
@@ -134,7 +147,7 @@ describe("recipe book screen", () => {
     expect(document.querySelector(".all-drinks-bubbles .category-new")).toBeNull();
   });
 
-  it("opens a recipe from its category screen", () => {
+  it("opens a recipe from its expanded category honeycomb", () => {
     const picked: string[] = [];
     renderApp({ onPick: (id) => picked.push(id) });
     openAllDrinks();

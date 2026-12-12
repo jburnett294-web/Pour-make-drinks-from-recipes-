@@ -130,8 +130,23 @@ describe("drink builder", () => {
     expect(plan.glass).toBe("Rocks glass");
   });
 
+  it("builds a big glass jug of apple juice with light pineapple", () => {
+    const plan = planDrink(
+      "make a big jug of juice with apple juice and light pineapple",
+      CUSTOM_INGREDIENTS,
+    )!;
+    expect(plan).not.toBeNull();
+    expect(plan.glass).toBe("Glass jug");
+    expect(plan.totalOz).toBe(196);
+    const apple = plan.pours.find((pour) => pour.id === "apple-juice")!;
+    const pineapple = plan.pours.find((pour) => pour.id === "pineapple-juice")!;
+    expect(apple.amount).toBeGreaterThan(pineapple.amount * 3);
+    expect(apple.amount + pineapple.amount).toBe(196);
+  });
+
   it("asks again when the sentence names nothing", () => {
     expect(planDrink("", BAR)).toBeNull();
     expect(planDrink("what can i make?", BAR)).toBeNull();
   });
 });
+

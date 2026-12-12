@@ -60,6 +60,7 @@ it("lights no rail chip from a leftover hover", () => {
   // left. Only a hovering pointer may light a chip, so the rail marks one screen.
   expect(phoneBlock).toMatch(/@media \(hover: hover\) \{\s*\.side \.filters \.chip:hover/);
   expect(css).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.custom-home:hover/);
+  expect(css).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.profile-button:hover/);
 });
 
 it("keeps the rail chip of the open screen lit", () => {
@@ -88,7 +89,7 @@ it("holds each screen's header still and scrolls only its content", () => {
   expect(screen).toContain("height: 100%");
   expect(screen).toContain("overflow: hidden");
   // The book.
-  expect(rule("&.frame-open .all-drinks-inline .all-drink-recipes {")).toContain("min-height: 180px");
+  expect(rule("&.frame-open .all-drinks-inline .all-drink-recipes {")).toContain("min-height: 0");
   // Community.
   expect(rule("&.frame-open .community-top-rated .community-recipes {")).toContain("max-height: none");
   // The playground.

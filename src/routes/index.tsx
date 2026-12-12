@@ -83,37 +83,21 @@ function Index() {
     (searchStr: string) => {
       const params = new URLSearchParams(searchStr);
       const next = cleanSearch(params.get("drink"), params.get("filter"));
-      void navigate({ to: ".", search: next, replace: true, resetScroll: false });
+      void navigate({ to: ".", search: withEmbed(next), replace: true, resetScroll: false });
     },
-    [navigate],
+    [navigate, withEmbed],
   );
 
+  // PourApp writes browser history snapshots directly with pushState/replaceState,
+  // which TanStack History observes to sync Route.useSearch() without conflicting flushes.
   const pourApp = (
     <PourApp
       drinkId={drink}
       filter={filter}
-      onPick={(id) => void navigate({ to: ".", search: withEmbed(cleanSearch(id, filter)) })}
-      // Backing out always lands on the Pour Playground: the address bar names no drink.
-      onHome={() =>
-        void navigate({ to: ".", search: withEmbed(cleanSearch(PLAYGROUND_DRINK, filter)) })
-      }
-      onFilter={(next) =>
-        void navigate({
-          to: ".",
-          search: withEmbed(cleanSearch(drink, next)),
-          replace: true,
-          resetScroll: false,
-        })
-      }
-      // Opening the app, or coming back after a long absence, lands on the book.
-      onRecipes={() =>
-        void navigate({
-          to: ".",
-          search: withEmbed(cleanSearch(PLAYGROUND_DRINK, "all")),
-          replace: true,
-          resetScroll: false,
-        })
-      }
+      onPick={() => {}}
+      onHome={() => {}}
+      onFilter={() => {}}
+      onRecipes={() => {}}
     />
   );
 

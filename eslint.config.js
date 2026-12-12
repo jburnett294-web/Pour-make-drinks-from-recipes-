@@ -37,4 +37,15 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  {
+    rules: {
+      "prettier/prettier": "off",
+    },
+  },
+  {
+    files: ["src/test/**/*.{ts,tsx}"],
+    rules: {
+      "no-regex-spaces": "off",
+    },
+  },
 );

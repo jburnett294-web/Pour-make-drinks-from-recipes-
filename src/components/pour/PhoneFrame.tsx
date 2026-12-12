@@ -488,7 +488,8 @@ export function PhoneFrame({
     if (screen === "app") {
       try {
         const win = iframeRef.current?.contentWindow;
-        if (win && win.history.length > 1) {
+        const seq = (win?.history.state as { __pourNav?: { seq?: number } } | null)?.__pourNav?.seq ?? 0;
+        if (win && (seq > 0 || (win.history.state == null && win.history.length > 1))) {
           win.history.back();
           return;
         }

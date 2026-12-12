@@ -9,7 +9,7 @@ const openBook = () => {
 const categories = () => screen.getByRole("group", { name: "Drink categories" });
 const openCategory = (name: string) =>
   fireEvent.click(within(categories()).getByRole("button", { name }));
-const back = () => fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+const back = () => fireEvent.click(document.querySelector('.all-drinks-bubbles .chip[aria-expanded="true"]') as HTMLButtonElement);
 const addCategory = (name: string) => {
   fireEvent.change(screen.getByRole("textbox", { name: "New category name" }), { target: { value: name } });
   fireEvent.click(screen.getByRole("button", { name: "Add this category" }));

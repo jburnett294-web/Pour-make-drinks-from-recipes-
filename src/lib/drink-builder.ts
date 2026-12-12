@@ -48,25 +48,49 @@ const FILLER = new Set(
     "its please thanks thank want wanna looking look use using anything something any ideas idea recipe recipes " +
     "drink drinks cocktail cocktails bar fridge kitchen home household pantry ingredients ingredient list here " +
     "them they be will juice juices left leftover bottle bottles can cans cup cups oz ml splash little bit fresh " +
-    "frozen ripe cold warm good great nice " +
+    "frozen ripe cold warm hot big small large medium tiny short light heavy mostly dominant dominate extra double " +
+    "touch hint dash half equal part parts good great nice " +
     // Glass words say how to serve the drink, not what is in it.
     "glass glasses rocks tumbler highball collins coupe martini cocktail tall flute wine mug dispenser pumpkin jug " +
-    "old fashioned serve served nick nora"
+    "pitcher carafe bowl gallon cooler old fashioned serve served nick nora"
   ).split(" "),
 );
 
+const LIGHT_MODIFIER = new Set(["light", "splash", "touch", "hint", "little", "dash"]);
+const HEAVY_MODIFIER = new Set(["mostly", "dominant", "dominate", "extra", "double"]);
+
 /** The glass a request names, if it names one. */
 const GLASS_NAMES: Array<[RegExp, string]> = [
-  [/\b(?:rocks|tumbler)\b|\bold fashioned\b/, "Rocks glass"],
-  [/\b(?:highball|collins)\b|\btall glass\b/, "Highball glass"],
-  [/\bflute\b|\bchampagne glass\b/, "Flute glass"],
+  [/\b(?:dispenser|pumpkin|jug|pitcher|carafe|punch\s*bowl|gallon|cooler)\b/, "Glass jug"],
+  [/\b(?:rocks|tumbler|lowball)\b|\bold fashioned\b/, "Rocks glass"],
+  [/\b(?:highball|collins)\b|\btall\s+(?:glass|cup)\b/, "Highball glass"],
+  [/\bflute\b|\bchampagne\s+glass\b/, "Flute glass"],
   [/\bcoupe\b/, "Coupe glass"],
   [/\bmartini\b/, "Martini glass"],
-  [/\bwine glass\b/, "Wine glass"],
-  [/\bmug\b/, "Mug"],
-  [/\bdispenser\b|\bpumpkin\b|\bjug\b/, "Glass jug"],
-  [/\bcocktail glass\b|\bnick and nora\b/, "Cocktail glass"],
+  [/\bwine\s+glass\b/, "Wine glass"],
+  [/\bmug\b|\bcopper\s+mug\b/, "Mug"],
+  [/\bcocktail\s+glass\b|\bnick\s+and\s+nora\b/, "Cocktail glass"],
 ];
+
+export function normalizeGlassLabel(name: string): string {
+  const cleanName = name.trim().toLowerCase();
+  if (!cleanName) return "Highball glass";
+  for (const label of Object.keys(GLASS_OZ)) {
+    if (label.toLowerCase() === cleanName) return label;
+  }
+  for (const [test, glass] of GLASS_NAMES) {
+    if (test.test(cleanName)) return glass;
+  }
+  if (/rocks|old/i.test(cleanName)) return "Rocks glass";
+  if (/cocktail|nick/i.test(cleanName)) return "Cocktail glass";
+  if (/coupe/i.test(cleanName)) return "Coupe glass";
+  if (/martini/i.test(cleanName)) return "Martini glass";
+  if (/flute|champagne/i.test(cleanName)) return "Flute glass";
+  if (/wine/i.test(cleanName)) return "Wine glass";
+  if (/mug/i.test(cleanName)) return "Mug";
+  if (/jug|pitcher|dispenser|punch|gallon/i.test(cleanName)) return "Glass jug";
+  return "Highball glass";
+}
 
 function askedGlass(text: string): string | null {
   for (const [test, glass] of GLASS_NAMES) if (test.test(text)) return glass;
@@ -83,7 +107,7 @@ const SPIRIT_SHARE: Record<string, number> = {
   "Flute glass": 1.5,
   "Wine glass": 1.5,
   Mug: 2,
-  "Glass jug": 8,
+  "Glass jug": 16,
 };
 const SPIRIT = new Set(["liquors", "liqueurs", "wines"]);
 const isLiquid = (pour: PlannedPour) => !PORTION_CATEGORIES.has(pour.category) && pour.category !== "ice";
@@ -103,7 +127,8 @@ function fillGlass(pours: PlannedPour[], glass: string): PlannedPour[] | null {
   const fillerSum = fillers.reduce((sum, pour) => sum + pour.amount, 0);
   if (fillerSum <= 0) return null;
 
-  const spiritBudget = Math.min(SPIRIT_SHARE[glass] ?? 2, target - fillers.length * 0.5);
+  const spiritBudget =
+    spirits.length > 0 ? Math.min(SPIRIT_SHARE[glass] ?? 2, target - fillers.length * 0.5) : 0;
   const fillerBudget = target - spiritBudget;
   const share = (pour: PlannedPour, sum: number, budget: number) =>
     Math.max(0.5, Math.round((pour.amount / sum) * budget * 2) / 2);
@@ -142,6 +167,30 @@ export function fitPours(pours: PlannedPour[], targetOz: number): PlannedPour[] 
     if (!isLiquid(pour)) continue;
     next[index] = { ...pour, amount: Math.max(0.5, Math.round(pour.amount * factor * 2) / 2) };
   }
+  const laid = next.filter(isLiquid);
+  const diff = Math.round((targetOz - laid.reduce((sum, pour) => sum + pour.amount, 0)) * 2) / 2;
+  if (diff !== 0) {
+    const biggest = laid.slice().sort((a, b) => b.amount - a.amount)[0];
+    if (biggest) {
+      const at = next.indexOf(biggest);
+      next[at] = { ...biggest, amount: Math.max(0.5, biggest.amount + diff) };
+    }
+  }
+  return next;
+}
+
+/**
+ * Scales pours cleanly to a target glass capacity when total liquid exceeds it
+ * or when explicit glass scaling is requested.
+ */
+export function scalePoursToTarget(pours: PlannedPour[], targetOz: number): PlannedPour[] {
+  const total = pours.filter(isLiquid).reduce((sum, pour) => sum + pour.amount, 0);
+  if (total <= 0) return pours.map((pour) => ({ ...pour }));
+  const factor = targetOz / total;
+  const next = pours.map((pour) => {
+    if (!isLiquid(pour)) return { ...pour };
+    return { ...pour, amount: Math.max(0.5, Math.round(pour.amount * factor * 2) / 2) };
+  });
   const laid = next.filter(isLiquid);
   const diff = Math.round((targetOz - laid.reduce((sum, pour) => sum + pour.amount, 0)) * 2) / 2;
   if (diff !== 0) {
@@ -286,12 +335,25 @@ export function planDrink(request: string, catalogue: readonly CatalogueItem[]):
       }
     }
     if (matched) {
+      const prev1 = at > 0 ? tokens[at - 1]!.word : "";
+      const prev2 = at > 1 ? tokens[at - 2]!.word : "";
+      const modifier = prev1 === "of" || prev1 === "on" ? prev2 : prev1;
+      const baseAmount = AMOUNT_BY_CATEGORY[matched.category] ?? GUESSED_AMOUNT;
+      const isLiquidItem = !PORTION_CATEGORIES.has(matched.category) && matched.category !== "ice";
+      let amount = baseAmount;
+      if (isLiquidItem) {
+        if (LIGHT_MODIFIER.has(modifier)) {
+          amount = Math.max(0.5, Math.round(baseAmount * 0.25 * 2) / 2);
+        } else if (HEAVY_MODIFIER.has(modifier)) {
+          amount = Math.round(baseAmount * 2.5 * 2) / 2;
+        }
+      }
       add({
         id: matched.id,
         label: matched.label,
         color: matched.color,
         category: matched.category,
-        amount: AMOUNT_BY_CATEGORY[matched.category] ?? GUESSED_AMOUNT,
+        amount,
         known: true,
       });
       at += width;

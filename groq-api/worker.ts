@@ -1,13 +1,19 @@
-import { askAdvancedAssistant } from "@/server/advanced-assistant";
+import { askAdvancedAssistant, type AdvancedContext } from "@/server/advanced-assistant";
+import type {
+  AssistantCupPreference,
+  AssistantDrinkSnapshot,
+  AssistantHistoryTurn,
+  AssistantMode,
+} from "@/lib/assistant-types";
+import { GLASSES } from "@/lib/glasses";
 
-// The standalone API for the phone build. The key is a server secret, never in the APK.
+// Standalone edge worker for the mobile APK, backed by Gemini AI. The key stays a server secret.
 type Env = {
-  GROQ_API_KEY?: string;
-  GROQ_MODEL?: string;
+  GEMINI_API_KEY?: string;
 };
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "openai/gpt-oss-120b";
+const VALID_MODES = new Set<AssistantMode>(["any", "zero-proof", "cocktail", "cafe", "wellness"]);
+const VALID_CUPS = new Set<string>(["auto", ...GLASSES.map((g) => g.label)]);
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 20;
 const hits = new Map<string, number[]>();
@@ -39,6 +45,54 @@ function limited(ip: string): boolean {
   return false;
 }
 
+function parseContext(raw: Record<string, unknown>): AdvancedContext {
+  const mode =
+    typeof raw["mode"] === "string" && VALID_MODES.has(raw["mode"] as AssistantMode)
+      ? (raw["mode"] as AssistantMode)
+      : "any";
+
+  const preferredGlass =
+    typeof raw["preferredGlass"] === "string" && VALID_CUPS.has(raw["preferredGlass"])
+      ? (raw["preferredGlass"] as AssistantCupPreference)
+      : "auto";
+
+  const history: AssistantHistoryTurn[] = [];
+  if (Array.isArray(raw["history"])) {
+    for (const entry of raw["history"].slice(-6)) {
+      if (!entry || typeof entry !== "object") continue;
+      const item = entry as Record<string, unknown>;
+      const role = item["role"] === "assistant" ? "assistant" : item["role"] === "user" ? "user" : null;
+      const text = typeof item["text"] === "string" ? item["text"].trim().slice(0, 280) : "";
+      if (!role || !text) continue;
+      const drinkName =
+        typeof item["drinkName"] === "string" ? item["drinkName"].trim().slice(0, 48) : undefined;
+      history.push({ role, text, ...(drinkName ? { drinkName } : {}) });
+    }
+  }
+
+  let currentDrink: AssistantDrinkSnapshot | null = null;
+  if (raw["currentDrink"] && typeof raw["currentDrink"] === "object") {
+    const cur = raw["currentDrink"] as Record<string, unknown>;
+    const name = typeof cur["name"] === "string" ? cur["name"].trim().slice(0, 48) : "";
+    const glass = typeof cur["glass"] === "string" ? cur["glass"].trim().slice(0, 40) : "";
+    const method = cur["method"] === "shake" ? "shake" : cur["method"] === "stir" ? "stir" : null;
+    if (name && glass && method && Array.isArray(cur["pours"])) {
+      const pours = cur["pours"]
+        .slice(0, 12)
+        .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
+        .map((p) => ({
+          label: typeof p["label"] === "string" ? p["label"].trim().slice(0, 48) : "",
+          amount: typeof p["amount"] === "number" && Number.isFinite(p["amount"]) ? p["amount"] : 1,
+          category: typeof p["category"] === "string" ? p["category"].trim().slice(0, 24) : "other",
+        }))
+        .filter((p) => p.label.length > 0 && p.amount > 0);
+      if (pours.length) currentDrink = { name, glass, method, pours };
+    }
+  }
+
+  return { mode, preferredGlass, history, currentDrink };
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === "OPTIONS") {
@@ -50,13 +104,12 @@ export default {
       return json({ error: "not_found", message: "Not found." }, 404);
     }
     if (request.method === "GET") {
-      return json({ ok: true, configured: Boolean(env.GROQ_API_KEY) });
+      return json({ ok: true, configured: Boolean(env.GEMINI_API_KEY) });
     }
     if (request.method !== "POST") {
       return json({ error: "method_not_allowed", message: "Use POST." }, 405);
     }
 
-    // The app's Pour Plus is a local demo. This marker only stops casual calls.
     if (request.headers.get("x-pour-plus") !== "1") {
       return json({ error: "pour_plus_required", message: "Advanced needs Pour Plus." }, 402);
     }
@@ -67,49 +120,35 @@ export default {
     } catch {
       return json({ error: "invalid_request", message: "Send a drink request." }, 400);
     }
+    const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
     const message =
-      body && typeof body === "object" && typeof (body as { message?: unknown }).message === "string"
-        ? (body as { message: string }).message.trim()
-        : "";
+      record && typeof record["message"] === "string" ? record["message"].trim() : "";
     if (!message) {
-      return json({ error: "invalid_request", message: "Tell me what you have first." }, 400);
+      return json({ error: "invalid_request", message: "Tell me what drink you want to make first." }, 400);
     }
-    if (message.length > 500) {
-      return json({ error: "invalid_request", message: "Keep the request short." }, 400);
+    if (message.length > 600) {
+      return json({ error: "invalid_request", message: "Keep your drink description under 600 characters." }, 400);
     }
 
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (limited(ip)) {
       return json(
-        { error: "busy", message: "Too many advanced requests. Wait a minute, or use Offline." },
+        { error: "busy", message: "Too many AI requests. Wait a minute and try again." },
         429,
       );
     }
 
-    const key = env.GROQ_API_KEY;
+    const key = env.GEMINI_API_KEY?.trim();
     if (!key) {
       return json(
-        { error: "not_configured", message: "Advanced is not available yet. Use Offline until it is set up." },
+        { error: "not_configured", message: "Gemini AI drink maker needs a server GEMINI_API_KEY configured." },
         503,
       );
     }
 
-    // The existing helper writes the same prompt and validates the answer. This
-    // small fetch replaces its Lovable address with Groq, so the app rules stay.
-    const groqFetch: typeof fetch = async (_input, init) => {
-      const requestInit = init ?? {};
-      const headers = new Headers(requestInit.headers);
-      headers.set("Authorization", `Bearer ${key}`);
-      headers.set("Content-Type", "application/json");
-      return fetch(GROQ_URL, { ...requestInit, headers });
-    };
-
     const result = await askAdvancedAssistant(message, {
       apiKey: key,
-      model: env.GROQ_MODEL?.trim() || DEFAULT_MODEL,
-      gatewayFetch: groqFetch,
-      // The model then returns one JSON object, which the app can always read.
-      jsonMode: true,
+      context: record ? parseContext(record) : {},
     });
     if (!result.ok) return json({ error: result.code, message: result.message }, result.status);
     return json(result.answer);

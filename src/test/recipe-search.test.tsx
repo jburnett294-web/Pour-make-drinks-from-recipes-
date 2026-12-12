@@ -73,10 +73,9 @@ it("only searches inside the category that is open", async () => {
   );
   expect(narrowed).toEqual(["Dirty Grape Soda"]);
 
-  // A new category starts with an empty box. The drinks gather first, so the menu
-  // comes back a beat after the tap.
-  fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
-  await waitFor(() => expect(categories()).toBeTruthy());
+  // A new category starts with an empty box.
+  openCategory("Sodas");
+  await waitFor(() => expect(document.querySelector(".book-expanded-panel")).toBeNull());
   openCategory("Sweet");
   expect((search() as HTMLInputElement).value).toBe("");
 });

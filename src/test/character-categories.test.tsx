@@ -10,7 +10,8 @@ const openBook = () =>
 const categories = () => screen.getByRole("group", { name: "Drink categories" });
 const openCategory = (name: string) =>
   fireEvent.click(within(categories()).getByRole("button", { name }));
-const back = () => fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+const back = (label: string) =>
+  fireEvent.click(within(categories()).getByRole("button", { name: label }));
 const listed = () =>
   Array.from(document.querySelectorAll(".all-drink-entry"))
     .map((entry) => entry.querySelector("strong")?.textContent ?? "");
@@ -93,9 +94,10 @@ it("lists exactly the drinks that read that way, the sodas and your own alike", 
     expect(expected).toContain(mine[label]);
     // Back on the honeycomb, no chip looks chosen: the menu is a chooser.
     // The drinks gather into the category bubble first, so the menu returns later.
-    back();
-    await waitFor(() => expect(categories()).toBeTruthy());
-    expect(within(categories()).getByRole("button", { name: label }).getAttribute("aria-pressed")).toBe("false");
+    back(label);
+    await waitFor(() =>
+      expect(within(categories()).getByRole("button", { name: label }).getAttribute("aria-pressed")).toBe("false"),
+    );
   }
 });
 
@@ -140,13 +142,13 @@ it("keeps each free drink in its own category", async () => {
   openCategory("Boozy");
   // A soda, a juice, a sweet drink and a healthy drink each read one category.
   expect(listed()).toEqual([]);
-  back();
-  await waitFor(() => expect(categories()).toBeTruthy());
+  back("Boozy");
+  await waitFor(() => expect(document.querySelector(".book-expanded-panel")).toBeNull());
 
   for (const label of ["Sodas", "Juices", "Sweet", "Healthy"]) {
     openCategory(label);
     expect(listed()).toHaveLength(10);
-    back();
-    await waitFor(() => expect(categories()).toBeTruthy());
+    back(label);
+    await waitFor(() => expect(document.querySelector(".book-expanded-panel")).toBeNull());
   }
 });

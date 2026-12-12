@@ -1,9 +1,12 @@
 import type { PlannedDrink } from "./drink-builder";
-import type { MixologyAnswer } from "./assistant-types";
+import type {
+  AssistantRequestPayload,
+  MixologyAnswer,
+} from "./assistant-types";
 
 /** The public server for the phone build, which has no API of its own. */
 const PHONE_ADVANCED_URL =
-  "https://pour-advanced-ai-3t28t6-preview.freebuff.site/api/advanced-assistant";
+  "https://ais-pre-c6evly7c3y3yiv7ync6tny-251596281500.us-west2.run.app/api/advanced-assistant";
 
 /** True inside the Android app: it loads from https://localhost and has no server. */
 function inPhoneShell(): boolean {
@@ -78,23 +81,26 @@ export function isMixologyAnswer(value: unknown): value is MixologyAnswer {
  * only a marker. A real paid release must check a subscription on the server.
  */
 export async function requestAdvancedAnswer(
-  message: string,
+  input: string | AssistantRequestPayload,
   signal?: AbortSignal,
 ): Promise<MixologyAnswer> {
+  const payloadBody: AssistantRequestPayload =
+    typeof input === "string" ? { message: input } : input;
+
   let response: Response;
   try {
     response = await fetch(advancedAssistantEndpoint(), {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Pour-Plus": "1" },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(payloadBody),
       ...(signal ? { signal } : {}),
     });
   } catch (error) {
     const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
     if (name === "AbortError") {
-      throw new AdvancedAssistantError("The advanced helper took too long. Try again, or use Offline.");
+      throw new AdvancedAssistantError("The AI drink maker took too long. Try again.");
     }
-    throw new AdvancedAssistantError("Advanced needs the internet. Check your connection, or use Offline.");
+    throw new AdvancedAssistantError("AI drink maker needs an internet connection. Check your connection and try again.");
   }
 
   const payload: unknown = await response.json().catch(() => null);
@@ -105,12 +111,12 @@ export async function requestAdvancedAnswer(
       messageText ||
         (response.status === 402
           ? "Advanced needs Pour Plus."
-          : "Advanced could not answer. Try again, or use Offline."),
+          : "The AI drink maker could not answer right now. Try again."),
       response.status,
     );
   }
   if (!isMixologyAnswer(payload)) {
-    throw new AdvancedAssistantError("Advanced sent an answer I could not read. Use Offline.");
+    throw new AdvancedAssistantError("Received an unexpected drink format. Try rephrasing your request.");
   }
   return payload;
 }

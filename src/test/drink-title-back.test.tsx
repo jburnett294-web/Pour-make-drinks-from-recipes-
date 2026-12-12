@@ -93,9 +93,13 @@ it("takes the arrow back to the book, at the drink that was open", () => {
   openOrangeJuice();
   fireEvent.click(within(rail()).getByRole("button", { name: "Back to the recipes" }));
 
-  // The book is back on the Juices drinks screen, under its own bubble.
+  // The book is back with Juices expanded inline under its bubble.
   expect(screen.getByRole("heading", { name: "Juices" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Recipes" })).toBeTruthy();
+  expect(
+    within(screen.getByRole("group", { name: "Drink categories" }))
+      .getByRole("button", { name: "Juices" })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
   // The drink that was open is listed there, still kept rather than removable.
   const row = document.querySelector('[data-recipe-id="juiceorange"]') as HTMLElement;
   expect(row.textContent).toContain("Orange Sunrise Juice");

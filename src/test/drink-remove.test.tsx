@@ -21,7 +21,7 @@ const categories = () => screen.getByRole("group", { name: "Drink categories" })
 const openCategory = (name: string) =>
   fireEvent.click(within(categories()).getByRole("button", { name }));
 const openAll = () => openCategory("All drinks");
-const back = () => fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+const back = () => fireEvent.click(document.querySelector('.all-drinks-bubbles .chip[aria-expanded="true"]') as HTMLButtonElement);
 
 beforeEach(() => {
   const kept = new Map<string, string>();
@@ -111,7 +111,7 @@ it("keeps the bin beside every drink you saved, inside your own categories too",
   // Back on the full list the saved drink keeps its bin, and no dropdown is left behind.
   // The drinks gather into the category bubble before the menu returns.
   back();
-  await waitFor(() => expect(categories()).toBeTruthy());
+  await waitFor(() => expect(document.querySelector(".book-expanded-panel")).toBeNull());
   openAll();
   expect(screen.queryAllByRole("combobox")).toHaveLength(0);
   expect(screen.getAllByRole("button", { name: /from your drinks$/ })).toHaveLength(1);

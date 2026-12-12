@@ -231,6 +231,10 @@
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0; transform: translateY(-12px) scale(0.99); }
 }
+@keyframes ai-studio-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
 
 .pour {
   max-width: 1180px;
@@ -398,7 +402,9 @@
   .profile-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin-top: 2px; padding: 0; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); }
   /* The corner icon: the top-right of the window, on the back button's own line. */
   .profile-button-corner { position: absolute; top: 0; right: 0; margin-top: 0; z-index: 2; }
-  .profile-button:hover { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+  @media (hover: hover) and (pointer: fine) {
+    .profile-button:hover { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+  }
   .profile-page { position: absolute; top: 56px; right: 0; left: 0; z-index: 8; display: flex; flex-direction: column; gap: 16px; max-width: 640px; max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; margin-top: 0; padding: 14px 18px 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--card); box-shadow: 0 18px 40px rgb(0 0 0 / 0.28); }
   .profile-button.active { background: var(--primary); color: var(--background); border-color: var(--primary); }
   .profile-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--background); color: var(--foreground); }
@@ -542,7 +548,10 @@
   .community-made-ingredients { color: var(--muted-foreground); font-size: 0.88rem; line-height: 1.45; overflow-wrap: anywhere; }
 
   .sidebar-add-custom { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; align-items: center; justify-content: center; padding: 0; border: 1px dashed var(--primary); border-radius: 50%; background: var(--card); color: var(--primary); }
-  .sidebar-add-custom:hover, .sidebar-add-custom.open { background: var(--primary); color: var(--background); border-style: solid; }
+  .sidebar-add-custom.open { background: var(--primary); color: var(--background); border-style: solid; }
+  @media (hover: hover) and (pointer: fine) {
+    .sidebar-add-custom:hover { background: var(--primary); color: var(--background); border-style: solid; }
+  }
   .custom-pin-picker { position: absolute; left: calc(100% + 10px); top: 120px; z-index: 30; display: flex; flex-direction: column; width: 250px; max-height: 55vh; overflow: hidden; background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-card); }
   .custom-pin-picker-heading { display: flex; align-items: center; justify-content: center; padding: 12px 12px 10px; border-bottom: 1px solid var(--border); text-align: center; }
   .custom-pin-picker-heading strong { font-size: 1.02rem; letter-spacing: 0.01em; }
@@ -579,8 +588,8 @@
   .all-drinks-inline .custom-heading span { color: var(--muted-foreground); }
   /* The category menu is a honeycomb: two bubbles side by side, then one wide
      bubble centered under them. */
-  .all-drinks-inline .all-drinks-filters { display: flex; flex-direction: column; gap: 10px; margin: 0 0 20px; align-items: flex-start; min-width: 0; width: 100%; }
-  .all-drinks-bubbles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; width: 100%; min-width: 0; }
+  .all-drinks-inline .all-drinks-filters { display: flex; flex-direction: column; gap: 10px; margin: 0 0 20px; align-items: stretch; min-width: 0; width: 100%; }
+  .all-drinks-bubbles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; width: 100%; min-width: 0; }
   .all-drinks-bubbles .category-chip-wrap:nth-child(3n) { grid-column: 1 / -1; justify-self: center; width: 78%; }
   .all-drinks-bubbles .category-chip-wrap:last-child:nth-child(3n + 1) { grid-column: 1 / -1; justify-self: center; width: 78%; }
   /* On a very narrow phone the honeycomb turns into one full-width bubble a row. */
@@ -590,45 +599,40 @@
     .all-drinks-bubbles .category-chip-wrap:nth-child(3n),
     .all-drinks-bubbles .category-chip-wrap:last-child:nth-child(3n + 1) { width: 100%; }
   }
-  /* The side menu's drink list, in the page between Sweet and Sodas. It scrolls
-     inside its own card, so the rest of the honeycomb stays in reach. */
-  .book-list-menu { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); }
-  .book-list-title { margin: 0; padding: 0 4px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
-  .book-list-rows { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
-  .book-list-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.86rem; font-weight: 600; text-align: left; cursor: pointer; }
-  .book-list-row:active { background: color-mix(in oklch, var(--foreground) 6%, var(--card)); }
-  .book-list-row .lk { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); }
-  /* The drinks screen: a category bubble is the heading, and its drinks sit under it.
-     It enters with a short expand, so the bubble reads as the screen's start. */
-  .custom-menu.book-list-open { display: flex; flex-direction: column; min-height: 0; animation: screen-enter 0.24s ease-out both; }
-  .book-drinks-head { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
-  .book-back {
-    align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
-    min-height: 44px; padding: 0 13px 0 9px;
-    border: 1px solid var(--border); border-radius: 999px;
-    background: var(--card); color: var(--foreground);
-    font: inherit; font-size: 0.82rem; font-weight: 700;
+  /* Borderless Droste category expansion: sits seamlessly between category rows
+     and spawns drink capsules matching the main honeycomb bubbles. */
+  .custom-menu.book-list-open { display: flex; flex-direction: column; min-height: 0; }
+  .book-expanded-panel { display: flex; flex-direction: column; gap: 10px; width: 96%; min-width: 0; margin: 2px auto 6px; padding: 4px 0 8px; border: 0; border-radius: 0; background: transparent; animation: screen-enter 0.22s ease-out both; }
+  .book-expanded-panel.gathering { animation: drink-gather 0.2s ease-in both; }
+  .book-expanded-head { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; text-align: center; }
+  .book-expanded-title { margin: 0; font-size: clamp(1.05rem, 3.6vw, 1.28rem); font-weight: 800; line-height: 1.15; color: var(--foreground); }
+  .book-expanded-count { font-size: 0.78rem; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .book-expanded-panel .recipe-search { margin: 0; }
+  .book-expanded-panel .category-note { margin: 0; text-align: center; }
+  .all-drinks-inline .all-drink-recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px; width: 100%; min-width: 0; overflow: visible; }
+  .all-drinks-inline .all-drink-recipes .all-drink-entry { display: flex; flex-direction: row; align-items: center; gap: 6px; min-width: 0; min-height: 58px; padding: 7px 9px 7px 8px; border: 1px solid var(--border); border-radius: 22px; background: var(--card); color: var(--foreground); box-shadow: var(--shadow-card); transform-origin: top center; animation: drink-expand 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .all-drinks-inline .all-drink-recipes .all-drink-entry:nth-child(3n) { grid-column: 1 / -1; justify-self: center; width: 78%; }
+  .all-drinks-inline .all-drink-recipes .all-drink-entry:last-of-type:nth-child(3n + 1) { grid-column: 1 / -1; justify-self: center; width: 78%; }
+  .all-drinks-inline .all-drink-entry .all-drink-recipe { position: relative; display: inline-flex; flex-direction: row; align-items: center; justify-content: flex-start; flex: 1; gap: 8px; width: auto; min-width: 0; min-height: 42px; padding: 0; border: 0; border-radius: 16px; background: transparent; box-shadow: none; }
+  .all-drinks-inline .all-drink-entry .all-drink-glass { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: color-mix(in oklch, var(--foreground) 7%, transparent); color: var(--foreground); }
+  .all-drinks-inline .all-drink-entry .all-drink-glass svg { width: 17px; height: 17px; }
+  .all-drinks-inline .all-drink-entry .all-drink-recipe .lkf { position: absolute; left: 21px; top: calc(50% + 4px); display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+  .all-drinks-inline .all-drink-entry .all-drink-recipe .lkf svg { width: 9px; height: 9px; margin: 0; }
+  .all-drinks-inline .all-drink-entry .community-recipe-copy { gap: 1px; }
+  .all-drinks-inline .all-drink-entry .community-recipe-copy strong { display: block; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: none; font-size: 0.84rem; font-weight: 800; line-height: 1.15; color: inherit; }
+  .all-drinks-inline .all-drink-entry .community-recipe-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.64rem; font-weight: 600; line-height: 1.2; color: var(--muted-foreground); }
+  .all-drinks-inline .all-drink-entry .all-drink-actions { display: inline-flex; align-items: center; flex: none; gap: 4px; margin: 0; }
+  .all-drinks-inline .all-drink-entry .all-drink-actions > button { position: relative; flex: none; align-self: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; background: color-mix(in oklch, var(--foreground) 5%, transparent); }
+  .all-drinks-inline .all-drink-entry .all-drink-actions > button::before { content: ""; position: absolute; inset: -6px; border-radius: 999px; }
+  .all-drinks-inline .all-drink-entry .all-drink-actions > button svg { width: 14px; height: 14px; }
+  .all-drinks-inline .all-drink-entry .drink-favorite.on { background: color-mix(in oklch, var(--primary) 12%, transparent); }
+  .all-drinks-inline .all-drink-recipes.gathering .all-drink-entry { animation: drink-gather 0.2s ease-in both !important; animation-delay: 0ms !important; }
+  @media (max-width: 350px) {
+    .all-drinks-inline .all-drink-recipes { grid-template-columns: minmax(0, 1fr); }
+    .all-drinks-inline .all-drink-recipes .all-drink-entry,
+    .all-drinks-inline .all-drink-recipes .all-drink-entry:nth-child(3n),
+    .all-drinks-inline .all-drink-recipes .all-drink-entry:last-of-type:nth-child(3n + 1) { width: 100%; }
   }
-  .book-back svg { width: 16px; height: 16px; }
-  .book-back:hover, .book-back:focus-visible { border-color: var(--primary); color: var(--primary); }
-  .book-category-bubble {
-    display: flex; align-items: center; gap: 10px;
-    width: 100%; min-width: 0; padding: 10px 14px 10px 10px;
-    border: 1px solid var(--foreground); border-radius: 24px;
-    background: var(--foreground); color: var(--background);
-    box-shadow: var(--shadow-card);
-  }
-  .book-category-bubble .category-icon {
-    position: relative; display: inline-flex; align-items: center; justify-content: center;
-    width: 38px; height: 38px; flex: none; border-radius: 50%;
-    background: color-mix(in oklch, var(--background) 18%, transparent);
-    color: var(--background);
-  }
-  .book-category-bubble .category-icon svg { width: 20px; height: 20px; }
-  .book-category-bubble .category-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-  .book-category-bubble .category-label { margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1.1rem, 4.5vw, 1.4rem); font-weight: 800; line-height: 1.15; }
-  .book-category-bubble .category-sub { font-size: 0.72rem; font-weight: 600; color: color-mix(in oklch, var(--background) 75%, transparent); }
-  .book-category-bubble .category-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: color-mix(in oklch, var(--background) 18%, transparent); color: var(--background); font-size: 0.7rem; font-weight: 800; }
   /* The book's bubbles carry the app's own theme: the card, the ink text and the
      teal mark, with a round icon well and a short note under the name. */
   .all-drinks-inline .all-drinks-filters .chip {
@@ -670,9 +674,9 @@
     color: var(--foreground);
   }
   .all-drinks-inline .all-drinks-filters .category-icon svg { width: 18px; height: 18px; }
-  .all-drinks-inline .all-drinks-filters .category-text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
-  .all-drinks-inline .all-drinks-filters .category-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 0.86rem; line-height: 1.15; color: inherit; }
-  .all-drinks-inline .all-drinks-filters .category-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.64rem; font-weight: 600; color: var(--muted-foreground); }
+  .all-drinks-inline .all-drinks-filters .category-text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; text-align: left; }
+  .all-drinks-inline .all-drinks-filters .category-label { display: block; max-width: 100%; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: none; font-weight: 800; font-size: 0.86rem; line-height: 1.15; color: inherit; }
+  .all-drinks-inline .all-drinks-filters .category-sub { display: block; max-width: 100%; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: none; font-size: 0.64rem; font-weight: 600; line-height: 1.18; color: var(--muted-foreground); }
   .all-drinks-inline .all-drinks-filters .chip .lkf {
     position: absolute; right: -4px; bottom: -4px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -682,8 +686,10 @@
   }
   .all-drinks-inline .all-drinks-filters .chip .lkf svg { display: block; width: 10px; height: 10px; margin: 0; }
   .all-drinks-inline .all-drinks-filters .chip .category-count { background: color-mix(in oklch, var(--foreground) 10%, transparent); color: var(--foreground); }
+  .all-drinks-inline .all-drinks-filters .category-chevron { display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--muted-foreground); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease; }
+  .all-drinks-inline .all-drinks-filters .chip[aria-expanded="true"] .category-chevron { transform: rotate(180deg); color: color-mix(in oklch, var(--background) 85%, transparent); }
   /* A category chip carries its own remove button and, for your categories, a count. */
-  .category-chip-wrap { position: relative; display: inline-flex; min-width: 0; transform: scale(var(--lens, 1)); opacity: var(--fade, 1); will-change: transform, opacity; }
+  .category-chip-wrap { position: relative; display: inline-flex; align-items: stretch; min-width: 0; height: 100%; transform: scale(var(--lens, 1)); opacity: var(--fade, 1); will-change: transform, opacity; }
   /* The chip itself is untouched; its × sits on the outside of the pill, on hover or focus. */
   .category-chip-wrap .category-remove { opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
   .category-chip-wrap:hover .category-remove,
@@ -698,7 +704,7 @@
   .category-remove:hover { color: var(--background); background: var(--foreground); border-color: var(--foreground); }
   /* The × stays small, but its touch area reaches the 42px target. */
   .category-remove::before { content: ""; position: absolute; inset: -11px; border-radius: 999px; }
-  .category-new { display: inline-flex; align-items: center; gap: 6px; }
+  .category-new { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; }
   .category-new input { width: 130px; min-height: 46px; padding: 0 12px; border: 1px dashed var(--border); border-radius: 999px; background: transparent; color: var(--foreground); font: inherit; font-size: 0.86rem; }
   .category-new input::placeholder { color: var(--muted-foreground); }
   .category-new input:focus { outline: none; border-style: solid; border-color: var(--primary); }
@@ -720,7 +726,6 @@
   .category-filed { display: inline-flex; align-items: center; justify-content: center; align-self: stretch; min-width: 44px; min-height: 44px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--muted-foreground); }
   .category-filed svg { width: 13px; height: 13px; }
   .category-filed:hover { color: var(--background); background: var(--foreground); border-color: var(--foreground); }
-  .all-drinks-inline .all-drink-recipe { min-height: 64px; border-radius: 14px; }
   .custom-screen { position: static; min-width: 0; padding: 0 0 40px; color: var(--foreground); }
   /* The playground is the home screen, so its button is always "active": no ring. */
   .custom-menu { max-width: 960px; margin: 0 auto; }
@@ -781,36 +786,83 @@
   .glass-icon path { fill: none; stroke: currentColor; stroke-width: 6; stroke-linejoin: round; }
   .custom-fill { margin: 7px 0 3px; color: var(--muted-foreground); font-size: 0.88rem; font-weight: 700; }
   .custom-fill.over { color: var(--destructive, #e95765); }
-  /* The request box hands the sentence to the builder. */
-  .custom-build { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--primary); border-radius: 999px; background: var(--primary); color: var(--background); font: inherit; font-weight: 800; }
-  .custom-build:disabled { opacity: 0.45; }
-  /* The built-in helper answers under its box, with a short recipe card. */
-  .custom-assistant-intro { margin: -2px 0 6px; color: var(--muted-foreground); font-size: 0.72rem; font-weight: 600; line-height: 1.3; }
-  .custom-assistant-mode-badge { display: inline-flex; align-items: center; width: fit-content; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; }
-  .custom-assistant-mode-badge.advanced { border-color: color-mix(in oklch, var(--primary) 45%, var(--border)); color: var(--primary); }
-  .custom-assistant-prompts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-  .custom-assistant-chip { min-height: 28px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--foreground); font: inherit; font-size: 0.7rem; font-weight: 700; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* AI Drink Studio (overhauled Mixology Assistant) */
+  .ai-studio { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: color-mix(in srgb, var(--card) 92%, transparent); }
+  .ai-studio-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .ai-studio-head > .custom-name-label { margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--foreground); }
+  .ai-studio-head-actions { display: inline-flex; align-items: center; gap: 6px; }
+  .ai-studio-cup-toggle { min-height: 32px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ai-studio-cup-toggle[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
+  .ai-studio-unlock-link { min-height: 32px; padding: 4px 10px; border: 1px solid color-mix(in oklch, var(--primary) 50%, var(--border)); border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font: inherit; font-size: 0.72rem; font-weight: 800; cursor: pointer; }
+  .custom-assistant-intro { margin: 0; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; line-height: 1.35; }
+  .ai-mode-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .ai-mode-strip::-webkit-scrollbar { display: none; }
+  .ai-mode-btn { flex: none; min-height: 38px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--muted-foreground); font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease; }
+  .ai-mode-btn.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--card)); color: var(--foreground); }
+  .ai-mode-btn:disabled { opacity: 0.55; cursor: default; }
+  .ai-cup-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--background) 35%, var(--card)); }
+  .ai-cup-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 44px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+  .ai-cup-btn span { font-size: 0.75rem; font-weight: 800; line-height: 1.2; }
+  .ai-cup-btn small { color: var(--muted-foreground); font-size: 0.66rem; font-weight: 600; }
+  .ai-cup-btn.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--card)); }
+  .ai-request-wrap { position: relative; }
+  .ai-request-input { height: auto; min-height: 86px; max-height: 150px; padding: 10px 76px 10px 12px; overflow-y: auto; }
+  .ai-request-tools { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; }
+  .ai-tool-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; min-height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted-foreground); font: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+  .ai-tool-btn:disabled { opacity: 0.5; cursor: default; }
+  .ai-submit-row { display: flex; align-items: center; gap: 8px; }
+  .custom-build { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--primary); border-radius: 999px; background: var(--primary); color: var(--background); font: inherit; font-weight: 800; cursor: pointer; }
+  .custom-build:disabled { opacity: 0.45; cursor: default; }
+  .custom-assistant-ask { flex: 1; margin-top: 0; }
+  .ai-cancel-btn { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--foreground); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+  .custom-assistant-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .custom-assistant-chip { min-height: 34px; padding: 5px 11px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--foreground); font: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1.2; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .custom-assistant-chip:disabled { opacity: 0.55; cursor: default; }
   .custom-assistant-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-  .custom-assistant-reply { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--primary) 7%, var(--card)); }
-  .custom-assistant-message { margin: 0; color: var(--foreground); font-size: 0.8rem; font-weight: 600; line-height: 1.35; }
-  .custom-assistant-recipe { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .custom-assistant-recipe strong { font-size: 0.9rem; line-height: 1.2; }
-  .custom-assistant-recipe span { flex: none; color: var(--muted-foreground); font-size: 0.66rem; font-weight: 700; text-align: right; }
-  .custom-assistant-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-  .custom-assistant-tags span { padding: 2px 7px; border-radius: 999px; background: var(--card); color: var(--foreground); font-size: 0.68rem; font-weight: 600; }
-  .custom-assistant-steps { margin: 0; padding-left: 17px; color: var(--foreground); font-size: 0.72rem; line-height: 1.35; }
+  .ai-loading-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+  .ai-loading-card p { margin: 0; color: var(--muted-foreground); font-size: 0.76rem; font-weight: 600; }
+  .ai-loading-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 22%, var(--card)); overflow: hidden; position: relative; }
+  .ai-loading-bar::after { content: ""; position: absolute; inset: 0; width: 42%; border-radius: 999px; background: var(--primary); animation: ai-studio-sweep 1.2s ease-in-out infinite; }
+  .custom-assistant-reply { display: flex; flex-direction: column; gap: 9px; margin-top: 2px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+  .ai-reply-offline { margin: 0; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 700; }
+  .custom-assistant-message { margin: 0; color: var(--foreground); font-size: 0.82rem; font-weight: 600; line-height: 1.4; }
+  .ai-drink-header { display: flex; flex-direction: column; gap: 2px; }
+  .ai-drink-title { font-size: 1.02rem; font-weight: 800; line-height: 1.2; color: var(--foreground); }
+  .ai-drink-meta { margin: 0; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 700; }
+  .ai-tasting-line { margin: -2px 0 0; color: var(--primary); font-size: 0.74rem; font-weight: 700; line-height: 1.3; }
+  .ai-ratio-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; gap: 1px; background: var(--border); }
+  .ai-ratio-bar > span { display: block; height: 100%; }
+  .ai-ingredient-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .ai-ingredient-row { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+  .ai-ingredient-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent); }
+  .ai-ingredient-name { flex: 1; min-width: 0; font-size: 0.76rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .ai-ingredient-amt { flex: none; color: var(--primary); font-size: 0.73rem; font-weight: 800; white-space: nowrap; }
+  .custom-assistant-pour { width: 100%; min-height: 44px; margin-top: 2px; font-size: 0.86rem; }
+  .ai-tweaks-block { display: flex; flex-direction: column; gap: 5px; }
+  .ai-tweaks-label { margin: 0; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+  .custom-assistant-steps { margin: 0; padding-left: 17px; color: var(--foreground); font-size: 0.75rem; line-height: 1.4; }
   .custom-assistant-steps li { display: list-item; padding: 0; border: 0; }
-  .custom-assistant-steps li + li { margin-top: 2px; }
-  .custom-assistant-note { margin: 5px 0 0; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 600; line-height: 1.3; }
-  .custom-assistant-more { margin-top: 1px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
-  .custom-assistant-more > summary { color: var(--muted-foreground); font-size: 0.7rem; font-weight: 700; list-style: none; cursor: pointer; }
+  .custom-assistant-steps li + li { margin-top: 3px; }
+  .custom-assistant-note { margin: 6px 0 0; color: var(--muted-foreground); font-size: 0.73rem; font-weight: 600; line-height: 1.35; }
+  .custom-assistant-more { margin-top: 2px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent); }
+  .custom-assistant-more > summary { color: var(--muted-foreground); font-size: 0.74rem; font-weight: 700; list-style: none; cursor: pointer; }
   .custom-assistant-more > summary::-webkit-details-marker { display: none; }
   .custom-assistant-more > summary::after { content: " ▾"; }
   .custom-assistant-more[open] > summary::after { content: " ▴"; }
-  .custom-assistant-more .custom-assistant-steps { margin-top: 5px; }
-  .custom-assistant-pour { width: 100%; min-height: 40px; margin-top: 1px; font-size: 0.82rem; }
-  .custom-assistant-ask { margin-top: 7px; }
+  .custom-assistant-more .custom-assistant-steps { margin-top: 6px; }
+  .ai-recent-block { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+  .ai-recent-list { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .ai-recent-list::-webkit-scrollbar { display: none; }
+  .ai-recent-item { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 36px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .ai-recent-item.on { border-color: var(--primary); color: var(--primary); }
+  @media (hover: hover) and (pointer: fine) {
+    .ai-mode-btn:not(:disabled):hover,
+    .ai-cup-btn:not(:disabled):hover,
+    .ai-studio-cup-toggle:hover,
+    .ai-tool-btn:not(:disabled):hover,
+    .custom-assistant-chip:not(:disabled):hover,
+    .ai-recent-item:hover { border-color: var(--primary); color: var(--primary); }
+  }
   .custom-visual > strong { display: block; font-size: 0.9rem; line-height: 1.2; }
   /* Garnishes and bitters have no layer, so one small line names them and their amounts. */
   .custom-extras { margin: 4px 0 0; color: var(--muted-foreground); font-size: 0.66rem; font-weight: 600; line-height: 1.3; }
@@ -891,15 +943,17 @@
   .custom-splashes { box-sizing: border-box; width: 100%; max-width: 100%; margin: 0; border: 0; }
   .custom-splashes { border: 0; border-radius: 0; background: transparent; }
   .custom-description-box { position: relative; display: flex; flex-direction: column; height: auto; padding: 0; background: transparent; }
+  .custom-description-box.ai-studio { padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: color-mix(in srgb, var(--card) 92%, transparent); }
   /* The title sits above the box, exactly like "Name your drink" above its field. */
   .custom-controls > .custom-description-box { margin-top: 14px; }
   .custom-controls > .custom-description-box > .custom-name-label { display: block; margin: 0 0 6px; font-size: 0.9rem; font-weight: 700; color: var(--foreground); }
   /* Fixed box with no bar: long text just runs past the bottom of the field. */
-  .custom-description { display: block; width: 100%; height: 84px; min-height: 84px; max-height: 84px; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; line-height: 1.4; resize: none; overflow-y: hidden; scrollbar-width: none; }
+  .custom-description { display: block; width: 100%; height: 84px; min-height: 84px; max-height: 84px; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; line-height: 1.4; resize: none; overflow-y: hidden; scrollbar-width: none; box-sizing: border-box; }
   .custom-description::-webkit-scrollbar { width: 0; height: 0; }
-  .custom-description:focus-visible { outline: none; }
+  .custom-description:focus-visible { outline: none; border-color: var(--primary); }
   .custom-request { position: relative; }
   .custom-request .custom-description { touch-action: pan-y; }
+  .custom-request .custom-description.ai-request-input { height: auto; min-height: 86px; max-height: 150px; padding: 10px 84px 10px 12px; overflow-y: auto; }
   .custom-splash-amounts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 6px; background: color-mix(in srgb, var(--card) 92%, transparent); }
   .custom-amount { min-height: 30px; padding: 4px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 0.78rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
   .custom-amount.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, var(--card)); color: var(--primary); }
@@ -1191,8 +1245,7 @@
     /* The book: the heading, search and chips hold still; the list scrolls. A short
        phone keeps a floor of rows and scrolls the menu behind them instead. */
     &.frame-open .all-drinks-inline .custom-menu { overflow-y: auto; }
-    &.frame-open .all-drinks-inline .all-drink-recipes { min-height: 180px; }
-    /* A category's drinks fill the frame, so only its list scrolls. */
+    &.frame-open .all-drinks-inline .all-drink-recipes { min-height: 0; }
     &.frame-open .all-drinks-inline .book-list-open { flex: 1 1 auto; min-height: 0; }
     /* Community: the heading and sort chips hold still; the board scrolls. */
     &.frame-open .community-menu { overflow-y: auto; }
@@ -1209,23 +1262,27 @@
     &.frame-open .main > .panel { min-height: 0; overflow-y: auto; }
     .all-drinks-inline .custom-screen { display: flex; height: 100%; min-height: 0; }
     .all-drinks-inline .custom-menu { flex: 1 1 auto; min-width: 0; min-height: 0; }
-    /* A category's drinks are a honeycomb like the menu: two bubbles side by side,
-       then one centered, inside the same scrolling box. */
-    .all-drinks-inline .all-drink-recipes { flex: 1 1 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
-    .all-drinks-inline .all-drink-recipes .all-drink-entry { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-card); animation: drink-expand 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-    .all-drinks-inline .all-drink-recipes .all-drink-entry:nth-child(3n),
-    .all-drinks-inline .all-drink-recipes .all-drink-entry:last-of-type:nth-child(3n + 1) { grid-column: 1 / -1; justify-self: center; width: 78%; }
-    .all-drinks-inline .all-drink-entry .all-drink-recipe { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-    .all-drinks-inline .all-drink-entry .all-drink-recipe > .lk { position: absolute; top: 0; right: 0; margin: 0; }
-    .all-drinks-inline .all-drink-entry .all-drink-glass { width: 34px; height: 34px; flex: none; border-radius: 10px; }
-    .all-drinks-inline .all-drink-entry .all-drink-glass svg { width: 20px; height: 20px; }
-    .all-drinks-inline .all-drink-entry .community-recipe-copy strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.86rem; line-height: 1.16; }
-    .all-drinks-inline .all-drink-entry .community-recipe-copy small { font-size: 0.66rem; line-height: 1.2; }
-    .all-drinks-inline .all-drink-entry .all-drink-actions { gap: 5px; }
-    .all-drinks-inline .all-drink-entry .all-drink-actions > button { flex: 1; min-width: 0; min-height: 32px; border-radius: 10px; }
-    .all-drinks-inline .all-drink-entry .all-drink-actions svg { width: 15px; height: 15px; }
-    /* Back gathers every drink bubble into the category bubble it came from. */
-    .all-drinks-inline .all-drink-recipes.gathering .all-drink-entry { animation: drink-gather 0.22s ease-in both !important; animation-delay: 0ms !important; }
+    /* Inline expanded Droste honeycomb adjusts spacing cleanly for mobile widths so full category and drink names always stay readable. */
+    .all-drinks-bubbles { gap: 6px; }
+    .all-drinks-inline .all-drinks-filters .chip { gap: 6px; min-height: 54px; padding: 7px 8px 7px 6px; border-radius: 20px; }
+    .all-drinks-inline .all-drinks-filters .category-icon { width: 26px; height: 26px; }
+    .all-drinks-inline .all-drinks-filters .category-icon svg { width: 15px; height: 15px; }
+    .all-drinks-inline .all-drinks-filters .category-label { font-size: 0.76rem; line-height: 1.15; }
+    .all-drinks-inline .all-drinks-filters .category-sub { font-size: 0.59rem; line-height: 1.18; }
+    .book-expanded-panel { width: 100%; padding: 2px 0 6px; }
+    .all-drinks-inline .all-drink-recipes { gap: 6px; }
+    .all-drinks-inline .all-drink-recipes .all-drink-entry { gap: 4px; min-height: 54px; padding: 7px 7px 7px 6px; border-radius: 20px; }
+    .all-drinks-inline .all-drink-entry .all-drink-recipe { gap: 6px; min-height: 38px; }
+    .all-drinks-inline .all-drink-entry .all-drink-glass { width: 26px; height: 26px; }
+    .all-drinks-inline .all-drink-entry .all-drink-glass svg { width: 14px; height: 14px; }
+    .all-drinks-inline .all-drink-entry .all-drink-recipe .lkf { left: 16px; top: calc(50% + 2px); width: 13px; height: 13px; }
+    .all-drinks-inline .all-drink-entry .all-drink-recipe .lkf svg { width: 8px; height: 8px; }
+    .all-drinks-inline .all-drink-entry .community-recipe-copy strong { font-size: 0.74rem; line-height: 1.15; }
+    .all-drinks-inline .all-drink-entry .community-recipe-copy small { font-size: 0.59rem; line-height: 1.18; }
+    .all-drinks-inline .all-drink-entry .all-drink-actions { gap: 3px; }
+    .all-drinks-inline .all-drink-entry .all-drink-actions > button { width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
+    .all-drinks-inline .all-drink-entry .all-drink-actions > button::before { inset: -8px; }
+    .all-drinks-inline .all-drink-entry .all-drink-actions > button svg { width: 12px; height: 12px; }
     .custom-screen .custom-back { min-height: 40px; padding: 0; font-size: 0; }
     .custom-heading { margin: 8px 0 10px; }
     .custom-heading p { margin-bottom: 3px; font-size: 0.72rem; }
@@ -1249,16 +1306,19 @@
     .custom-controls { display: flex; flex: 1; flex-direction: column; width: 100%; min-height: 0; max-height: none; overflow: visible; padding-right: 0; }
     .custom-name-label { margin-bottom: 4px; font-size: 0.82rem; }
     .custom-name { min-height: 40px; padding: 6px 9px; font-size: 0.9rem; }
-    .custom-description { height: 72px; min-height: 72px; max-height: 72px; padding: 6px 9px; font-size: 0.9rem; }
-    .custom-assistant-intro { margin-bottom: 4px; font-size: 0.68rem; }
-    .custom-assistant-chip { min-height: 27px; padding: 3px 8px; font-size: 0.67rem; }
-    .custom-assistant-mode-badge { font-size: 0.6rem; }
-    .custom-assistant-reply { gap: 6px; padding: 9px; }
-    .custom-assistant-message { font-size: 0.75rem; }
-    .custom-assistant-recipe strong { font-size: 0.84rem; }
-    .custom-assistant-recipe span { font-size: 0.62rem; }
-    .custom-assistant-steps { font-size: 0.69rem; }
-    .custom-assistant-pour { min-height: 36px; font-size: 0.76rem; }
+    .custom-description { height: 74px; min-height: 74px; max-height: 120px; padding: 8px 10px; font-size: 0.88rem; }
+    .ai-studio { padding: 10px; gap: 7px; }
+    .ai-studio-head > .custom-name-label { font-size: 0.86rem; }
+    .custom-assistant-intro { font-size: 0.69rem; }
+    .ai-mode-btn { min-height: 36px; padding: 5px 10px; font-size: 0.73rem; }
+    .ai-cup-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ai-request-input { padding: 8px 72px 8px 10px; }
+    .custom-assistant-chip { min-height: 32px; padding: 4px 10px; font-size: 0.7rem; }
+    .custom-assistant-reply { gap: 7px; padding: 10px; }
+    .custom-assistant-message { font-size: 0.77rem; }
+    .ai-ingredient-grid { grid-template-columns: 1fr; }
+    .custom-assistant-steps { font-size: 0.71rem; }
+    .custom-assistant-pour { min-height: 42px; font-size: 0.82rem; }
     .custom-controls > .custom-description-box > .custom-name-label { margin-bottom: 4px; font-size: 0.82rem; }
     .custom-splash-amounts { gap: 4px; padding-bottom: 5px; }
     .custom-amount { min-height: 27px; padding: 3px 8px; font-size: 0.72rem; }
@@ -1345,7 +1405,8 @@
     .bub i { animation: none; display: none; }
     .g, .layer { transition: none; }
     .ingredient-word-glow { animation: none; text-shadow: 0 0 5px var(--primary); }
-    .main > .stage, .main > .panel, .community-screen, .custom-screen, .all-drinks-inline { animation: none; }
+    .main > .stage, .main > .panel, .community-screen, .custom-screen, .all-drinks-inline, .book-expanded-panel, .all-drinks-inline .all-drink-recipes .all-drink-entry { animation: none; }
+    .all-drinks-inline .all-drinks-filters .category-chevron { transition: none; }
     .custom-ingredients-dropdown > .custom-splashes,
     .custom-ingredient-section > .custom-ingredient-section-body,
     .custom-ingredient-group > .custom-splash-group { animation: none; }
@@ -1353,6 +1414,7 @@
     .custom-ingredient-section > summary::after,
     .custom-ingredient-group > summary::after { transition: none; }
     .stage.action-shake .glass, .stage.action-stir .spoon { animation-duration: 1ms; }
+    .ai-loading-bar::after { animation: none; width: 65%; }
   }
 }
 

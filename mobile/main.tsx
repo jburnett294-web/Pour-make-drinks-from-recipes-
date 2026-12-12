@@ -16,7 +16,7 @@ const go = (drink: string, filter: string) => {
   const query = [next.drink ? `drink=${encodeURIComponent(next.drink)}` : "", next.filter ? `filter=${encodeURIComponent(next.filter)}` : ""]
     .filter(Boolean)
     .join("&");
-  window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+  window.history.replaceState(window.history.state, "", query ? `?${query}` : window.location.pathname);
   render(next.drink ?? "", next.filter ?? DEFAULT_FILTER);
 };
 

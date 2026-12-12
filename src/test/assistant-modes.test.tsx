@@ -89,3 +89,82 @@ it("asks for Pour Plus when a free guest asks", () => {
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
   expect(screen.queryByText("Advanced picked a Gimlet.")).toBeNull();
 });
+
+it("sends mode and cup size, pours bespoke ingredients into a glass jug, and supports follow-up tweaks", async () => {
+  localStorage.setItem("pourPlus", "1");
+  const jugAnswer = {
+    kind: "drink" as const,
+    message: "Built a big apple-forward jug with a hint of pineapple.",
+    note: "Serve chilled over ice.",
+    tastingNotes: ["Crisp apple", "Light tropical lift"],
+    followUps: ["Add ginger spice"],
+    plan: {
+      name: "Apple Pineapple Jug",
+      pours: [
+        {
+          id: "apple-juice",
+          label: "Apple juice",
+          color: "#CFE27D",
+          category: "juices",
+          amount: 164,
+          known: true,
+        },
+        {
+          id: "ai-pineapple-puree",
+          label: "Fresh pineapple puree",
+          color: "#F4D35E",
+          category: "juices",
+          amount: 32,
+          known: false,
+        },
+      ],
+      totalOz: 196,
+      method: "stir" as const,
+      glass: "Glass jug",
+      steps: ["Pour apple juice and fresh pineapple puree into a glass jug.", "Stir gently."],
+    },
+  };
+
+  const fetchMock = vi.fn(async (..._args: Parameters<typeof fetch>) => ({
+    ok: true,
+    status: 200,
+    json: async () => jugAnswer,
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  openLab();
+
+  fireEvent.click(screen.getByRole("button", { name: "Zero-proof" }));
+  fireEvent.click(screen.getByRole("button", { name: /Auto glass/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Glass jug/ }));
+
+  fireEvent.change(screen.getByPlaceholderText(/Ask for a drink idea/), {
+    target: { value: "big jug of apple juice and light pineapple" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Ask the assistant" }));
+
+  expect(await screen.findByText("Apple Pineapple Jug")).toBeTruthy();
+  const [, firstInit] = fetchMock.mock.calls[0]!;
+  const firstPayload = JSON.parse(String(firstInit?.body)) as {
+    mode?: string;
+    preferredGlass?: string;
+  };
+  expect(firstPayload.mode).toBe("zero-proof");
+  expect(firstPayload.preferredGlass).toBe("Glass jug");
+
+  fireEvent.click(screen.getByRole("button", { name: "Pour this drink" }));
+  expect(document.querySelector(".custom-fill")?.textContent).toContain("196 / 196 oz capacity");
+  expect(document.querySelector(".custom-visual")?.textContent).toContain("Fresh pineapple puree");
+
+  fireEvent.click(screen.getByRole("button", { name: "Add ginger spice" }));
+  expect(await screen.findByText("Built a big apple-forward jug with a hint of pineapple.")).toBeTruthy();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  const [, secondInit] = fetchMock.mock.calls[1]!;
+  const secondPayload = JSON.parse(String(secondInit?.body)) as {
+    currentDrink?: { name: string; glass: string };
+    history?: unknown[];
+  };
+  expect(secondPayload.currentDrink?.name).toBe("Apple Pineapple Jug");
+  expect(secondPayload.currentDrink?.glass).toBe("Glass jug");
+  expect(secondPayload.history?.length).toBeGreaterThan(0);
+});
+

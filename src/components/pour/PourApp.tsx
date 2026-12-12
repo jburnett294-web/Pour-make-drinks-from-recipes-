@@ -22,7 +22,14 @@ import {
 } from "@/lib/pour";
 import { fitPours, type PlannedDrink } from "@/lib/drink-builder";
 import { CUSTOM_INGREDIENTS } from "@/lib/drink-catalogue";
-import type { MixologyAnswer } from "@/lib/assistant-types";
+import type {
+  AssistantCupPreference,
+  AssistantDrinkSnapshot,
+  AssistantHistoryTurn,
+  AssistantMode,
+  DrinkCharacter,
+  MixologyAnswer,
+} from "@/lib/assistant-types";
 import { methodFor } from "@/lib/drink-rules";
 import {
   GLASSES,
@@ -31,9 +38,9 @@ import {
   glassStyleFor,
 } from "@/lib/glasses";
 import { GlassIcon, GlassOutline, glassStyle } from "@/components/pour/GlassShape";
-import { DrinkRequest } from "@/components/pour/DrinkRequest";
+import { DrinkRequest, type RecentAiDrink } from "@/components/pour/DrinkRequest";
 import { AdvancedAssistantError, requestAdvancedAnswer } from "@/lib/advanced-assistant";
-import { showsPlayground } from "@/lib/pour-view";
+import { DEFAULT_FILTER, PLAYGROUND_DRINK, cleanSearch, showsPlayground } from "@/lib/pour-view";
 import {
   CARBONATED,
   DIRTY_SODA_IDS,
@@ -477,13 +484,27 @@ function IngredientUnitIcon({ category }: { category: string }) {
   return <svg className="ingredient-unit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5L12 20 3.5 9.5Z" /><path d="M3.5 9.5h17M12 4l-1.5 5.5L12 20" /></svg>;
 }
 
-function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequestSubscription, onBuildingChange }: {
+function CustomDrinkLab({
+  onSavePersonal,
+  onShareCommunity,
+  isSubscriber,
+  onRequestSubscription,
+  onBuildingChange,
+  ingredientsMenuOpen: controlledIngredientsMenuOpen,
+  onIngredientsMenuOpenChange,
+  saveDialogOpen: controlledSaveDialogOpen,
+  onSaveDialogOpenChange,
+}: {
   onSavePersonal: (drink: CommunityMadeDrink) => void;
   onShareCommunity: (drink: CommunityMadeDrink) => void;
   isSubscriber: boolean;
   onRequestSubscription: () => void;
   // Tells the app whether a drink is on the bench, so a return to the app keeps it.
   onBuildingChange?: (building: boolean) => void;
+  ingredientsMenuOpen?: boolean;
+  onIngredientsMenuOpenChange?: (open: boolean) => void;
+  saveDialogOpen?: boolean;
+  onSaveDialogOpenChange?: (open: boolean) => void;
 }) {
   // A pour is the ingredient plus how much of it went in this time.
   type Pour = (typeof CUSTOM_INGREDIENTS)[number] & { amount?: number };
@@ -542,14 +563,24 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   const [mixed, setMixed] = useState(false);
   const [served, setServed] = useState(false);
   const [saveDestination, setSaveDestination] = useState<"personal" | "community" | null>(null);
-  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [uncontrolledSaveDialogOpen, setUncontrolledSaveDialogOpen] = useState(false);
+  const saveDialogOpen = controlledSaveDialogOpen ?? uncontrolledSaveDialogOpen;
+  const setSaveDialogOpen = (next: boolean) => {
+    if (controlledSaveDialogOpen === undefined) setUncontrolledSaveDialogOpen(next);
+    onSaveDialogOpenChange?.(next);
+  };
   const [mixMethod, setMixMethod] = useState<"shake" | "stir">("shake");
   // The glass a person picked. Without a pick, the size of the drink picks one.
   const [chosenGlass, setChosenGlass] = useState<string | null>(null);
   const clipId = `glass-${useId().replace(/:/g, "")}`;
   const miniGlassClipId = `glass-mini-${useId().replace(/:/g, "")}`;
   // The playground opens with the Ingredients window shut and every category collapsed.
-  const [ingredientsMenuOpen, setIngredientsMenuOpen] = useState(false);
+  const [uncontrolledIngredientsMenuOpen, setUncontrolledIngredientsMenuOpen] = useState(false);
+  const ingredientsMenuOpen = controlledIngredientsMenuOpen ?? uncontrolledIngredientsMenuOpen;
+  const setIngredientsMenuOpen = (next: boolean) => {
+    if (controlledIngredientsMenuOpen === undefined) setUncontrolledIngredientsMenuOpen(next);
+    onIngredientsMenuOpenChange?.(next);
+  };
   const [openIngredientCategory, setOpenIngredientCategory] = useState<string | null>(null);
   // The alcohol section opens with the list, so its groups are one tap away.
   const [alcoholOpen, setAlcoholOpen] = useState(true);
@@ -566,6 +597,11 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   const [assistantBusy, setAssistantBusy] = useState(false);
   // A failed Advanced call marks the reply as offline, so the badge turns gray.
   const [assistantOffline, setAssistantOffline] = useState(false);
+  const [assistantMode, setAssistantMode] = useState<AssistantMode>("any");
+  const [preferredGlass, setPreferredGlass] = useState<AssistantCupPreference>("auto");
+  const [assistantHistory, setAssistantHistory] = useState<AssistantHistoryTurn[]>([]);
+  const [recentAiDrinks, setRecentAiDrinks] = useState<RecentAiDrink[]>([]);
+  const assistantAbortRef = useRef<AbortController | null>(null);
   // Liquid is counted in half ounces, and anything else in whole portions, so the glass
   // only ever lands on a marked line.
   // Poured liquid counts in ounces. A cup of ice is eight ounces of the glass, but only
@@ -588,9 +624,9 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   const overGlass = totalOz > capacityOz + 0.001;
   const canServe = pours.length > 0 && totalOz > 0;
   // A wing runs from each colour layer out to the name of that ingredient.
-  // Garnishes and bitters add no layer, so they get no wing.
+  // Garnishes, bitters and seasonings add no layer, so they get no wing.
   const wingPours = pours
-    .filter((pour) => pour.category !== "garnishes" && pour.category !== "bitters")
+    .filter((pour) => pour.category !== "garnishes" && pour.category !== "bitters" && pour.category !== "seasonings")
     .slice(0, 8);
   // The drink sits between the glass's rim and its floor, so the layers and the
   // wings both use that span.
@@ -631,7 +667,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   // The colour bands, stacked from the glass's floor up to its rim.
   let layerBase = 0;
   const layers = pours
-    .filter((pour) => pour.category !== "garnishes" && pour.category !== "bitters")
+    .filter((pour) => pour.category !== "garnishes" && pour.category !== "bitters" && pour.category !== "seasonings")
     .map((pour, index) => {
       const amount = pour.amount ?? 0.5;
       const height = Math.min(glassSpan, (amount / capacityOz) * glassSpan);
@@ -639,10 +675,10 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
       layerBase += amount;
       return { key: `${pour.id}-${index}`, color: pour.color, y, height };
     });
-  // Garnishes and bitters add no layer, so they have no wing. One short line keeps
+  // Garnishes, bitters and seasonings add no layer, so they have no wing. One short line keeps
   // their amounts in view without bringing back the full list.
   const extras = pours.filter(
-    (pour) => pour.category === "garnishes" || pour.category === "bitters",
+    (pour) => pour.category === "garnishes" || pour.category === "bitters" || pour.category === "seasonings",
   );
   const makeSavedDrink = (): CommunityMadeDrink => ({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -687,7 +723,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   }, [mixing]);
 
   // Pours a planned drink, whichever path made the plan.
-  const pourPlannedDrink = (plan: PlannedDrink) => {
+  const pourPlannedDrink = (plan: PlannedDrink, nextCharacter?: DrinkCharacter) => {
     // Alcohol stays behind Pour Plus, whichever way the ingredient gets in the glass.
     if (!isSubscriber && plan.pours.some((pour) => ALCOHOL_GROUPS.has(pour.category))) {
       onRequestSubscription();
@@ -699,6 +735,7 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     setDrinkName(plan.name);
     setDrinkDescription(plan.steps.join("\n"));
     setMixMethod(plan.method);
+    if (nextCharacter) setCharacter({ ...nextCharacter });
     setMixing(null);
     setMixed(false);
     setServed(false);
@@ -707,7 +744,14 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     setFeedback(`${plan.totalOz} oz in a ${plan.glass.toLowerCase()}. Mix and serve when it looks right.`);
   };
 
-  // The advanced helper sends the sentence to the server, which calls the model.
+  const cancelAssistant = () => {
+    assistantAbortRef.current?.abort();
+    assistantAbortRef.current = null;
+    setAssistantBusy(false);
+    setFeedback("Canceled. Ask whenever you are ready.");
+  };
+
+  // The AI Drink Maker sends the description, mode, cup size, and context to the server.
   const askOnlineAssistant = async (text: string) => {
     const message = text.trim();
     if (!message) return;
@@ -715,33 +759,98 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
       onRequestSubscription();
       return;
     }
-    setAssistantBusy(true);
-    setAssistantAnswer(null);
-    setAssistantOffline(false);
-    setFeedback("The advanced assistant is thinking…");
+    assistantAbortRef.current?.abort();
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 25000);
+    assistantAbortRef.current = controller;
+    setAssistantBusy(true);
+    setAssistantOffline(false);
+    setFeedback("Crafting your drink…");
+    const timer = window.setTimeout(() => controller.abort(), 28000);
+
+    const activeSnapshot: AssistantDrinkSnapshot | null =
+      assistantAnswer?.kind === "drink"
+        ? {
+            name: assistantAnswer.plan.name,
+            glass: assistantAnswer.plan.glass,
+            method: assistantAnswer.plan.method,
+            pours: assistantAnswer.plan.pours.map((p) => ({
+              label: p.label,
+              amount: p.amount,
+              category: p.category,
+            })),
+          }
+        : pours.length > 0
+          ? {
+              name: drinkName.trim() || "Current Mix",
+              glass: servedGlass,
+              method: mixMethod,
+              pours: pours.map((p) => ({
+                label: p.label,
+                amount: p.amount ?? 0.5,
+                category: p.category,
+              })),
+            }
+          : null;
+
     try {
-      const answer = await requestAdvancedAnswer(message, controller.signal);
+      const hasContext =
+        assistantMode !== "any" ||
+        preferredGlass !== "auto" ||
+        assistantHistory.length > 0 ||
+        Boolean(activeSnapshot);
+      const answer = await requestAdvancedAnswer(
+        hasContext
+          ? {
+              message,
+              mode: assistantMode,
+              preferredGlass,
+              history: assistantHistory,
+              currentDrink: activeSnapshot,
+            }
+          : message,
+        controller.signal,
+      );
       setAssistantAnswer(answer);
       setAssistantOffline(false);
+      setAssistantHistory((prev) => [
+        ...prev.slice(-4),
+        { role: "user" as const, text: message },
+        {
+          role: "assistant" as const,
+          text: answer.message,
+          ...(answer.kind === "drink" ? { drinkName: answer.plan.name } : {}),
+        },
+      ]);
       if (answer.kind === "drink") {
+        setRecentAiDrinks((prev) => {
+          const entry: RecentAiDrink = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            answer,
+          };
+          return [entry, ...prev.filter((item) => item.answer.plan.name !== answer.plan.name)].slice(0, 6);
+        });
         setFeedback(`${answer.plan.totalOz} oz in a ${answer.plan.glass.toLowerCase()}. Pour it when ready.`);
       } else {
-        setFeedback("The advanced assistant needs a little more detail.");
+        setFeedback("Tell me a bit more and I will build it.");
       }
     } catch (error) {
+      if (controller.signal.aborted && assistantAbortRef.current !== controller) {
+        return;
+      }
       const status = error instanceof AdvancedAssistantError ? error.status : 0;
       const messageText =
         error instanceof AdvancedAssistantError && error.message
           ? error.message
-          : "Advanced needs the internet. Check your connection, or use Offline.";
+          : "AI drink maker needs the internet. Check your connection and try again.";
       if (status === 402) onRequestSubscription();
       setAssistantAnswer({ kind: "question", message: messageText });
       setAssistantOffline(true);
       setFeedback(messageText);
     } finally {
       window.clearTimeout(timer);
+      if (assistantAbortRef.current === controller) {
+        assistantAbortRef.current = null;
+      }
       setAssistantBusy(false);
     }
   };
@@ -787,6 +896,8 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
   };
 
   const reset = () => {
+    assistantAbortRef.current?.abort();
+    assistantAbortRef.current = null;
     setPours([]);
     setChosenGlass(null);
     setCharacter({ healthy: false, sweet: false, boozy: false });
@@ -799,6 +910,8 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
     setSaveDestination(null);
     setSaveDialogOpen(false);
     setAssistantAnswer(null);
+    setAssistantHistory([]);
+    setAssistantBusy(false);
     setFeedback("Choose ingredients to start your drink.");
   };
 
@@ -1121,24 +1234,33 @@ function CustomDrinkLab({ onSavePersonal, onShareCommunity, isSubscriber, onRequ
               id="custom-drink-name"
               className="custom-name"
               value={drinkName}
-              maxLength={32}
+              maxLength={48}
               placeholder="Your Custom Mix"
               onChange={(event) => setDrinkName(event.target.value)}
             />
             <DrinkRequest
               value={drinkRequest}
               answer={assistantAnswer}
+              mode={assistantMode}
+              preferredGlass={preferredGlass}
+              recentDrinks={recentAiDrinks}
               isSubscriber={isSubscriber}
               onRequestSubscription={onRequestSubscription}
               busy={assistantBusy}
               advancedOffline={assistantOffline}
+              onModeChange={setAssistantMode}
+              onPreferredGlassChange={setPreferredGlass}
               onChange={(value) => {
                 setDrinkRequest(value);
-                setAssistantAnswer(null);
                 setAssistantOffline(false);
               }}
               onAsk={askAssistant}
+              onCancel={cancelAssistant}
               onPour={pourPlannedDrink}
+              onSelectRecent={(recent) => {
+                setAssistantAnswer(recent.answer);
+                setAssistantOffline(false);
+              }}
             />
             <div className="custom-ingredients">
               <button
@@ -2129,6 +2251,11 @@ const attachDock = (box: HTMLElement, itemSelector: string) => {
     mutations?.disconnect();
     box.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onScroll);
+    box.classList.remove("has-overflow");
+    box.querySelectorAll<HTMLElement>(itemSelector).forEach((item) => {
+      item.style.removeProperty("--lens");
+      item.style.removeProperty("--fade");
+    });
   };
 };
 
@@ -2175,12 +2302,6 @@ export function PourApp({
   // One replace to the Recipes book's own address: no drink, the all filter.
   onRecipes?: () => void;
 }) {
-  const recipe = RECIPES.find((r) => r.id === drinkId) ?? DEFAULT_RECIPE;
-  // Screen-change flags: a screen that is fading out is no longer open, and nothing
-  // else may paint in that gap.
-  const [bookExiting, setBookExiting] = useState(false);
-  const [communityLeaving, setCommunityLeaving] = useState(false);
-  const [bookHandingOver, setBookHandingOver] = useState(false);
   // Categories you keep yourself, in this browser.
   const [customCategories, setCustomCategories] = useState<CustomCategory[]>([]);
   // What the reader typed in the book's search box.
@@ -2189,21 +2310,25 @@ export function PourApp({
   const [removedRecipeIds, setRemovedRecipeIds] = useState<string[]>([]);
   // Categories the reader has taken away from the book. Recipes and Community never are.
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
-  // The category being shown. The page's own filter usually decides it, but a category
-  // you have just made lives here only, so it can be opened before the page catches up.
+  // Local overrides let navigation update synchronously on the click frame before host props catch up.
   const [ownFilter, setOwnFilter] = useState<string | null>(null);
+  const [ownDrinkId, setOwnDrinkId] = useState<string | null>(null);
+  useEffect(() => {
+    setOwnFilter(null);
+  }, [filter]);
+  const activeDrinkId = ownDrinkId ?? drinkId;
   const activeFilter = ownFilter
     ?? (FILTERS.some((f) => f.id === filter) || customCategories.some((c) => c.id === filter) ? filter : "all");
+  const recipe = RECIPES.find((r) => r.id === activeDrinkId) ?? DEFAULT_RECIPE;
 
   // Ounces are the default measure; the toggle switches the steps to millilitres.
   const [oz, setOz] = useState(true);
   const [listOpen, setListOpen] = useState(false);
-  // A category picked in the playground's rail opens the recipe book for that
-  // category, in the playground's own place rather than as a full-screen layer.
-  // It is the playground's own screen, so it starts open.
-  const [allDrinksOpen, setAllDrinksOpen] = useState(true);
+  // Deep links to a named drink open directly on that drink; otherwise the book opens first.
+  const startsOnDrink = !showsPlayground(drinkId);
+  const [allDrinksOpen, setAllDrinksOpen] = useState(() => !startsOnDrink);
   // The book opens on its honeycomb category menu. A category opens its own drinks
-  // screen, so the drinks sit under the category bubble, not inside the menu.
+  // inline directly below the tapped category bubble.
   const [bookListOpen, setBookListOpen] = useState(false);
   const [favoriteDrinkIds, setFavoriteDrinkIds] = useState<string[]>([]);
   const [pinnedCustomDrinkIds, setPinnedCustomDrinkIds] = useState<string[]>([]);
@@ -2214,9 +2339,9 @@ export function PourApp({
   const [recipeToUnpin, setRecipeToUnpin] = useState<{ id: string; name: string } | null>(null);
   const [communityOpen, setCommunityOpen] = useState(false);
   // A drink opened from Community goes back there, not to the recipe book.
-  const [openedFromCommunity, setOpenedFromCommunity] = useState(false);
+  const [openedFromCommunity, setOpenedFromCommunity] = useState(() => startsOnDrink && filter === "comm");
   // A drink opened from the recipe book goes back to the book.
-  const [openedFromBook, setOpenedFromBook] = useState(false);
+  const [openedFromBook, setOpenedFromBook] = useState(() => startsOnDrink && filter !== "comm");
   // A drink opened from the book's own drink list goes back to the menu, not a category.
   const [openedFromBookMenu, setOpenedFromBookMenu] = useState(false);
   // The profile sits on the Community screen, to the right of its heading.
@@ -2224,7 +2349,8 @@ export function PourApp({
   const [profileName, setProfileName] = useState("Guest");
   const [profileEditing, setProfileEditing] = useState(false);
   const [profileDraft, setProfileDraft] = useState("");
-  const [communityExiting, setCommunityExiting] = useState(false);
+  const [ingredientsMenuOpen, setIngredientsMenuOpen] = useState(false);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [communityMadeDrinks, setCommunityMadeDrinks] = useState<CommunityMadeDrink[]>([]);
   const [personalMadeDrinks, setPersonalMadeDrinks] = useState<CommunityMadeDrink[]>([]);
   // Drinks taken from other people's shared mixes, kept apart from your own saves.
@@ -2249,75 +2375,22 @@ export function PourApp({
   useEffect(() => {
     if (communityOpen) setCommunityShown(10);
   }, [communityOpen]);
-  // A tap anywhere off the profile puts it away, the way a panel should behave.
-  useEffect(() => {
-    if (!profileOpen) return;
-    const onOutside = (event: Event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      // A control that its own click removed is still part of the panel.
-      if (!target.isConnected) return;
-      if (target.closest(".profile-page") || target.closest(".profile-button")) return;
-      setProfileOpen(false);
-      setProfileEditing(false);
-    };
-    document.addEventListener("pointerdown", onOutside);
-    document.addEventListener("click", onOutside);
-    return () => {
-      document.removeEventListener("pointerdown", onOutside);
-      document.removeEventListener("click", onOutside);
-    };
-  }, [profileOpen]);
   const [selectedMadeDrink, setSelectedMadeDrink] = useState<CommunityMadeDrink | null>(null);
-  // A made drink lives in app state, not the address, so the back gesture has no URL to
-  // step back to. It closes the drink and returns to the screen it came from.
-  useEffect(() => {
-    if (!selectedMadeDrink) return;
-    const onBack = () => {
-      setSelectedMadeDrink(null);
-      if (openedFromCommunity) {
-        setOpenedFromCommunity(false);
-        chooseFilter("comm");
-      }
-    };
-    window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
-  }, [selectedMadeDrink, openedFromCommunity]);
   const customRecipe = useMemo(
     () => selectedMadeDrink ? savedDrinkToRecipe(selectedMadeDrink) : null,
     [selectedMadeDrink],
   );
   // Exactly one screen shows at a time, and the rail marks that one: the playground,
-  // the Recipes book, or Community. Everything else is a recipe inside them.
+  // the Recipes book, Community, or a drink inside them.
   const showingCommunity = communityOpen;
   const showingBook = !communityOpen && allDrinksOpen;
-  // Leaving Community runs its exit animation before it unmounts; until then neither
-  // screen is really open, and the recipe behind them must not paint in that gap.
-  const inTransition = communityLeaving || bookExiting || bookHandingOver;
-  const customOpen = showsPlayground(drinkId) && !selectedMadeDrink && !communityOpen && !allDrinksOpen && !inTransition;
+  const customOpen = showsPlayground(activeDrinkId) && !selectedMadeDrink && !communityOpen && !allDrinksOpen;
   // A drink is open: the rail's recipes icon leads back to the book you picked it from.
-  const recipeOpen = !customOpen && !showingBook && !showingCommunity && !inTransition;
+  const recipeOpen = !customOpen && !showingBook && !showingCommunity;
   const [sideOpen, setSideOpen] = useState(false);
   const [pinPickerOpen, setPinPickerOpen] = useState(false);
   // The search beside the picker's heading, which narrows the drinks it lists.
   const [pinSearch, setPinSearch] = useState("");
-  // A tap outside the picker puts it away, the same as a tap on its × .
-  useEffect(() => {
-    if (!pinPickerOpen) return;
-    const onOutside = (event: Event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      // The picker itself and its own plus button are not "outside".
-      if (target.closest(".custom-pin-picker") || target.closest(".sidebar-add-custom")) return;
-      setPinPickerOpen(false);
-    };
-    document.addEventListener("pointerdown", onOutside);
-    document.addEventListener("click", onOutside);
-    return () => {
-      document.removeEventListener("pointerdown", onOutside);
-      document.removeEventListener("click", onOutside);
-    };
-  }, [pinPickerOpen]);
   const [min, setMin] = useState(true);
   const [access, setAccess] = useState<Access>({ unlocked: false, owned: [] });
   // A community drink's steps and ingredients stay hidden until it is bought. Your own
@@ -2348,37 +2421,192 @@ export function PourApp({
   const payTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shortcutPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressShortcutClick = useRef(false);
-  const communityCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const bookCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Opening the book cancels a pending hand-over. A late timer would close the book
-  // after the reader came back to it, which left the playground showing instead.
-  const openBook = useCallback(() => {
-    if (bookCloseTimer.current) window.clearTimeout(bookCloseTimer.current);
-    bookCloseTimer.current = null;
-    setBookExiting(false);
-    setBookHandingOver(false);
-    setAllDrinksOpen(true);
-  }, []);
   // True while a category's drink bubbles fold back into its bubble, before the menu.
   const [bookGathering, setBookGathering] = useState(false);
+  const [gatheringFilter, setGatheringFilter] = useState<string | null>(null);
   const bookGatherTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [playgroundExiting, setPlaygroundExiting] = useState(false);
-  const playgroundCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Every screen leaves the same way: fade out for one beat, then the next one fades in.
-  const leavePlayground = useCallback((then: () => void) => {
-    setPlaygroundExiting(true);
-    if (playgroundCloseTimer.current) window.clearTimeout(playgroundCloseTimer.current);
-    playgroundCloseTimer.current = setTimeout(() => {
-      setPlaygroundExiting(false);
-      playgroundCloseTimer.current = null;
-      then();
-    }, 180);
+
+  type PourScreen = "book" | "community" | "playground" | "drink";
+  type PourOverlay =
+    | null
+    | { kind: "profile" }
+    | { kind: "pay"; mode: PayMode }
+    | { kind: "pinPicker" }
+    | { kind: "unpinCustom"; drink: CommunityMadeDrink }
+    | { kind: "unpinRecipe"; recipe: { id: string; name: string } }
+    | { kind: "ingredientsMenu" }
+    | { kind: "saveDialog" };
+  type PourNavSnapshot = {
+    sessionId: string;
+    seq: number;
+    screen: PourScreen;
+    filter: string;
+    bookListOpen: boolean;
+    drinkId: string;
+    selectedMadeDrink: CommunityMadeDrink | null;
+    openedFromCommunity: boolean;
+    openedFromBook: boolean;
+    openedFromBookMenu: boolean;
+    overlay: PourOverlay;
+  };
+  type PourNavDraft = Omit<PourNavSnapshot, "sessionId" | "seq">;
+
+  const currentScreen: PourScreen = showingCommunity
+    ? "community"
+    : showingBook
+      ? "book"
+      : customOpen
+        ? "playground"
+        : "drink";
+  const currentOverlay: PourOverlay = customDrinkToUnpin
+    ? { kind: "unpinCustom", drink: customDrinkToUnpin }
+    : recipeToUnpin
+      ? { kind: "unpinRecipe", recipe: recipeToUnpin }
+      : pinPickerOpen
+        ? { kind: "pinPicker" }
+        : pay
+          ? { kind: "pay", mode: pay }
+          : profileOpen
+            ? { kind: "profile" }
+            : saveDialogOpen
+              ? { kind: "saveDialog" }
+              : ingredientsMenuOpen
+                ? { kind: "ingredientsMenu" }
+                : null;
+
+  const currentDraftRef = useRef<PourNavDraft>({
+    screen: currentScreen,
+    filter: activeFilter,
+    bookListOpen,
+    drinkId: showsPlayground(activeDrinkId) ? PLAYGROUND_DRINK : activeDrinkId,
+    selectedMadeDrink,
+    openedFromCommunity,
+    openedFromBook,
+    openedFromBookMenu,
+    overlay: currentOverlay,
+  });
+  currentDraftRef.current = {
+    screen: currentScreen,
+    filter: activeFilter,
+    bookListOpen,
+    drinkId: showsPlayground(activeDrinkId) ? PLAYGROUND_DRINK : activeDrinkId,
+    selectedMadeDrink,
+    openedFromCommunity,
+    openedFromBook,
+    openedFromBookMenu,
+    overlay: currentOverlay,
+  };
+
+  const navSessionIdRef = useRef<string>(`pour-${Math.random().toString(36).slice(2, 10)}`);
+  const navSeqRef = useRef<number>(0);
+  const navStackRef = useRef<PourNavSnapshot[]>([]);
+  const pendingBackStepsRef = useRef<number>(0);
+
+  const buildSearchUrl = (nextDrinkId: string, nextFilter: string) => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams(window.location.search);
+    const cleaned = cleanSearch(nextDrinkId, nextFilter);
+    if (cleaned.drink) params.set("drink", cleaned.drink);
+    else params.delete("drink");
+    if (cleaned.filter) params.set("filter", cleaned.filter);
+    else params.delete("filter");
+    const query = params.toString();
+    return query ? `${window.location.pathname}?${query}` : window.location.pathname;
+  };
+
+  const writeHistoryEntry = (method: "pushState" | "replaceState", snapshot: PourNavSnapshot, keepHref = false) => {
+    if (typeof window === "undefined") return;
+    const cur = (window.history.state ?? {}) as Record<string, unknown>;
+    let nextState: Record<string, unknown>;
+    if (method === "pushState") {
+      const nextIndex = typeof cur.__TSR_index === "number" ? cur.__TSR_index + 1 : undefined;
+      const nextKey = Math.random().toString(36).slice(2, 8);
+      nextState = {
+        ...cur,
+        ...(nextIndex !== undefined ? { __TSR_index: nextIndex, key: nextKey, __TSR_key: nextKey } : {}),
+        __pourNav: snapshot,
+      };
+    } else {
+      nextState = { ...cur, __pourNav: snapshot };
+    }
+    const url = keepHref ? window.location.href : buildSearchUrl(snapshot.drinkId, snapshot.filter);
+    window.history[method](nextState, "", url);
+  };
+
+  const sameNavPosition = (a: PourNavDraft, b: PourNavDraft) =>
+    a.screen === b.screen &&
+    a.filter === b.filter &&
+    a.bookListOpen === b.bookListOpen &&
+    a.drinkId === b.drinkId &&
+    (a.selectedMadeDrink?.id ?? null) === (b.selectedMadeDrink?.id ?? null) &&
+    (a.overlay?.kind ?? null) === (b.overlay?.kind ?? null);
+
+  const pushNav = (partial: Partial<PourNavDraft>) => {
+    const base = navStackRef.current[navSeqRef.current] ?? currentDraftRef.current;
+    const draft: PourNavDraft = { ...base, ...partial };
+    const top = navStackRef.current[navSeqRef.current];
+    if (top && sameNavPosition(top, draft)) return;
+    const nextSeq = navSeqRef.current + 1;
+    const snapshot: PourNavSnapshot = { ...draft, sessionId: navSessionIdRef.current, seq: nextSeq };
+    navStackRef.current = [...navStackRef.current.slice(0, navSeqRef.current + 1), snapshot];
+    navSeqRef.current = nextSeq;
+    writeHistoryEntry("pushState", snapshot);
+  };
+
+  const replaceNav = (partial: Partial<PourNavDraft>, keepHref = false) => {
+    const base = navStackRef.current[navSeqRef.current] ?? currentDraftRef.current;
+    const snapshot: PourNavSnapshot = {
+      ...base,
+      ...partial,
+      sessionId: navSessionIdRef.current,
+      seq: navSeqRef.current,
+    };
+    navStackRef.current[navSeqRef.current] = snapshot;
+    writeHistoryEntry("replaceState", snapshot, keepHref);
+  };
+
+  const popNavIfTop = useCallback((matches: (top: PourNavSnapshot, prev: PourNavSnapshot | undefined) => boolean) => {
+    if (navSeqRef.current <= 0) return false;
+    const top = navStackRef.current[navSeqRef.current];
+    const prev = navStackRef.current[navSeqRef.current - 1];
+    if (!top || !prev || !matches(top, prev)) return false;
+    navSeqRef.current -= 1;
+    if (typeof window !== "undefined") {
+      const hostState = (window.history.state as { __pourNav?: PourNavSnapshot } | null)?.__pourNav;
+      if (hostState?.sessionId === navSessionIdRef.current && hostState.seq === top.seq) {
+        pendingBackStepsRef.current += 1;
+        window.history.back();
+      }
+    }
+    return true;
   }, []);
-  const closeAllDrinks = useCallback(() => {
-    setAllDrinksOpen(false);
-    setBookListOpen(false);
-    onHome();
-  }, [onHome]);
+
+  // Stamp the initial history entry once on mount without altering the current URL.
+  useEffect(() => {
+    const initialSnap: PourNavSnapshot = {
+      ...currentDraftRef.current,
+      sessionId: navSessionIdRef.current,
+      seq: 0,
+    };
+    navSeqRef.current = 0;
+    navStackRef.current = [initialSnap];
+    writeHistoryEntry("replaceState", initialSnap, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const cancelBookGather = useCallback(() => {
+    if (bookGatherTimer.current) {
+      clearTimeout(bookGatherTimer.current);
+      bookGatherTimer.current = null;
+    }
+    setBookGathering(false);
+    setGatheringFilter(null);
+  }, []);
+
+  const openBook = useCallback(() => {
+    setAllDrinksOpen(true);
+  }, []);
+
   // The drink the rail's back arrow leads back to, so the book opens on its own row.
   const bookReturnId = useRef<string | null>(null);
   useEffect(() => {
@@ -2390,39 +2618,92 @@ export function PourApp({
       const row = Array.from(document.querySelectorAll<HTMLElement>(".all-drink-entry")).find(
         (entry) => entry.getAttribute("data-recipe-id") === wanted,
       );
-      row?.scrollIntoView({ block: "center" });
+      row?.scrollIntoView?.({ block: "center" });
     });
     return () => cancelAnimationFrame(frame);
   }, [showingBook, bookListOpen]);
-  const returnToBook = () => {
-    bookReturnId.current = selectedMadeDrink ? `custom-${selectedMadeDrink.id}` : recipe.id;
-    setOpenedFromCommunity(false);
-    openBook();
-    setBookListOpen(!openedFromBookMenu);
-    setOpenedFromBookMenu(false);
-    onHome();
-  };
+
   // Back from the drinks to the honeycomb menu. The drink bubbles gather into the
   // category bubble first, so the list folds back into the honeycomb it came from.
-  // The back chip, the browser's back gesture and a swipe all come through here.
-  // No bubble is marked on the menu: it is a chooser, so nothing looks chosen.
-  const returnToCategories = useCallback(() => {
+  const returnToCategories = useCallback((closingFilter?: string, restoreFocus = true) => {
     if (bookGatherTimer.current) return;
+    if (closingFilter) setGatheringFilter(closingFilter);
     setBookGathering(true);
     bookGatherTimer.current = setTimeout(() => {
       bookGatherTimer.current = null;
       setBookGathering(false);
-      restoreCategoryFocusRef.current = true;
+      setGatheringFilter(null);
+      restoreCategoryFocusRef.current = restoreFocus;
       setBookListOpen(false);
       setRecipeSearch("");
-      window.scrollTo(0, 0);
     }, 220);
   }, []);
+
+  const returnToBook = () => {
+    cancelBookGather();
+    const nextBookListOpen = !openedFromBookMenu;
+    const returnFilter = nextBookListOpen ? activeFilter : DEFAULT_FILTER;
+    bookReturnId.current = selectedMadeDrink ? `custom-${selectedMadeDrink.id}` : recipe.id;
+    setOpenedFromCommunity(false);
+    setCommunityOpen(false);
+    openBook();
+    setBookListOpen(nextBookListOpen);
+    setOpenedFromBook(false);
+    setOpenedFromBookMenu(false);
+    setSelectedMadeDrink(null);
+    setOwnDrinkId(PLAYGROUND_DRINK);
+    setOwnFilter(returnFilter);
+    const popped = popNavIfTop(
+      (top, prev) => top.screen === "drink" && Boolean(prev && prev.screen === "book" && prev.bookListOpen === nextBookListOpen),
+    );
+    if (!popped) {
+      pushNav({
+        screen: "book",
+        filter: returnFilter,
+        bookListOpen: nextBookListOpen,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
+      });
+    }
+    onHome();
+  };
+
   // The rail's Community chip turns into an arrow while a community drink is open.
   const returnToCommunity = () => {
+    cancelBookGather();
     setOpenedFromCommunity(false);
-    chooseFilter("comm");
+    setOpenedFromBook(false);
+    setOpenedFromBookMenu(false);
+    setSelectedMadeDrink(null);
+    setOwnDrinkId(PLAYGROUND_DRINK);
+    setOwnFilter("comm");
+    setAllDrinksOpen(false);
+    setBookListOpen(false);
+    setCommunityOpen(true);
+    const popped = popNavIfTop(
+      (top, prev) => top.screen === "drink" && Boolean(prev && prev.screen === "community" && !prev.overlay),
+    );
+    if (!popped) {
+      pushNav({
+        screen: "community",
+        filter: "comm",
+        bookListOpen: false,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
+      });
+    }
+    if (filter !== "comm") onFilter("comm");
+    onHome();
   };
+
   const saveProfileName = () => {
     const name = profileDraft.trim() || "Guest";
     setProfileName(name);
@@ -2435,18 +2716,88 @@ export function PourApp({
   };
 
   const closeCommunity = useCallback(() => {
-    if (communityCloseTimer.current) return;
-    setCommunityExiting(true);
-    setCommunityLeaving(true);
-    setOwnFilter((current) => (current === "comm" ? "all" : current));
-    if (filter === "comm") onFilter("all");
-    communityCloseTimer.current = setTimeout(() => {
-      setCommunityOpen(false);
-      setCommunityExiting(false);
-      setCommunityLeaving(false);
-      communityCloseTimer.current = null;
-    }, 240);
-  }, [filter, onFilter]);
+    setCommunityOpen(false);
+    setProfileOpen(false);
+    setProfileEditing(false);
+  }, []);
+
+  const closeProfilePanel = useCallback(() => {
+    setProfileOpen(false);
+    setProfileEditing(false);
+    popNavIfTop((top) => top.overlay?.kind === "profile");
+  }, [popNavIfTop]);
+
+  const closePinPickerPanel = useCallback(() => {
+    setPinPickerOpen(false);
+    popNavIfTop((top) => top.overlay?.kind === "pinPicker");
+  }, [popNavIfTop]);
+
+  const closePayModal = useCallback(() => {
+    if (payTimer.current) {
+      clearTimeout(payTimer.current);
+      payTimer.current = null;
+    }
+    setProcessing(false);
+    setPay(null);
+    popNavIfTop((top) => top.overlay?.kind === "pay");
+  }, [popNavIfTop]);
+
+  const closeIngredientsModal = useCallback((open: boolean) => {
+    setIngredientsMenuOpen(open);
+    if (open) {
+      pushNav({ overlay: { kind: "ingredientsMenu" } });
+    } else {
+      popNavIfTop((top) => top.overlay?.kind === "ingredientsMenu");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popNavIfTop]);
+
+  const closeSaveDialogModal = useCallback((open: boolean) => {
+    setSaveDialogOpen(open);
+    if (open) {
+      pushNav({ overlay: { kind: "saveDialog" } });
+    } else {
+      popNavIfTop((top) => top.overlay?.kind === "saveDialog");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popNavIfTop]);
+
+  // A tap anywhere off the profile puts it away, the way a panel should behave.
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onOutside = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      // A control that its own click removed is still part of the panel.
+      if (!target.isConnected) return;
+      if (target.closest(".profile-page") || target.closest(".profile-button")) return;
+      closeProfilePanel();
+    };
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("click", onOutside);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("click", onOutside);
+    };
+  }, [profileOpen, closeProfilePanel]);
+
+  // A tap outside the picker puts it away, the same as a tap on its × .
+  useEffect(() => {
+    if (!pinPickerOpen) return;
+    const onOutside = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      // The picker itself and its own plus button are not "outside".
+      if (target.closest(".custom-pin-picker") || target.closest(".sidebar-add-custom")) return;
+      closePinPickerPanel();
+    };
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("click", onOutside);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("click", onOutside);
+    };
+  }, [pinPickerOpen, closePinPickerPanel]);
 
   // The app opens on the Recipes book, whatever screen it was left on. The phone keeps
   // the page alive, so a long absence puts the book in front again. A short absence
@@ -2457,7 +2808,6 @@ export function PourApp({
   const communityBoardRef = useRef<HTMLDivElement | null>(null);
   // The book's category menu, which scrolls on a short phone.
   const bookMenuRef = useRef<HTMLDivElement | null>(null);
-  const bookBackRef = useRef<HTMLButtonElement | null>(null);
   // The bubble to focus when the drinks screen closes, and whether to move focus.
   const lastCategoryLabelRef = useRef<string | null>(null);
   const restoreCategoryFocusRef = useRef(false);
@@ -2568,9 +2918,17 @@ export function PourApp({
     }
   }, []);
 
-  // Moving to another address drops any saved-drink view, so backing out shows the playground.
+  // Moving to another address drops any saved-drink view, and an external deep link opens that drink.
   useEffect(() => {
-    setSelectedMadeDrink(null);
+    setOwnDrinkId(null);
+    const expected = navStackRef.current[navSeqRef.current];
+    if (!showsPlayground(drinkId)) {
+      setSelectedMadeDrink(null);
+      setAllDrinksOpen(false);
+      setCommunityOpen(false);
+    } else if (expected && expected.drinkId !== drinkId) {
+      setSelectedMadeDrink(null);
+    }
   }, [drinkId]);
 
   useEffect(() => {
@@ -2578,14 +2936,27 @@ export function PourApp({
       if (e.key !== "Escape") return;
       setSideOpen(false);
       setListOpen(false);
-      setCustomDrinkToUnpin(null);
-      if (allDrinksOpen) closeAllDrinks();
-      if (document.querySelector(".community-screen")) closeCommunity();
-      setPay(null);
+      if (customDrinkToUnpin || recipeToUnpin) {
+        setCustomDrinkToUnpin(null);
+        setRecipeToUnpin(null);
+        popNavIfTop((top) => top.overlay?.kind === "unpinCustom" || top.overlay?.kind === "unpinRecipe");
+        return;
+      }
+      if (pinPickerOpen) {
+        closePinPickerPanel();
+        return;
+      }
+      if (pay) {
+        closePayModal();
+        return;
+      }
+      if (profileOpen) {
+        closeProfilePanel();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [allDrinksOpen, closeAllDrinks, closeCommunity]);
+  }, [customDrinkToUnpin, recipeToUnpin, pinPickerOpen, pay, profileOpen, closePinPickerPanel, closePayModal, closeProfilePanel, popNavIfTop]);
 
   useEffect(() => {
     if (!listOpen) return;
@@ -2606,7 +2977,6 @@ export function PourApp({
   useEffect(
     () => () => {
       if (payTimer.current) clearTimeout(payTimer.current);
-      if (communityCloseTimer.current) clearTimeout(communityCloseTimer.current);
       if (bookGatherTimer.current) clearTimeout(bookGatherTimer.current);
     },
     [],
@@ -2648,21 +3018,37 @@ export function PourApp({
   const requestPinnedCustomDrinkChange = (drink: CommunityMadeDrink) => {
     if (pinnedCustomDrinkIds.includes(drink.id)) {
       setCustomDrinkToUnpin(drink);
+      pushNav({ overlay: { kind: "unpinCustom", drink } });
       return;
     }
     togglePinnedCustomDrink(drink.id);
   };
 
+  const requestUnpinRecipe = (target: { id: string; name: string }) => {
+    setRecipeToUnpin(target);
+    pushNav({ overlay: { kind: "unpinRecipe", recipe: target } });
+  };
+
+  const closeUnpinRecipe = () => {
+    setRecipeToUnpin(null);
+    popNavIfTop((top) => top.overlay?.kind === "unpinRecipe");
+  };
+
+  const closeUnpinCustomDrink = () => {
+    setCustomDrinkToUnpin(null);
+    popNavIfTop((top) => top.overlay?.kind === "unpinCustom");
+  };
+
   const confirmUnpinRecipe = () => {
     if (!recipeToUnpin) return;
     togglePinnedRecipe(recipeToUnpin.id);
-    setRecipeToUnpin(null);
+    closeUnpinRecipe();
   };
 
   const confirmUnpinCustomDrink = () => {
     if (!customDrinkToUnpin) return;
     togglePinnedCustomDrink(customDrinkToUnpin.id);
-    setCustomDrinkToUnpin(null);
+    closeUnpinCustomDrink();
   };
 
   const cancelShortcutLongPress = () => {
@@ -2786,6 +3172,7 @@ export function PourApp({
   const openPay = (mode: PayMode) => {
     setProcessing(false);
     setPay(mode);
+    pushNav({ overlay: { kind: "pay", mode } });
   };
 
   const confirmPay = () => {
@@ -2795,6 +3182,7 @@ export function PourApp({
     const id = communityPurchase?.id ?? recipe.id;
     setProcessing(true);
     payTimer.current = setTimeout(() => {
+      payTimer.current = null;
       setAccess((a) => {
         if (mode === "sub") {
           store("pourPlus", "1");
@@ -2808,6 +3196,7 @@ export function PourApp({
       if (mode !== "sub" && communityPurchase) downloadCommunityDrink(communityPurchase);
       setPay(null);
       setProcessing(false);
+      popNavIfTop((top) => top.overlay?.kind === "pay");
     }, 1200);
   };
 
@@ -2829,11 +3218,61 @@ export function PourApp({
     ],
     [customCategories, hiddenCategories],
   );
-  // Opening a category bubble shows that category's drinks on their own screen.
+  // Tapping a category bubble extends or collapses its drinks inline right under its row.
   const openBookCategory = (id: string) => {
     const option = allFilters.find((filterOption) => filterOption.id === id);
     if ((option?.paid || option?.locked) && !access.unlocked) {
       chooseFilter(id);
+      return;
+    }
+    cancelBookGather();
+    if (id !== "comm" && bookListOpen && bookFilter === id) {
+      returnToCategories(bookFilter, true);
+      const popped = popNavIfTop(
+        (top, prev) => top.screen === "book" && top.bookListOpen && Boolean(prev && prev.screen === "book" && !prev.bookListOpen),
+      );
+      if (!popped) {
+        pushNav({
+          screen: "book",
+          filter: "all",
+          bookListOpen: false,
+          drinkId: PLAYGROUND_DRINK,
+          selectedMadeDrink: null,
+          openedFromCommunity: false,
+          openedFromBook: false,
+          openedFromBookMenu: false,
+          overlay: null,
+        });
+      }
+      return;
+    }
+    if (id === "all") {
+      setRecipeSearch("");
+      setListOpen(false);
+      setPinPickerOpen(false);
+      closeCommunity();
+      openBook();
+      lastCategoryLabelRef.current = option?.label ?? null;
+      setBookListOpen(true);
+      setSelectedMadeDrink(null);
+      setOpenedFromCommunity(false);
+      setOpenedFromBook(false);
+      setOpenedFromBookMenu(false);
+      setOwnDrinkId(PLAYGROUND_DRINK);
+      setOwnFilter("all");
+      pushNav({
+        screen: "book",
+        filter: "all",
+        bookListOpen: true,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
+      });
+      if (activeFilter !== "all") onFilter("all");
+      if (!showsPlayground(activeDrinkId)) onHome();
       return;
     }
     chooseFilter(id);
@@ -2842,24 +3281,14 @@ export function PourApp({
       setBookListOpen(true);
     }
   };
-  // A category's drinks are a screen of their own: focus follows it in and back out.
+  // Restore focus to the category bubble when collapsed via its internal close button.
   useEffect(() => {
-    if (bookListOpen) {
-      bookBackRef.current?.focus();
-      return;
-    }
+    if (bookListOpen) return;
     if (!restoreCategoryFocusRef.current) return;
     restoreCategoryFocusRef.current = false;
     const chips = Array.from(document.querySelectorAll<HTMLElement>(".all-drinks-bubbles .chip"));
     chips.find((chip) => chip.getAttribute("aria-label") === lastCategoryLabelRef.current)?.focus();
   }, [bookListOpen]);
-  // Browser Back closes a category's screen before it leaves the page.
-  useEffect(() => {
-    if (!bookListOpen) return;
-    const onBack = () => returnToCategories();
-    window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
-  }, [bookListOpen, returnToCategories]);
   // Taking a drink off the list: it leaves the book, the rail's flyout and any favourites,
   // and stays off until it is put back by clearing this browser's save.
   const removeRecipe = (id: string) => {
@@ -2929,87 +3358,146 @@ export function PourApp({
 
   // A fresh category starts with an empty search, so nothing looks missing.
   const chooseFilter = (id: string) => {
+    cancelBookGather();
     setRecipeSearch("");
     const selectedFilter = allFilters.find((filterOption) => filterOption.id === id);
-    // A paid or locked category opens the offer, not a list.
+    // A paid or locked category opens the offer, not a list, keeping the current screen behind it.
     if ((selectedFilter?.paid || selectedFilter?.locked) && !access.unlocked) {
       setSideOpen(false);
       setListOpen(false);
-      setCommunityOpen(false);
       openPay("sub");
       return;
     }
     if (id === "comm") {
       setListOpen(false);
-      // The book's own window and the page behind it fade together, so no recipe shows.
-      const openCommunity = () => {
-        if (communityCloseTimer.current) window.clearTimeout(communityCloseTimer.current);
-        communityCloseTimer.current = null;
-        setCommunityExiting(false);
-        // A close that was cut short must not leave the fade state behind.
-        setCommunityLeaving(false);
-        setCommunityOpen(true);
-      };
-      setOwnFilter(id);
+      setSideOpen(false);
+      setPinPickerOpen(false);
+      setAllDrinksOpen(false);
+      setBookListOpen(false);
+      setSelectedMadeDrink(null);
+      setOpenedFromCommunity(false);
+      setOpenedFromBook(false);
+      setOpenedFromBookMenu(false);
+      setProfileOpen(false);
+      setProfileEditing(false);
+      setCommunityOpen(true);
+      setOwnDrinkId(PLAYGROUND_DRINK);
+      setOwnFilter("comm");
+      pushNav({
+        screen: "community",
+        filter: "comm",
+        bookListOpen: false,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
+      });
       if (id !== activeFilter) onFilter(id);
-      if (!allDrinksOpen) {
-        openCommunity();
-        return;
-      }
-      // Community fades in over the book while the book fades out, so the screen never
-      // sits empty between the two.
-      setBookExiting(true);
-      setBookHandingOver(true);
-      if (bookCloseTimer.current) window.clearTimeout(bookCloseTimer.current);
-      // The book stays under Community until the fade is over, so nothing shows through.
-      bookCloseTimer.current = setTimeout(() => {
-        setAllDrinksOpen(false);
-        setBookExiting(false);
-        setBookHandingOver(false);
-        bookCloseTimer.current = null;
-      }, 340);
-      openCommunity();
+      if (!showsPlayground(activeDrinkId)) onHome();
       return;
     }
     if (!FILTERS.some((option) => option.id === id)) {
       // A category of your own opens its own drinks screen.
       setListOpen(false);
-      setCommunityOpen(false);
+      setPinPickerOpen(false);
+      closeCommunity();
       openBook();
       setBookListOpen(true);
+      setSelectedMadeDrink(null);
+      setOpenedFromCommunity(false);
+      setOpenedFromBook(false);
+      setOpenedFromBookMenu(false);
+      setOwnDrinkId(PLAYGROUND_DRINK);
       setOwnFilter(id);
+      pushNav({
+        screen: "book",
+        filter: id,
+        bookListOpen: true,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
+      });
       if (id !== activeFilter) onFilter(id);
+      if (!showsPlayground(activeDrinkId)) onHome();
       return;
     }
     if (id === "all") {
-      // All drinks is the book itself: open the honeycomb category menu.
+      // The rail's Recipes button always opens or returns to the collapsed Recipes category menu.
       setListOpen(false);
-      if (communityOpen) closeCommunity();
-      else setCommunityOpen(false);
+      setPinPickerOpen(false);
+      closeCommunity();
       openBook();
       setBookListOpen(false);
+      setSelectedMadeDrink(null);
+      setOpenedFromCommunity(false);
+      setOpenedFromBook(false);
+      setOpenedFromBookMenu(false);
+      setOwnDrinkId(PLAYGROUND_DRINK);
       setOwnFilter(id);
+      pushNav({
+        screen: "book",
+        filter: id,
+        bookListOpen: false,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
+      });
       if (id !== activeFilter) onFilter(id);
+      if (!showsPlayground(activeDrinkId)) onHome();
       return;
     }
     if (allDrinksOpen) {
       // A category opens its drinks screen under the category bubble.
       setListOpen(false);
+      setPinPickerOpen(false);
       setBookListOpen(true);
+      setOwnDrinkId(PLAYGROUND_DRINK);
       setOwnFilter(id);
+      pushNav({
+        screen: "book",
+        filter: id,
+        bookListOpen: true,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
+      });
       onFilter(id);
       return;
     }
     if (customOpen) {
-      leavePlayground(() => {
-        setSideOpen(false);
-        setListOpen(false);
-        openBook();
-        setBookListOpen(true);
-        setOwnFilter(id);
-        onFilter(id);
-        window.scrollTo(0, 0);
+      setSideOpen(false);
+      setListOpen(false);
+      setPinPickerOpen(false);
+      setIngredientsMenuOpen(false);
+      setSaveDialogOpen(false);
+      openBook();
+      setBookListOpen(true);
+      setOwnDrinkId(PLAYGROUND_DRINK);
+      setOwnFilter(id);
+      pushNav({
+        screen: "book",
+        filter: id,
+        bookListOpen: true,
+        drinkId: PLAYGROUND_DRINK,
+        selectedMadeDrink: null,
+        openedFromCommunity: false,
+        openedFromBook: false,
+        openedFromBookMenu: false,
+        overlay: null,
       });
+      onFilter(id);
+      window.scrollTo(0, 0);
       return;
     }
     if (id === activeFilter) {
@@ -3017,6 +3505,7 @@ export function PourApp({
       return;
     }
     setListOpen(true);
+    setOwnFilter(id);
     onFilter(id);
   };
 
@@ -3025,19 +3514,17 @@ export function PourApp({
   // The first window of a side menu category has no layer: there, back leaves the app.
   const closeDrinkRef = useRef<() => void>(() => {});
   closeDrinkRef.current = () => {
-    if (selectedMadeDrink) setSelectedMadeDrink(null);
-    if (openedFromCommunity || filter === "comm") {
-      setOpenedFromCommunity(false);
-      chooseFilter("comm");
+    if (openedFromCommunity || activeFilter === "comm") {
+      returnToCommunity();
       return;
     }
     if (openedFromBook) {
-      setOpenedFromBook(false);
-      openBook();
-      setBookListOpen(!openedFromBookMenu);
-      setOpenedFromBookMenu(false);
+      returnToBook();
       return;
     }
+    setSelectedMadeDrink(null);
+    setOwnDrinkId(PLAYGROUND_DRINK);
+    popNavIfTop((top) => top.screen === "drink");
     onPick("");
   };
   // One list of every layer above a category's first window, the top one first.
@@ -3048,17 +3535,40 @@ export function PourApp({
     {
       open: Boolean(customDrinkToUnpin || recipeToUnpin),
       close: () => {
+        closeUnpinCustomDrink();
+        closeUnpinRecipe();
+      },
+      clear: () => {
         setCustomDrinkToUnpin(null);
         setRecipeToUnpin(null);
       },
     },
-    { open: pinPickerOpen, close: () => setPinPickerOpen(false) },
-    { open: Boolean(pay), close: () => setPay(null) },
+    {
+      open: pinPickerOpen,
+      close: () => closePinPickerPanel(),
+      clear: () => setPinPickerOpen(false),
+    },
+    {
+      open: Boolean(pay),
+      close: () => closePayModal(),
+      clear: () => setPay(null),
+    },
+    {
+      open: saveDialogOpen,
+      close: () => closeSaveDialogModal(false),
+      clear: () => setSaveDialogOpen(false),
+    },
+    {
+      open: ingredientsMenuOpen,
+      close: () => closeIngredientsModal(false),
+      clear: () => setIngredientsMenuOpen(false),
+    },
     { open: profileEditing, close: () => setProfileEditing(false) },
     { open: sideOpen, close: () => setSideOpen(false) },
     {
       open: profileOpen,
-      close: () => {
+      close: () => closeProfilePanel(),
+      clear: () => {
         setProfileOpen(false);
         setProfileEditing(false);
       },
@@ -3070,6 +3580,7 @@ export function PourApp({
       // The reset swaps the route in one replace, so it must not add a back step.
       clear: () => {
         setSelectedMadeDrink(null);
+        setOwnDrinkId(PLAYGROUND_DRINK);
         setOpenedFromBook(false);
         setOpenedFromBookMenu(false);
         setOpenedFromCommunity(false);
@@ -3078,7 +3589,12 @@ export function PourApp({
     {
       // A category's drinks sit above the honeycomb menu, so back returns to it.
       open: allDrinksOpen && bookListOpen && !communityOpen,
-      close: () => returnToCategories(),
+      close: () => {
+        returnToCategories(bookFilter, false);
+        popNavIfTop(
+          (top, prev) => top.screen === "book" && top.bookListOpen && Boolean(prev && prev.screen === "book" && !prev.bookListOpen),
+        );
+      },
     },
   ];
   const closeLayerRef = useRef<() => boolean>(() => false);
@@ -3099,6 +3615,84 @@ export function PourApp({
     };
   }, []);
 
+  // Unified browser back-swipe (popstate) restoration for all screens, expanded categories, drinks, and overlays.
+  const applyPopStateRef = useRef<(event: PopStateEvent) => void>(() => {});
+  applyPopStateRef.current = (event: PopStateEvent) => {
+    if (pendingBackStepsRef.current > 0) {
+      pendingBackStepsRef.current -= 1;
+      return;
+    }
+    const incoming = (event.state as { __pourNav?: PourNavSnapshot } | null)?.__pourNav;
+    if (!incoming || incoming.sessionId !== navSessionIdRef.current) {
+      const closed = closeLayerRef.current();
+      if (closed) navSeqRef.current = Math.max(0, navSeqRef.current - 1);
+      return;
+    }
+    const prevScreen = currentDraftRef.current.screen;
+    const prevFilter = currentDraftRef.current.filter;
+    const prevBookListOpen = currentDraftRef.current.bookListOpen;
+    const prevOverlay = currentDraftRef.current.overlay;
+    navSeqRef.current = incoming.seq;
+    navStackRef.current[incoming.seq] = incoming;
+    setSideOpen(false);
+    setListOpen(false);
+    // Clear any in-flight pay timer if back-swipe dismissed checkout.
+    if (payTimer.current && incoming.overlay?.kind !== "pay") {
+      clearTimeout(payTimer.current);
+      payTimer.current = null;
+      setProcessing(false);
+    }
+    setCustomDrinkToUnpin(incoming.overlay?.kind === "unpinCustom" ? incoming.overlay.drink : null);
+    setRecipeToUnpin(incoming.overlay?.kind === "unpinRecipe" ? incoming.overlay.recipe : null);
+    setPinPickerOpen(incoming.overlay?.kind === "pinPicker");
+    setPay(incoming.overlay?.kind === "pay" ? incoming.overlay.mode : null);
+    setProfileOpen(incoming.overlay?.kind === "profile");
+    setProfileEditing(false);
+    setSaveDialogOpen(incoming.overlay?.kind === "saveDialog");
+    setIngredientsMenuOpen(incoming.overlay?.kind === "ingredientsMenu");
+
+    // Collapsing an inline category on the Recipes book plays the smooth gather animation.
+    if (
+      prevScreen === "book" &&
+      prevBookListOpen &&
+      !prevOverlay &&
+      incoming.screen === "book" &&
+      !incoming.bookListOpen &&
+      !incoming.overlay
+    ) {
+      setOwnFilter(incoming.filter);
+      setOwnDrinkId(incoming.drinkId);
+      setSelectedMadeDrink(null);
+      setOpenedFromCommunity(false);
+      setOpenedFromBook(false);
+      setOpenedFromBookMenu(false);
+      setCommunityOpen(false);
+      setAllDrinksOpen(true);
+      returnToCategories(prevFilter, false);
+      return;
+    }
+
+    cancelBookGather();
+    setBookGathering(false);
+    setCommunityOpen(incoming.screen === "community");
+    setAllDrinksOpen(incoming.screen === "book");
+    setBookListOpen(incoming.bookListOpen);
+    setOwnFilter(incoming.filter);
+    setOwnDrinkId(incoming.drinkId);
+    setSelectedMadeDrink(incoming.selectedMadeDrink);
+    setOpenedFromCommunity(incoming.openedFromCommunity);
+    setOpenedFromBook(incoming.openedFromBook);
+    setOpenedFromBookMenu(incoming.openedFromBookMenu);
+    if (incoming.screen === "book" && !incoming.bookListOpen) {
+      setRecipeSearch("");
+    }
+  };
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => applyPopStateRef.current(event);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   // A long absence puts the Recipes book in front again.
   resetToRecipesRef.current = () => {
     // A drink is on the bench: keep it. A purchase in front stays too.
@@ -3106,22 +3700,30 @@ export function PourApp({
     // The book is in front and nothing covers it: nothing to do.
     if (showingBook && !layersAbove.some((layer) => layer.open)) return;
     for (const layer of layersAbove) (layer.clear ?? layer.close)();
+    cancelBookGather();
     setProcessing(false);
     setCommunityOpen(false);
-    setCommunityLeaving(false);
-    setCommunityExiting(false);
-    setBookExiting(false);
-    setBookHandingOver(false);
     setListOpen(false);
     setBookListOpen(false);
     setRecipeSearch("");
+    setOwnDrinkId(PLAYGROUND_DRINK);
     setOwnFilter("all");
     openBook();
+    replaceNav({
+      screen: "book",
+      filter: "all",
+      bookListOpen: false,
+      drinkId: PLAYGROUND_DRINK,
+      selectedMadeDrink: null,
+      openedFromCommunity: false,
+      openedFromBook: false,
+      openedFromBookMenu: false,
+      overlay: null,
+    });
     // One replace, so the address matches the book and no back step is added.
-    // The drink is not in the address and the filter is the plain all drinks list.
     if (onRecipes) onRecipes();
     else {
-      if (!showsPlayground(drinkId)) onHome();
+      if (!showsPlayground(activeDrinkId)) onHome();
       if (filter !== "all") onFilter("all");
     }
   };
@@ -3148,9 +3750,10 @@ export function PourApp({
   };
 
   const choose = (id: string) => {
-    setOpenedFromCommunity(communityOpen);
-    setOpenedFromBook(!communityOpen && allDrinksOpen);
-    setOpenedFromBookMenu(!communityOpen && allDrinksOpen && !bookListOpen);
+    cancelBookGather();
+    const fromCommunity = communityOpen || (recipeOpen && openedFromCommunity);
+    const fromBook = (!communityOpen && allDrinksOpen) || (recipeOpen && openedFromBook);
+    const fromBookMenu = !communityOpen && allDrinksOpen && !bookListOpen;
     const personal = personalMadeDrinks.find((item) => item.id === id);
     if (personal) {
       const isBoozy = characterOfRecipe(savedDrinkToRecipe(personal)).boozy;
@@ -3160,41 +3763,74 @@ export function PourApp({
     const selectedRecipe = RECIPES.find((item) => item.id === id);
     // Community and Seasonal drinks ask for Pour Plus before the glass shows.
     if (selectedRecipe && !access.unlocked && needsSubscription(selectedRecipe) && !isBoughtCommunityDrink(selectedRecipe.id)) {
-      setCommunityOpen(false);
       setListOpen(false);
       openPay("sub");
       return;
     }
     // A free drink opens for anyone, with no one-off price asked for.
     if (selectedRecipe?.free) keepFreeDrink(id);
+    setOpenedFromCommunity(fromCommunity);
+    setOpenedFromBook(fromBook);
+    setOpenedFromBookMenu(fromBookMenu);
     setAllDrinksOpen(false);
     setSideOpen(false);
     setListOpen(false);
-    if (communityCloseTimer.current) window.clearTimeout(communityCloseTimer.current);
-    communityCloseTimer.current = null;
-    setCommunityExiting(false);
+    setPinPickerOpen(false);
+    setIngredientsMenuOpen(false);
+    setSaveDialogOpen(false);
     setCommunityOpen(false);
     setSelectedMadeDrink(null);
+    setOwnDrinkId(id);
     store("pourMin", "1");
     setMin(true);
-    if (customOpen) leavePlayground(() => onPick(id));
-    else onPick(id);
+    pushNav({
+      screen: "drink",
+      filter: activeFilter,
+      bookListOpen,
+      drinkId: id,
+      selectedMadeDrink: null,
+      openedFromCommunity: fromCommunity,
+      openedFromBook: fromBook,
+      openedFromBookMenu: fromBookMenu,
+      overlay: null,
+    });
+    onPick(id);
     window.scrollTo(0, 0);
   };
 
-  const openMadeDrink = (drink: CommunityMadeDrink, allowFree = false) => {
+  const openMadeDrink = (drink: CommunityMadeDrink, allowFree = false, replaceProfile = false) => {
     if (!allowFree && !access.unlocked) {
       openPay("sub");
       return;
     }
-    setOpenedFromCommunity(communityOpen);
-    setOpenedFromBook(!communityOpen && allDrinksOpen);
+    cancelBookGather();
+    const fromCommunity = communityOpen || (recipeOpen && openedFromCommunity);
+    const fromBook = (!communityOpen && allDrinksOpen) || (recipeOpen && openedFromBook);
+    setOpenedFromCommunity(fromCommunity);
+    setOpenedFromBook(fromBook);
     setOpenedFromBookMenu(false);
     setSelectedMadeDrink(drink);
+    setOwnDrinkId(PLAYGROUND_DRINK);
     setAllDrinksOpen(false);
     setSideOpen(false);
-    if (communityOpen) closeCommunity();
-    else setCommunityOpen(false);
+    setPinPickerOpen(false);
+    setIngredientsMenuOpen(false);
+    setSaveDialogOpen(false);
+    closeCommunity();
+    const draft: PourNavDraft = {
+      screen: "drink",
+      filter: activeFilter,
+      bookListOpen,
+      drinkId: PLAYGROUND_DRINK,
+      selectedMadeDrink: drink,
+      openedFromCommunity: fromCommunity,
+      openedFromBook: fromBook,
+      openedFromBookMenu: false,
+      overlay: null,
+    };
+    if (replaceProfile) replaceNav(draft);
+    else pushNav(draft);
+    if (!showsPlayground(activeDrinkId)) onHome();
     window.scrollTo(0, 0);
   };
 
@@ -3202,7 +3838,8 @@ export function PourApp({
   const openDrinkFromProfile = (drink: CommunityMadeDrink) => {
     setProfileOpen(false);
     setProfileEditing(false);
-    openMadeDrink(drink);
+    const replacingProfile = navStackRef.current[navSeqRef.current]?.overlay?.kind === "profile";
+    openMadeDrink(drink, false, replacingProfile);
   };
 
   const pinnedCustomDrinks = personalMadeDrinks.filter((drink) => pinnedCustomDrinkIds.includes(drink.id));
@@ -3297,10 +3934,11 @@ export function PourApp({
   // The Recipes book never renders paid rail screens ("comm" / "alc") or a locked
   // Boozy or Seasonal category.
   const activeOption = allFilters.find((option) => option.id === activeFilter);
-  const bookFilter =
+  const rawBookFilter =
     activeFilter === "comm" || activeFilter === "alc" || (activeOption?.locked && !access.unlocked)
       ? "all"
       : activeFilter;
+  const bookFilter = bookGathering && gatheringFilter ? gatheringFilter : rawBookFilter;
   // A new category or search starts the list at the top, not where the last one ended.
   useEffect(() => {
     if (drinkListRef.current) drinkListRef.current.scrollTop = 0;
@@ -3358,6 +3996,7 @@ export function PourApp({
   const renderBookBubble = (f: (typeof FILTERS)[number]) => {
     const mine = !f.builtin;
     const count = mine ? customCategories.find((c) => c.id === f.id)?.members.length ?? 0 : 0;
+    const isExpanded = bookListOpen && !bookGathering && bookFilter === f.id;
     return (
       <div key={f.id} className={mine ? "category-chip-wrap mine" : "category-chip-wrap"}>
         <button
@@ -3365,7 +4004,8 @@ export function PourApp({
           className="chip"
           aria-label={f.label}
           title={f.locked && !access.unlocked ? `${f.label} · Pour Plus required` : f.label}
-          aria-pressed={false}
+          aria-pressed={isExpanded}
+          aria-expanded={isExpanded}
           onClick={() => openBookCategory(f.id)}
         >
           <span className="category-icon">
@@ -3386,6 +4026,11 @@ export function PourApp({
             <span className="category-sub">{f.sub}</span>
           </span>
           {mine ? <span className="category-count">{count}</span> : null}
+          <span className="category-chevron" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
         </button>
         {LOCKED_FILTERS.has(f.id) ? null : (
           <button
@@ -3447,7 +4092,6 @@ export function PourApp({
         "pour",
         min ? "min" : "",
         listOpen ? "flyout-open" : "",
-        inTransition ? "swapping" : "",
         showingBook || showingCommunity || customOpen || recipeOpen ? "frame-open" : "",
         recipeOpen ? "drink-open" : "",
       ].filter(Boolean).join(" ")}
@@ -3459,7 +4103,7 @@ export function PourApp({
         aria-modal="true"
         aria-labelledby="pay-title"
         onClick={(e) => {
-          if (e.target === e.currentTarget) setPay(null);
+          if (e.target === e.currentTarget) closePayModal();
         }}
       >
         <div className="mbox">
@@ -3477,7 +4121,7 @@ export function PourApp({
             This is a demo checkout, so no real payment is taken.
           </p>
           <div className="mrow">
-            <button type="button" className="chip" onClick={() => setPay(null)}>
+            <button type="button" className="chip" onClick={closePayModal}>
               Not now
             </button>
             <button
@@ -3499,7 +4143,7 @@ export function PourApp({
 
       {communityOpen ? (
       <div
-          className={communityExiting ? "community-screen exiting" : "community-screen"}
+          className="community-screen"
           role="region"
           aria-labelledby="community-title"
         >
@@ -3508,8 +4152,13 @@ export function PourApp({
               type="button"
               className={profileOpen ? "profile-button profile-button-corner active" : "profile-button profile-button-corner"}
               onClick={() => {
-                setProfileOpen((open) => !open);
-                setProfileEditing(false);
+                if (profileOpen) {
+                  closeProfilePanel();
+                } else {
+                  setProfileEditing(false);
+                  setProfileOpen(true);
+                  pushNav({ overlay: { kind: "profile" } });
+                }
               }}
               aria-expanded={profileOpen}
               aria-controls="profile-panel"
@@ -3656,10 +4305,7 @@ export function PourApp({
                 <button
                   type="button"
                   className="profile-done"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    setProfileEditing(false);
-                  }}
+                  onClick={closeProfilePanel}
                 >
                   Done
                 </button>
@@ -3790,92 +4436,233 @@ export function PourApp({
         </div>
       ) : null}
 
-      {allDrinksOpen ? (
-        // Same window as the playground: same frame, heading, back button and list
-        // look, sitting in the playground's place instead of covering the page.
-        <div className={bookExiting ? "all-drinks-inline exiting" : "all-drinks-inline"}>
-          <div className="custom-screen">
-          <div className={bookListOpen ? "custom-menu book-list-open" : "custom-menu"} ref={bookMenuRef}>
-            {bookListOpen ? (
-              <>
-                <div className="book-drinks-head">
-                  <button type="button" className="book-back" ref={bookBackRef} onClick={returnToCategories}>
-                    <BackArrowIcon />
-                    <span>Recipes</span>
+      {allDrinksOpen ? (() => {
+        const expandedIndex = bookListOpen ? bookBubbles.findIndex((option) => option.id === bookFilter) : -1;
+        const expandedPanel =
+          bookListOpen && expandedIndex >= 0 ? (
+            <section
+              className={bookGathering ? "book-expanded-panel gathering" : "book-expanded-panel"}
+              aria-labelledby="book-category-title"
+            >
+              <div className="book-expanded-head">
+                <h2 id="book-category-title" className="book-expanded-title">
+                  {bookCategoryLabel}
+                </h2>
+                <span className="book-expanded-count">
+                  {foundRecipes.length} {foundRecipes.length === 1 ? "drink" : "drinks"}
+                </span>
+              </div>
+              <form
+                className="recipe-search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  // Enter opens the one drink it found, so the box works on its own.
+                  const only = foundRecipes.length === 1 ? foundRecipes[0] : null;
+                  if (only) choose(only.id);
+                }}
+              >
+                <SearchIcon />
+                <input
+                  type="search"
+                  aria-label="Search drinks by name"
+                  placeholder={`Search ${bookCategoryLabel.toLowerCase()} by name`}
+                  value={recipeSearch}
+                  onChange={(event) => setRecipeSearch(event.target.value)}
+                />
+                {recipeSearch ? (
+                  <button
+                    type="button"
+                    className="recipe-search-clear"
+                    aria-label="Clear the search"
+                    onClick={() => setRecipeSearch("")}
+                  >
+                    <RemoveIcon />
                   </button>
-                  <div className="book-category-bubble">
-                    <span className="category-icon">
-                      {customCategory ? <StarIcon filled /> : <CategoryIcon category={bookFilter} />}
-                    </span>
-                    <div className="category-text">
-                      <h1 id="book-category-title" className="category-label">{bookCategoryLabel}</h1>
-                      <span className="category-sub">{bookCategorySub}</span>
-                    </div>
-                    {customCategory ? <span className="category-count">{customCategory.members.length}</span> : null}
-                  </div>
-                </div>
-                <form
-                  className="recipe-search"
-                  role="search"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    // Enter opens the one drink it found, so the box works on its own.
-                    const only = foundRecipes.length === 1 ? foundRecipes[0] : null;
-                    if (only) choose(only.id);
-                  }}
-                >
-                  <SearchIcon />
-                  <input
-                    type="search"
-                    aria-label="Search drinks by name"
-                    placeholder="Search drinks by name"
-                    value={recipeSearch}
-                    onChange={(event) => setRecipeSearch(event.target.value)}
-                  />
-                  {recipeSearch ? (
-                    <button
-                      type="button"
-                      className="recipe-search-clear"
-                      aria-label="Clear the search"
-                      onClick={() => setRecipeSearch("")}
-                    >
-                      <RemoveIcon />
-                    </button>
-                  ) : null}
-                </form>
-              </>
-            ) : (
+                ) : null}
+              </form>
+              {bookFilter === "seasonal" ? (
+                <p className="category-note">
+                  {`${seasonalPeriodAt(seasonalNow)?.label ?? "Seasonal"} drinks.`}
+                </p>
+              ) : null}
+              {isCharacterCategory && !recipeSearch.trim() && defaultCount > 0 ? (
+                <p className="category-note">
+                  {extraCount === 0
+                    ? `The ${defaultCount} drinks that come with Pour, yours to keep.`
+                    : `The ${defaultCount} drinks that come with Pour, plus ${extraCount} more you can remove.`}
+                </p>
+              ) : null}
+              {customCategory ? (
+                <p className="category-note">
+                  {customCategory.members.length === 0
+                    ? "Nothing filed here yet."
+                    : `${customCategory.members.length} drink${customCategory.members.length === 1 ? "" : "s"} filed here.`}
+                </p>
+              ) : null}
+              {!customCategory && !recipeSearch.trim() && foundRecipes.length === 0 ? (
+                <p className="category-note">
+                  No drinks here yet. Make and save a drink in the Pour Playground, or add drinks later.
+                </p>
+              ) : null}
+              {recipeSearch.trim() ? (
+                <p className="category-note">
+                  {foundRecipes.length === 0
+                    ? `No drink here matches “${recipeSearch.trim()}”.`
+                    : `${foundRecipes.length} drink${foundRecipes.length === 1 ? "" : "s"} matching “${recipeSearch.trim()}”.`}
+                </p>
+              ) : null}
+              <div
+                className={bookGathering ? "community-recipes all-drink-recipes gathering" : "community-recipes all-drink-recipes"}
+                ref={drinkListRef}
+              >
+                {/* Locked drinks sink, and the free app's own stay at the top of Healthy,
+                    Sweet and Boozy. */}
+                {[...foundRecipes]
+                  .sort(
+                    (a, b) =>
+                      Number(isLocked(a, access)) - Number(isLocked(b, access)) ||
+                      Number(!DEFAULT_RECIPE_IDS.has(a.id)) - Number(!DEFAULT_RECIPE_IDS.has(b.id)) ||
+                      a.name.localeCompare(b.name),
+                  )
+                  .map((r, index) => {
+                    const isFavorite = favoriteDrinkIds.includes(r.id);
+                    return (
+                      <div
+                        key={r.id}
+                        className="all-drink-entry"
+                        data-recipe-id={r.id}
+                        style={{ animationDelay: `${Math.min(index, 9) * 20}ms` }}
+                      >
+                        <button
+                          type="button"
+                          className="community-recipe all-drink-recipe"
+                          aria-pressed={r.id === recipe.id}
+                          onClick={() => choose(r.id)}
+                        >
+                          <span className="all-drink-glass">
+                            <DrinkGlassIcon glass={r.glass} />
+                          </span>
+                          <span className="community-recipe-copy">
+                            <strong>{r.name}</strong>
+                            <small>
+                              {r.glass} · {drinkKind(r)}
+                            </small>
+                          </span>
+                          {isLocked(r, access) ? (
+                            <span className="lkf">
+                              <LockIcon size={10} strokeWidth={2.2} />
+                            </span>
+                          ) : null}
+                        </button>
+                        {/* The star keeps a drink in the rail's Favorites. */}
+                        <div className="all-drink-actions">
+                          <button
+                            type="button"
+                            className={isFavorite ? "drink-favorite on" : "drink-favorite"}
+                            aria-pressed={isFavorite}
+                            aria-label={isFavorite ? `Remove ${r.name} from favorites` : `Add ${r.name} to favorites`}
+                            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+                            onClick={() => toggleFavoriteDrink(r.id)}
+                          >
+                            <StarIcon filled={isFavorite} />
+                          </button>
+                          {/* Inside one of your own categories the × files the drink away; on the
+                              full list the bin takes it off the list. */}
+                          {customCategory ? (
+                            <button
+                              type="button"
+                              className="category-filed"
+                              aria-label={`Take ${r.name} out of ${customCategory.label}`}
+                              title={`Take out of ${customCategory.label}`}
+                              onClick={() => removeDrinkFromCategory(customCategory.id, r.id)}
+                            >
+                              <RemoveIcon />
+                            </button>
+                          ) : null}
+                          {KEPT_RECIPE_IDS.has(r.id) || isBoughtCommunityDrink(r.id) ? (
+                            // It comes with Pour, with the open season, or it was bought: nothing to remove.
+                            <span className="drink-kept" aria-hidden="true" />
+                          ) : (
+                            <button
+                              type="button"
+                              className="drink-remove"
+                              aria-label={`Remove ${r.name} from your drinks`}
+                              title={`Remove ${r.name}`}
+                              onClick={() => removeRecipe(r.id)}
+                            >
+                              <TrashIcon />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            </section>
+          ) : null;
+
+        let bubbleSections: ReactNode;
+        if (expandedIndex < 0) {
+          bubbleSections = (
+            <>
+              <div className="all-drinks-bubbles">{bookBubbles.map(renderBookBubble)}</div>
+            </>
+          );
+        } else {
+          const tripletStart = Math.floor(expandedIndex / 3) * 3;
+          const posInTriplet = expandedIndex % 3;
+          if (posInTriplet < 2) {
+            const rowEnd = Math.min(tripletStart + 2, bookBubbles.length);
+            const hasThird = rowEnd < bookBubbles.length;
+            const afterTriplet = rowEnd + 1;
+            bubbleSections = (
               <>
+                <div className="all-drinks-bubbles">
+                  {bookBubbles.slice(0, rowEnd).map(renderBookBubble)}
+                </div>
+                {expandedPanel}
+                {hasThird ? (
+                  <div className="all-drinks-bubbles">
+                    {bookBubbles.slice(rowEnd, afterTriplet).map(renderBookBubble)}
+                  </div>
+                ) : null}
+                {afterTriplet < bookBubbles.length ? (
+                  <div className="all-drinks-bubbles">
+                    {bookBubbles.slice(afterTriplet).map(renderBookBubble)}
+                  </div>
+                ) : null}
+              </>
+            );
+          } else {
+            const splitAt = expandedIndex + 1;
+            bubbleSections = (
+              <>
+                <div className="all-drinks-bubbles">
+                  {bookBubbles.slice(0, splitAt).map(renderBookBubble)}
+                </div>
+                {expandedPanel}
+                {splitAt < bookBubbles.length ? (
+                  <div className="all-drinks-bubbles">
+                    {bookBubbles.slice(splitAt).map(renderBookBubble)}
+                  </div>
+                ) : null}
+              </>
+            );
+          }
+        }
+
+        return (
+          <div className="all-drinks-inline">
+            <div className="custom-screen">
+              <div className={bookListOpen ? "custom-menu book-list-open" : "custom-menu"} ref={bookMenuRef}>
                 <header className="custom-heading">
                   <p>Pour</p>
                   <h1 id="all-drinks-title">{bookHeading}</h1>
                   <span>Choose a category, then pick a recipe to make.</span>
                 </header>
                 <div className="all-drinks-filters" role="group" aria-label="Drink categories">
-                  {/* The honeycomb menu: two bubbles, a wide centered one, then two more. */}
-                  <div className="all-drinks-bubbles">
-                    {bookBubbles.slice(0, 3).map(renderBookBubble)}
-                  </div>
-                  {/* The side menu's drink list, in the page between Sweet and Sodas. */}
-                  <section className="book-list-menu" aria-label={bookCategoryLabel}>
-                    <p className="book-list-title">{bookCategoryLabel}</p>
-                    <div className="book-list-rows">
-                      {foundRecipes.map((r) => (
-                        <button
-                          key={r.id}
-                          type="button"
-                          className="book-list-row"
-                          onClick={() => choose(r.id)}
-                        >
-                          <span className="book-list-name">{r.name}</span>
-                          {isLocked(r, access) ? <LockIcon /> : null}
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                  <div className="all-drinks-bubbles">
-                    {bookBubbles.slice(3).map(renderBookBubble)}
-                  </div>
+                  {bubbleSections}
                   <form
                     className="category-new"
                     onSubmit={(event) => {
@@ -3891,128 +4678,21 @@ export function PourApp({
                       value={newCategoryName}
                       onChange={(event) => setNewCategoryName(event.target.value)}
                     />
-                    <button type="submit" className="category-add" disabled={!newCategoryName.trim()} aria-label="Add this category">
+                    <button
+                      type="submit"
+                      className="category-add"
+                      disabled={!newCategoryName.trim()}
+                      aria-label="Add this category"
+                    >
                       Add
                     </button>
                   </form>
                 </div>
-              </>
-            )}
-            {bookListOpen ? (
-              <>
-                {bookFilter === "seasonal" ? (
-                  <p className="category-note">
-                    {`${seasonalPeriodAt(seasonalNow)?.label ?? "Seasonal"} drinks.`}
-                  </p>
-                ) : null}
-                {isCharacterCategory && !recipeSearch.trim() && defaultCount > 0 ? (
-              <p className="category-note">
-                {extraCount === 0
-                  ? `The ${defaultCount} drinks that come with Pour, yours to keep.`
-                  : `The ${defaultCount} drinks that come with Pour, plus ${extraCount} more you can remove.`}
-              </p>
-            ) : null}
-            {customCategory ? (
-              <p className="category-note">
-                {customCategory.members.length === 0
-                  ? "Nothing filed here yet."
-                  : `${customCategory.members.length} drink${customCategory.members.length === 1 ? "" : "s"} filed here.`}
-              </p>
-            ) : null}
-            {!customCategory && !recipeSearch.trim() && foundRecipes.length === 0 ? (
-              <p className="category-note">
-                No drinks here yet. Make and save a drink in the Pour Playground, or add drinks later.
-              </p>
-            ) : null}
-            {recipeSearch.trim() ? (
-              <p className="category-note">
-                {foundRecipes.length === 0
-                  ? `No drink here matches “${recipeSearch.trim()}”.`
-                  : `${foundRecipes.length} drink${foundRecipes.length === 1 ? "" : "s"} matching “${recipeSearch.trim()}”.`}
-              </p>
-            ) : null}
-            <div
-              className={bookGathering ? "community-recipes all-drink-recipes gathering" : "community-recipes all-drink-recipes"}
-              ref={drinkListRef}
-            >
-              {/* Locked drinks sink, and the free app's own stay at the top of Healthy,
-                  Sweet and Boozy. */}
-              {[...foundRecipes]
-                .sort((a, b) => Number(isLocked(a, access)) - Number(isLocked(b, access))
-                  || Number(!DEFAULT_RECIPE_IDS.has(a.id)) - Number(!DEFAULT_RECIPE_IDS.has(b.id))
-                  || a.name.localeCompare(b.name))
-                .map((r, index) => {
-                  const isFavorite = favoriteDrinkIds.includes(r.id);
-                  return (
-                  <div
-                    key={r.id}
-                    className="all-drink-entry"
-                    data-recipe-id={r.id}
-                    style={{ animationDelay: `${Math.min(index, 9) * 20}ms` }}
-                  >
-                    <button
-                      type="button"
-                      className="community-recipe all-drink-recipe"
-                      aria-pressed={r.id === recipe.id}
-                      onClick={() => choose(r.id)}
-                    >
-                      <span className="all-drink-glass"><DrinkGlassIcon glass={r.glass} /></span>
-                      <span className="community-recipe-copy">
-                        <strong>{r.name}</strong>
-                        <small>{r.glass} · {drinkKind(r)}</small>
-                      </span>
-                      {isLocked(r, access) ? <LockIcon /> : null}
-                    </button>
-                    {/* The star keeps a drink in the rail's Favorites. */}
-                    <div className="all-drink-actions">
-                    <button
-                      type="button"
-                      className={isFavorite ? "drink-favorite on" : "drink-favorite"}
-                      aria-pressed={isFavorite}
-                      aria-label={isFavorite ? `Remove ${r.name} from favorites` : `Add ${r.name} to favorites`}
-                      title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                      onClick={() => toggleFavoriteDrink(r.id)}
-                    >
-                      <StarIcon filled={isFavorite} />
-                    </button>
-                    {/* Inside one of your own categories the × files the drink away; on the
-                        full list the bin takes it off the list. */}
-                    {customCategory ? (
-                      <button
-                        type="button"
-                        className="category-filed"
-                        aria-label={`Take ${r.name} out of ${customCategory.label}`}
-                        title={`Take out of ${customCategory.label}`}
-                        onClick={() => removeDrinkFromCategory(customCategory.id, r.id)}
-                      >
-                        <RemoveIcon />
-                      </button>
-                    ) : null}
-                    {KEPT_RECIPE_IDS.has(r.id) || isBoughtCommunityDrink(r.id) ? (
-                      // It comes with Pour, with the open season, or it was bought: nothing to remove.
-                      <span className="drink-kept" aria-hidden="true" />
-                    ) : (
-                      <button
-                        type="button"
-                        className="drink-remove"
-                        aria-label={`Remove ${r.name} from your drinks`}
-                        title={`Remove ${r.name}`}
-                        onClick={() => removeRecipe(r.id)}
-                      >
-                        <TrashIcon />
-                      </button>
-                    )}
-                    </div>
-                  </div>
-                  );
-                })}
+              </div>
             </div>
-              </>
-            ) : null}
           </div>
-          </div>
-        </div>
-      ) : null}
+        );
+      })() : null}
 
 
       <aside className={sideOpen ? "side open" : "side"} id="side">
@@ -4027,13 +4707,30 @@ export function PourApp({
           title="Pour Playground"
           aria-label="Pour Playground"
           onClick={() => {
+            cancelBookGather();
             setSideOpen(false);
             setListOpen(false);
             setPinPickerOpen(false);
-            if (communityOpen) closeCommunity();
-            else setCommunityOpen(false);
+            closeCommunity();
             setAllDrinksOpen(false);
+            setBookListOpen(false);
+            setSelectedMadeDrink(null);
+            setOpenedFromCommunity(false);
+            setOpenedFromBook(false);
+            setOpenedFromBookMenu(false);
+            setOwnDrinkId(PLAYGROUND_DRINK);
             setOwnFilter("all");
+            pushNav({
+              screen: "playground",
+              filter: "all",
+              bookListOpen: false,
+              drinkId: PLAYGROUND_DRINK,
+              selectedMadeDrink: null,
+              openedFromCommunity: false,
+              openedFromBook: false,
+              openedFromBookMenu: false,
+              overlay: null,
+            });
             if (activeFilter !== "all") onFilter("all");
             onHome();
           }}
@@ -4100,7 +4797,7 @@ export function PourApp({
                     aria-label={`Open ${entry.name}`}
                     onClick={() => handleShortcutClick(() => choose(entry.id))}
                     onPointerDown={(event) => {
-                      if (event.button === 0) startShortcutLongPress(() => setRecipeToUnpin({ id: entry.id, name: entry.name }));
+                      if (event.button === 0) startShortcutLongPress(() => requestUnpinRecipe({ id: entry.id, name: entry.name }));
                     }}
                     onPointerUp={cancelShortcutLongPress}
                     onPointerLeave={cancelShortcutLongPress}
@@ -4115,7 +4812,7 @@ export function PourApp({
                     className="favorite-remove"
                     title={`Remove ${entry.name} from the side menu`}
                     aria-label={`Remove ${entry.name} from the side menu`}
-                    onClick={() => setRecipeToUnpin({ id: entry.id, name: entry.name })}
+                    onClick={() => requestUnpinRecipe({ id: entry.id, name: entry.name })}
                   >
                     ×
                   </button>
@@ -4166,7 +4863,12 @@ export function PourApp({
             aria-expanded={pinPickerOpen}
             onClick={() => {
               setPinSearch("");
-              setPinPickerOpen((open) => !open);
+              if (pinPickerOpen) {
+                closePinPickerPanel();
+              } else {
+                setPinPickerOpen(true);
+                pushNav({ overlay: { kind: "pinPicker" } });
+              }
             }}
           >
             <Plus size={23} strokeWidth={2} aria-hidden="true" />
@@ -4200,7 +4902,7 @@ export function PourApp({
                       onClick={() => {
                         // Taking a pinned recipe off asks first; adding one does not.
                         if (pinned) {
-                          setRecipeToUnpin({ id: entry.id, name: entry.name });
+                          requestUnpinRecipe({ id: entry.id, name: entry.name });
                           return;
                         }
                         togglePinnedRecipe(entry.id);
@@ -4223,7 +4925,7 @@ export function PourApp({
             className="custom-delete-scrim"
             role="presentation"
             onClick={(event) => {
-              if (event.target === event.currentTarget) setCustomDrinkToUnpin(null);
+              if (event.target === event.currentTarget) closeUnpinCustomDrink();
             }}
           >
             <section className="custom-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="custom-delete-title">
@@ -4231,7 +4933,7 @@ export function PourApp({
               <h2 id="custom-delete-title">Remove {customDrinkToUnpin.name}?</h2>
               <p>This removes the shortcut from the left menu. Your saved drink will remain in your profile, under Saved drinks.</p>
               <div className="custom-delete-actions">
-                <button type="button" className="chip" onClick={() => setCustomDrinkToUnpin(null)}>Keep drink</button>
+                <button type="button" className="chip" onClick={closeUnpinCustomDrink}>Keep drink</button>
                 <button type="button" className="buy" onClick={confirmUnpinCustomDrink}>Remove from sidebar</button>
               </div>
             </section>
@@ -4242,7 +4944,7 @@ export function PourApp({
             className="custom-delete-scrim"
             role="presentation"
             onClick={(event) => {
-              if (event.target === event.currentTarget) setRecipeToUnpin(null);
+              if (event.target === event.currentTarget) closeUnpinRecipe();
             }}
           >
             <section className="custom-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="recipe-delete-title">
@@ -4250,7 +4952,7 @@ export function PourApp({
               <h2 id="recipe-delete-title">Remove {recipeToUnpin.name}?</h2>
               <p>This removes the shortcut from the left menu. The recipe stays in the Recipes book.</p>
               <div className="custom-delete-actions">
-                <button type="button" className="chip" onClick={() => setRecipeToUnpin(null)}>Keep it</button>
+                <button type="button" className="chip" onClick={closeUnpinRecipe}>Keep it</button>
                 <button type="button" className="buy" onClick={confirmUnpinRecipe}>Remove from sidebar</button>
               </div>
             </section>
@@ -4298,12 +5000,10 @@ export function PourApp({
           ☰ Drinks
         </button>
       </div>
-      {/* Nothing of the page behind paints under Community, or the drink screen would
-          show through the fade as the wrong page. */}
-      {communityOpen || communityLeaving || allDrinksOpen ? null : customOpen ? (
+      {communityOpen || allDrinksOpen ? null : customOpen ? (
         // No book button: the playground is the home screen, so it has nothing to
         // browse back from. Leaving it is what the side rail's drink icons are for.
-        <div className={playgroundExiting ? "custom-inline exiting" : "custom-inline"}>
+        <div className="custom-inline">
         <CustomDrinkLab
           key="custom-drink"
           onSavePersonal={savePersonalDrink}
@@ -4311,12 +5011,16 @@ export function PourApp({
           isSubscriber={access.unlocked}
           onRequestSubscription={() => openPay("sub")}
           onBuildingChange={noteBuilding}
+          ingredientsMenuOpen={ingredientsMenuOpen}
+          onIngredientsMenuOpenChange={closeIngredientsModal}
+          saveDialogOpen={saveDialogOpen}
+          onSaveDialogOpenChange={closeSaveDialogModal}
         />
         </div>
       ) : (
         <>
       <p className="sub">{customRecipe ? "Follow the saved ingredients and steps." : "Add each ingredient and watch the glass fill."}</p>
-      <div className={inTransition ? "main swapping" : "main"}>
+      <div className="main">
         {customRecipe ? (
           <Maker
             key={customRecipe.id}
