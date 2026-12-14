@@ -10,6 +10,7 @@ import {
   formatQty,
   creatorEarnings,
   glassFor,
+  isAlcoholic,
   isLocked,
   liquidColor,
   characterOf,
@@ -55,6 +56,7 @@ import {
   DIRTY_SODA_IDS,
   FREE_DRINK_IDS,
   GARNISHES,
+  ICONIC_COCKTAIL_IDS,
   JUICE_IDS,
   RECIPES,
   type Recipe,
@@ -91,6 +93,7 @@ const money = (value: number) => `$${value.toFixed(2)}`;
 /** The drinks that come with Pour: the free book and each seasonal window. None can be removed. */
 const KEPT_RECIPE_IDS = new Set([
   ...Array.from(DEFAULT_RECIPE_IDS),
+  ...Array.from(ICONIC_COCKTAIL_IDS),
   ...RECIPES.filter((recipe) => Boolean(recipe.seasonal)).map((recipe) => recipe.id),
 ]);
 const BOOK_EMPTY_CATEGORIES = new Set(["all", "healthy", "sweet", "boozy", "sodas", "juices"]);
@@ -4738,6 +4741,11 @@ export function PourApp({
     if (bookFilter === "seasonal") {
       return RECIPES.filter((item) => matchesFilter(item, "seasonal", seasonalNow) && isVisible(item.id));
     }
+    if (bookFilter === "boozy") {
+      // Boozy leads with the ten iconic cocktails, then any free or saved drink that reads boozy.
+      const cocktails = RECIPES.filter((item) => ICONIC_COCKTAIL_IDS.has(item.id) && isVisible(item.id));
+      return [...cocktails, ...bookRecipes.filter((item) => matchesFilter(item, "boozy") && isVisible(item.id))];
+    }
     if (bookFilter === "purchased") return purchasedBookRecipes;
     if (bookFilter === "all") return bookRecipes.filter((item) => isVisible(item.id));
     return bookRecipes.filter((item) => {
@@ -4768,8 +4776,11 @@ export function PourApp({
   }, [orderedRecipes, recipeSearch]);
   // The free drinks and other kept drinks fill the list first. A drink you can
   // remove always sits below them, never beside the last free drink.
+  // In Seasonal, drinks without alcohol come first and drinks with alcohol always sit at the bottom.
+  const seasonalList = bookFilter === "seasonal";
   const sortedFoundRecipes = [...foundRecipes].sort(
     (a, b) =>
+      (seasonalList ? Number(isAlcoholic(a)) - Number(isAlcoholic(b)) : 0) ||
       bookDrinkRank(a) - bookDrinkRank(b) ||
       Number(isLocked(a, access)) - Number(isLocked(b, access)) ||
       a.name.localeCompare(b.name),
@@ -5295,13 +5306,15 @@ export function PourApp({
                     where your removable drinks start, below every one of them. */}
                 {sortedFoundRecipes.map((r, index) => {
                     const isFavorite = favoriteDrinkIds.includes(r.id);
+                    // A long word needs the whole row, or it would break mid-word.
+                    const wideName = r.name.split(" ").some((word) => word.length > 8);
                     return (
                       <Fragment key={r.id}>
                       {firstRemovableIndex > 0 && index === firstRemovableIndex ? (
                         <div className="all-drink-split" aria-hidden="true" />
                       ) : null}
                       <div
-                        className="all-drink-entry"
+                        className={wideName ? "all-drink-entry all-drink-wide" : "all-drink-entry"}
                         data-recipe-id={r.id}
                         style={{ animationDelay: `${Math.min(index, 9) * 20}ms` }}
                       >

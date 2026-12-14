@@ -665,6 +665,8 @@
   .all-drinks-inline .all-drink-recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px; width: 100%; min-width: 0; overflow: visible; padding: 6px max(7px, 3.5%); margin: -6px 0 0; }
   .all-drinks-inline .all-drink-recipes .all-drink-entry { display: flex; flex-direction: row; align-items: center; gap: 6px; min-width: 0; min-height: 58px; padding: 7px 9px 7px 8px; border: 1px solid var(--border); border-radius: 22px; background: var(--card); color: var(--foreground); box-shadow: var(--shadow-card); transform-origin: center; scale: var(--lens, 1); opacity: var(--fade, 1); will-change: scale, opacity; animation: drink-expand 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .all-drinks-inline .all-drink-recipes .all-drink-entry:nth-child(3n) { grid-column: 1 / -1; justify-self: center; width: 78%; }
+  /* A long word takes the whole row, so no name breaks in the middle. */
+  .all-drinks-inline .all-drink-recipes .all-drink-entry.all-drink-wide { grid-column: 1 / -1; justify-self: center; width: 78%; }
   /* Your removable drinks start on a fresh row, under every kept drink. */
   .all-drinks-inline .all-drink-recipes .all-drink-split { grid-column: 1 / -1; justify-self: center; width: calc(100% - 24px); height: 1px; margin: 3px 0 1px; background: var(--border); }
   .all-drinks-inline .all-drink-recipes .all-drink-entry:last-of-type:nth-child(3n + 1) { grid-column: 1 / -1; justify-self: center; width: 78%; }
@@ -674,8 +676,8 @@
   .all-drinks-inline .all-drink-entry .all-drink-recipe .lkf { position: absolute; left: 21px; top: calc(50% + 4px); display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
   .all-drinks-inline .all-drink-entry .all-drink-recipe .lkf svg { width: 9px; height: 9px; margin: 0; }
   .all-drinks-inline .all-drink-entry .community-recipe-copy { gap: 1px; }
-  .all-drinks-inline .all-drink-entry .community-recipe-copy strong { display: block; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: none; font-size: 0.84rem; font-weight: 800; line-height: 1.15; color: inherit; }
-  .all-drinks-inline .all-drink-entry .community-recipe-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.64rem; font-weight: 600; line-height: 1.2; color: var(--muted-foreground); }
+  .all-drinks-inline .all-drink-entry .community-recipe-copy strong { display: block; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; font-size: 0.84rem; font-weight: 800; line-height: 1.15; color: inherit; }
+  .all-drinks-inline .all-drink-entry .community-recipe-copy small { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: normal; font-size: 0.64rem; font-weight: 600; line-height: 1.2; color: var(--muted-foreground); }
   .all-drinks-inline .all-drink-entry .all-drink-actions { display: inline-flex; align-items: center; flex: none; gap: 4px; margin: 0; }
   .all-drinks-inline .all-drink-entry .all-drink-actions > button { position: relative; flex: none; align-self: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; background: color-mix(in oklch, var(--foreground) 5%, transparent); }
   .all-drinks-inline .all-drink-entry .all-drink-actions > button::before { content: ""; position: absolute; inset: -6px; border-radius: 999px; }

@@ -3,7 +3,7 @@ import { beforeEach, expect, it } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 import { RECIPES } from "@/lib/recipes";
 import { characterOf, matchesFilter } from "@/lib/pour";
-import { FREE_DRINK_IDS } from "@/lib/recipes";
+import { FREE_DRINK_IDS, ICONIC_COCKTAIL_IDS } from "@/lib/recipes";
 
 const openBook = () =>
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
@@ -85,8 +85,12 @@ it("lists exactly the drinks that read that way, the sodas and your own alike", 
     expect(screen.getByRole("heading", { name: label })).toBeTruthy();
     const expected = book
       .filter((recipe) => matchesFilter(recipe, key))
-      .map((recipe) => (recipe as { name: string }).name)
-      .sort();
+      .map((recipe) => (recipe as { name: string }).name);
+    // Boozy also holds the ten iconic cocktails, which come with Pour Plus.
+    if (key === "boozy") {
+      expected.push(...RECIPES.filter((recipe) => ICONIC_COCKTAIL_IDS.has(recipe.id)).map((recipe) => recipe.name));
+    }
+    expected.sort();
     expect(listed().sort()).toEqual(expected);
     // A soda reads none of these three, so no soda lands in them.
     expect(expected.some((name) => /^Dirty /.test(name))).toBe(false);
@@ -140,8 +144,14 @@ it("keeps each free drink in its own category", async () => {
   localStorage.setItem("pourPlus", "1");
   openBook();
   openCategory("Boozy");
-  // A soda, a juice, a sweet drink and a healthy drink each read one category.
-  expect(listed()).toEqual([]);
+  // Boozy holds the ten iconic cocktails, and no free drink lands in it.
+  const cocktails = RECIPES.filter((recipe) => ICONIC_COCKTAIL_IDS.has(recipe.id)).map((recipe) => recipe.name).sort();
+  expect(listed()).toEqual(cocktails);
+  expect(listed()).toHaveLength(10);
+  // A cocktail comes with Pour Plus: it has no bin and shows the kept marker.
+  const cocktailEntries = Array.from(document.querySelectorAll(".all-drink-entry"));
+  expect(cocktailEntries.every((entry) => Boolean(entry.querySelector(".drink-kept")))).toBe(true);
+  expect(cocktailEntries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
   back("Boozy");
   await waitFor(() => expect(document.querySelector(".book-expanded-panel")).toBeNull());
 

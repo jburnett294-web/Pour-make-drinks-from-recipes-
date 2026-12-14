@@ -152,7 +152,9 @@ it("shows the ten Christmas drinks in December", () => {
   openSeasonalAsMember();
   const names = seasonalNames();
   expect(names).toHaveLength(10);
-  expect(names).toContain("Cranberry Sparkler");
+  expect(names).toContain("Frosted Cranberry Fizz");
+  // Drinks with alcohol always sit at the bottom of the Seasonal list.
+  expect(names.slice(-2)).toEqual(["Hearthside Rum", "Winter Gin Fizz"]);
   // Seasonal drinks come with the app: they have no bin and show the kept marker.
   const entries = Array.from(document.querySelectorAll(".all-drink-entry"));
   expect(entries.every((entry) => !entry.querySelector(".drink-remove"))).toBe(true);
@@ -166,14 +168,14 @@ it("swaps to the ten Valentine drinks on February 14", () => {
   const names = seasonalNames();
   expect(names).toHaveLength(10);
   expect(names).toContain("Rose Petal Spritz");
-  expect(names).not.toContain("Cranberry Sparkler");
+  expect(names).not.toContain("Frosted Cranberry Fizz");
 });
 
 it("swaps the Seasonal list when the app comes back in a new window", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 10));
   openSeasonalAsMember();
-  expect(seasonalNames()).toContain("Cranberry Sparkler");
+  expect(seasonalNames()).toContain("Frosted Cranberry Fizz");
   const list = document.querySelector(".all-drink-recipes") as HTMLDivElement;
   list.scrollTop = 250;
   vi.setSystemTime(new Date(2026, 1, 14));
@@ -182,7 +184,7 @@ it("swaps the Seasonal list when the app comes back in a new window", () => {
   const names = seasonalNames();
   expect(names).toHaveLength(10);
   expect(names).toContain("Rose Petal Spritz");
-  expect(names).not.toContain("Cranberry Sparkler");
+  expect(names).not.toContain("Frosted Cranberry Fizz");
   // The new window starts at the top, not where the old window was scrolled.
   expect(list.scrollTop).toBe(0);
 });
@@ -208,7 +210,7 @@ it("starts the drink list at the top after a category change", () => {
 it("takes a favorite from a closed season out of the rail", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 10));
-  localStorage.setItem("pourFavorites", JSON.stringify(["festivecranberry"]));
+  localStorage.setItem("pourFavorites", JSON.stringify(["festivefrostedfizz"]));
   render(
     <PourApp
       drinkId="__playground"
@@ -219,9 +221,9 @@ it("takes a favorite from a closed season out of the rail", () => {
     />,
   );
   const side = document.querySelector(".side") as HTMLElement;
-  expect(within(side).getByRole("button", { name: "Open favorite Cranberry Sparkler" })).toBeTruthy();
+  expect(within(side).getByRole("button", { name: "Open favorite Frosted Cranberry Fizz" })).toBeTruthy();
   vi.setSystemTime(new Date(2026, 1, 14));
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
   fireEvent(document, new Event("visibilitychange"));
-  expect(within(side).queryByRole("button", { name: "Open favorite Cranberry Sparkler" })).toBeNull();
+  expect(within(side).queryByRole("button", { name: "Open favorite Frosted Cranberry Fizz" })).toBeNull();
 });
