@@ -5306,15 +5306,13 @@ export function PourApp({
                     where your removable drinks start, below every one of them. */}
                 {sortedFoundRecipes.map((r, index) => {
                     const isFavorite = favoriteDrinkIds.includes(r.id);
-                    // A long word needs the whole row, or it would break mid-word.
-                    const wideName = r.name.split(" ").some((word) => word.length > 8);
                     return (
                       <Fragment key={r.id}>
                       {firstRemovableIndex > 0 && index === firstRemovableIndex ? (
                         <div className="all-drink-split" aria-hidden="true" />
                       ) : null}
                       <div
-                        className={wideName ? "all-drink-entry all-drink-wide" : "all-drink-entry"}
+                        className="all-drink-entry"
                         data-recipe-id={r.id}
                         style={{ animationDelay: `${Math.min(index, 9) * 20}ms` }}
                       >

@@ -32,9 +32,9 @@ beforeEach(() => {
   });
 });
 
-it("names each row by what the drink is, not by its alcohol", () => {
+it("names each row by its glass and its character, not by its alcohol", () => {
   openBook();
-  // The drinks the free app comes with are tall glasses of soda or juice, and say so.
+  // The second line names the glass and the character.
   expect(subtitle("Dirty Cherry Cola")).toBe("Tall glass · Sodas");
   expect(subtitle("Dirty Cream Soda")).toBe("Tall glass · Sodas");
   expect(subtitle("Orange Sunrise Juice")).toBe("Tall glass · Juices");
