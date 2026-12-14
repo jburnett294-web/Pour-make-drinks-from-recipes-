@@ -12,7 +12,7 @@ export type AssistantCupPreference =
   | "Rocks glass"
   | "Highball glass"
   | "Mug"
-  | "Glass jug";
+  | "Jug";
 
 export type AssistantHistoryTurn = {
   role: "user" | "assistant";
@@ -84,7 +84,7 @@ export const CUP_SIZE_OPTIONS: Array<{
   { id: "Rocks glass", short: "Rocks", ozLabel: "8 oz" },
   { id: "Highball glass", short: "Highball", ozLabel: "12 oz" },
   { id: "Mug", short: "Mug", ozLabel: "12 oz" },
-  { id: "Glass jug", short: "Glass jug", ozLabel: "196 oz" },
+  { id: "Jug", short: "Jug", ozLabel: "196 oz" },
 ];
 
 export const MIXOLOGY_PROMPTS = [
@@ -127,5 +127,5 @@ export const UNIVERSAL_TWEAKS = [
   "Make it zero-proof",
   "Less sweet",
   "Make it fizzy",
-  "Scale to a glass jug",
+  "Scale to a jug",
 ] as const;

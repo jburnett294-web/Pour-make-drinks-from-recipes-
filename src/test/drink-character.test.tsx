@@ -11,9 +11,9 @@ const openLab = () => {
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
 };
 
-// The ingredient buttons are named by the amount each tap adds, e.g. "Add 0.5 oz of Lime juice".
+// Every ingredient button adds its default pour, so its name is just the ingredient.
 const add = (ingredient: string) =>
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(`Add [\\d.]+ oz of ${ingredient}`) }));
+  fireEvent.click(screen.getByRole("button", { name: `Add ${ingredient}` }));
 
 const marks = () => ({
   healthy: screen.getByLabelText(/^Healthy drink$|^Not healthy$/),

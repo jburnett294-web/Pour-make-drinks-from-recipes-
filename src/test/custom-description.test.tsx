@@ -75,11 +75,12 @@ it("builds the drink from the sentence", async () => {
   fireEvent.change(request, {
     target: { value: "hey I have strawberries, limes, tequila and mango juice. What can I make?" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Ask the assistant" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour" }));
 
-  // The helper answers first, then the drink goes into the glass.
-  expect(await screen.findByText("Tequila Mango Sour")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Pour this drink" }));
+  // The helper answers, and the drink goes straight into the glass.
+  expect(
+    await screen.findByText("Tequila Mango Sour", { selector: ".ai-drink-title" }),
+  ).toBeTruthy();
 
   // The name, the pours and the steps all come from the answer.
   expect((screen.getByLabelText("Name your drink") as HTMLInputElement).value).toBe(
@@ -96,7 +97,9 @@ it("builds the drink from the sentence", async () => {
   expect(wings).not.toContain("Strawberry");
   const amounts = Array.from(document.querySelectorAll(".custom-wing b")).map((node) => node.textContent);
   expect(amounts).toHaveLength(3);
-  expect(amounts).toContain("1.5 oz");
+  // The 4 oz answer is scaled to fill the 8 oz rocks glass, so each pour doubles.
+  expect(amounts).toContain("3 oz");
+  expect(document.querySelector(".custom-fill")?.textContent).toContain("8 / 8 oz capacity");
   // The list under the glass is gone: the wings carry the ingredients now.
   expect(document.querySelector(".custom-pour-list")).toBeNull();
   // The garnish has no wing, so one small line still shows it and its amount.
@@ -107,7 +110,7 @@ it("builds the drink from the sentence", async () => {
 
 it("cannot build an empty request", () => {
   openLab();
-  expect((screen.getByRole("button", { name: "Ask the assistant" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Pour" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(screen.getByLabelText("Mixology Assistant"), { target: { value: "  " } });
-  expect((screen.getByRole("button", { name: "Ask the assistant" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Pour" }) as HTMLButtonElement).disabled).toBe(true);
 });

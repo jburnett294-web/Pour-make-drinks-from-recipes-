@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fillPercent, formatQty, isAlcoholic, isLocked, liquidColor, matchesFilter, needsSubscription, seasonalPeriodAt, statusText } from "@/lib/pour";
+import { creatorEarnings, fillPercent, formatQty, isAlcoholic, isLocked, liquidColor, matchesFilter, needsSubscription, seasonalPeriodAt, statusText } from "@/lib/pour";
 import { DIRTY_SODA_IDS, RECIPES, SEASONAL_PERIODS, type Recipe } from "@/lib/recipes";
 
 function recipe(id: string): Recipe {
@@ -8,6 +8,15 @@ function recipe(id: string): Recipe {
   if (!found) throw new Error(`missing recipe ${id}`);
   return found;
 }
+
+describe("creator share", () => {
+  it("pays the maker a quarter of every 99-cent sale", () => {
+    expect(creatorEarnings(0)).toBe(0);
+    expect(creatorEarnings(1)).toBe(0.25);
+    expect(creatorEarnings(4)).toBe(1);
+    expect(creatorEarnings(85)).toBe(21.25);
+  });
+});
 
 describe("liquid colour", () => {
   it("never pours a clear liquid", () => {

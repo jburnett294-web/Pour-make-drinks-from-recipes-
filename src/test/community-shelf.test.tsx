@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
-import { RECIPES } from "@/lib/recipes";
+import { seedCommunity } from "./community-fixture";
 
 function renderApp() {
   return render(
@@ -14,12 +14,16 @@ const railButton = (name: string | RegExp) => screen.getAllByRole("button", { na
 
 // The community shelf: browse other people's mixes and keep the ones you like.
 describe("community shelf", () => {
+  beforeEach(() => {
+    seedCommunity();
+  });
+
   afterEach(() => {
     vi.useRealTimers();
     window.localStorage?.clear();
   });
 
-  it("shows both sections with their empty states", () => {
+  it("keeps the board on Community, with no saved shelf in the profile", () => {
     vi.useFakeTimers();
     renderApp();
     // Community is a paid category: take the demo subscription so the click opens it.
@@ -34,20 +38,20 @@ describe("community shelf", () => {
     });
 
     const shelf = screen.getByRole("region", { name: /community recipes/i });
-    expect(within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ })).toBeTruthy();
-    // The shelves moved to the profile: Community keeps the board only.
+    expect(within(shelf).getByRole("heading", { name: /^(Most loved|Most recent)$/ })).toBeTruthy();
+    // The board holds no shelves, and neither does the profile.
     expect(within(shelf).queryByRole("heading", { name: "Saved drinks" })).toBeNull();
-    expect(within(shelf).queryByRole("heading", { name: "Purchased drinks" })).toBeNull();
+    expect(within(shelf).queryByRole("heading", { name: "Drinks served" })).toBeNull();
 
-    // …and the profile holds them, with their empty states.
-    fireEvent.click(within(shelf).getByRole("button", { name: "Open your profile" }));
+    // …and the profile keeps only your pours.
+    fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
     const profile = screen.getByRole("region", { name: "Guest" });
-    expect(within(profile).getByRole("heading", { name: "Saved drinks" })).toBeTruthy();
-    expect(within(profile).getByRole("heading", { name: "Purchased drinks" })).toBeTruthy();
-    expect(within(profile).getByText(/nothing purchased yet/i)).toBeTruthy();
+    expect(within(profile).queryByRole("heading", { name: "Saved drinks" })).toBeNull();
+    expect(within(profile).queryByRole("heading", { name: "Drinks served" })).toBeNull();
+    expect(within(profile).queryByRole("heading", { name: "Your shared drinks" })).toBeNull();
   });
 
-  it("ranks the community's drinks and moves a hearted one to the top", () => {
+  it("ranks the community's drinks and keeps a guest's heart", () => {
     vi.useFakeTimers();
     renderApp();
     fireEvent.click(railButton(/^Community$/));
@@ -63,20 +67,30 @@ describe("community shelf", () => {
     const shelf = screen.getByRole("region", { name: /community recipes/i });
     // The board opens on the most loved drinks, whatever the other chips say.
     fireEvent.click(within(shelf).getByRole("button", { name: "Most loved" }));
-    const board = within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ }).closest("section")!;
+    const board = within(shelf).getByRole("heading", { name: /^(Most loved|Most recent)$/ }).closest("section")!;
     const names = within(board).getAllByRole("button", { name: /^(Like|Unlike) / }).map((b) => b.getAttribute("aria-label"));
     expect(names.length).toBeGreaterThan(1);
 
-    // The bottom drink is hearted, so it moves up the board.
+    // The bottom drink is hearted, and a guest keeps that in this browser.
     const last = names[names.length - 1]!;
     const lastDrink = last.replace(/^Like /, "");
-    fireEvent.click(within(board).getByRole("button", { name: `Like ${lastDrink}` }));
+    const idOf = (name: string) => {
+      const saved = JSON.parse(localStorage.getItem("pourCloudDrinks") ?? "[]") as {
+        id: string;
+        name: string;
+      }[];
+      return saved.find((entry) => entry.name === name)?.id;
+    };
+    act(() => {
+      fireEvent.click(within(board).getByRole("button", { name: `Like ${lastDrink}` }));
+    });
     const after = within(board).getAllByRole("button", { name: /^(Like|Unlike) / }).map((b) => b.getAttribute("aria-label"));
     expect(after).toContain(`Unlike ${lastDrink}`);
-    expect(after.indexOf(`Unlike ${lastDrink}`)).toBeLessThan(names.length - 1);
+    // A guest keeps the heart in this browser only.
+    expect(JSON.parse(localStorage.getItem("pourLiked") ?? "[]")).toContain(idOf(lastDrink));
   });
 
-  it("keeps purchased drinks in a scrollable two-drink list with no remove buttons", () => {
+  it("takes a bought drink off the board", () => {
     vi.useFakeTimers();
     // The drinks are already bought: a bought drink leaves the board, and the
     // profile holds the ones kept on the shelf.
@@ -102,19 +116,15 @@ describe("community shelf", () => {
     });
 
     const shelf = screen.getByRole("region", { name: /community recipes/i });
-    const board = within(shelf).getByRole("heading", { name: /^(Most loved|Most downloaded)$/ }).closest("section")!;
+    const board = within(shelf).getByRole("heading", { name: /^(Most loved|Most recent)$/ }).closest("section")!;
     // The board offers no download button: a drink you can download is already
     // yours, so its row has left the board.
     expect(within(board).queryByRole("button", { name: /^Download / })).toBeNull();
 
-    fireEvent.click(within(shelf).getByRole("button", { name: "Open your profile" }));
-    const purchasedSection = screen.getByRole("heading", { name: "Purchased drinks" }).closest("section")!;
-    const list = purchasedSection.querySelector("ul.profile-downloaded-list");
-    expect(list).toBeTruthy();
-    expect(list!.querySelectorAll("li")).toHaveLength(3);
-
-    // A purchase cannot be removed: no bin sits beside any bought drink.
-    expect(within(purchasedSection).queryAllByRole("button", { name: /^Remove / })).toHaveLength(0);
-    expect(purchasedSection.querySelectorAll(".profile-shelf-remove")).toHaveLength(0);
+    // The profile no longer lists served or shared drinks.
+    fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
+    expect(screen.queryByRole("heading", { name: "Purchased drinks" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Drinks served" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Your shared drinks" })).toBeNull();
   });
 });

@@ -30,15 +30,18 @@ const bootPlugin = () => ({
   },
 });
 
-// The phone build has no server, so the Advanced assistant calls the public
-// API worker. The web build keeps its own /api route.
-const ADVANCED_ASSISTANT_URL =
-  "https://pour-advanced-ai-3t28t6-preview.freebuff.site/api/advanced-assistant";
+// The published page calls its own server, which checks the account first.
+// A later phone build must point this at the published site URL instead.
+const ADVANCED_ASSISTANT_URL = "/api/assistant";
+
+// The app has no server of its own, so its account calls go to the live site.
+const POUR_API_URL = "https://mixandpour-8leswb-preview.freebuff.site";
 
 export default defineConfig({
   plugins: [bootPlugin(), react(), tailwindcss(), tsConfigPaths(), viteSingleFile()],
   define: {
     "import.meta.env.VITE_ADVANCED_ASSISTANT_URL": JSON.stringify(ADVANCED_ASSISTANT_URL),
+    __POUR_API_URL__: JSON.stringify(POUR_API_URL),
   },
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
   // The phone build uses no file from public/: everything it needs is inlined.

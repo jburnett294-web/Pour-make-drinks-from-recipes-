@@ -21,11 +21,11 @@ import type {
 } from "@/lib/assistant-types";
 
 /**
- * Server-only Gemini AI Drink Maker powered by @google/genai (gemini-4-hydrogen).
+ * Server-only Gemini AI Drink Maker powered by @google/genai (gemini-3.5-flash-lite).
  * Keys remain strictly on the server and never reach the browser or APK.
  */
 
-const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 24000;
 const MAX_MESSAGE = 600;
 
@@ -199,7 +199,7 @@ const DRINK_RESPONSE_SCHEMA: Schema = {
       type: Type.STRING,
       enum: GLASSES.map((g) => g.label),
       description:
-        "Must match one of the exact glass names sized to the request (e.g., Glass jug for big jugs/pitchers/196oz batches, Highball glass for 12oz tall drinks, Rocks glass for 8oz over-ice drinks, Mug for 12oz hot/warm drinks, Coupe glass/Martini glass/Wine glass/Flute glass for 6oz, Cocktail glass for 3.5oz).",
+        "Must match one of the exact glass names sized to the request (e.g., Jug for big jugs/pitchers/196oz batches, Tall glass for a 16oz everyday drink, Highball glass for 12oz drinks, Rocks glass for 8oz over-ice drinks, Mug for 12oz hot/warm drinks, Coupe glass/Martini glass/Wine glass/Flute glass for 6oz, Cocktail glass for 3.5oz).",
     },
     method: {
       type: Type.STRING,
@@ -287,7 +287,7 @@ export function advancedSystemPrompt(context: AdvancedContext = {}): string {
     "CUP SIZES & BATCH PROPORTIONS (CRITICAL):",
     `Available glasses & full liquid capacities: ${GLASS_GUIDE}.`,
     "- Match the glass to what the user asks for! Examples:",
-    "  * 'big jug', 'jug', 'pitcher', 'dispenser', 'punch', 'party batch', 'gallon', 'carafe' -> MUST use 'Glass jug' (196 oz) and scale liquid pours so total liquid is ~160–196 oz!",
+    "  * 'big jug', 'jug', 'pitcher', 'dispenser', 'punch', 'party batch', 'gallon', 'carafe' -> MUST use 'Jug' (196 oz) and scale liquid pours so total liquid is ~160–196 oz!",
     "  * 'tall', 'highball', 'collins', 'iced latte', 'smoothie', 'boba', 'soda', 'refresher' -> 'Highball glass' (~8–12 oz).",
     "  * 'rocks', 'tumbler', 'over ice', 'old fashioned', 'short cup' -> 'Rocks glass' (~5–8 oz).",
     "  * 'mug', 'hot', 'warm', 'steaming', 'chai', 'toddy', 'cider', 'mule' -> 'Mug' (~8–12 oz).",
@@ -296,7 +296,7 @@ export function advancedSystemPrompt(context: AdvancedContext = {}): string {
     "  * 'flute', 'champagne', 'prosecco' -> 'Flute glass' (~5–6 oz).",
     "  * 'wine', 'spritz', 'sangria' -> 'Wine glass' (~5–6 oz).",
     "  * 'mini', 'shot', 'sipper', 'cocktail glass' -> 'Cocktail glass' (~2.5–3.5 oz).",
-    "- Obey proportion words strictly! For 'light X', 'splash of X', 'hint of X', or 'touch of X', give X only ~10–18% of the liquid volume while the primary/dominant ingredient gets ~75–88%. Example: a big jug of apple juice with light pineapple -> 'Glass jug' with 164 oz Apple juice and 32 oz Pineapple juice (total 196 oz).",
+    "- Obey proportion words strictly! For 'light X', 'splash of X', 'hint of X', or 'touch of X', give X only ~10–18% of the liquid volume while the primary/dominant ingredient gets ~75–88%. Example: a big jug of apple juice with light pineapple -> 'Jug' with 164 oz Apple juice and 32 oz Pineapple juice (total 196 oz).",
     "- Total liquid ounces MUST stay at or below the chosen glass's oz capacity, in 0.5 oz increments.",
     "- Do NOT put ice as a pour in 'pours' unless it is shaved/slush ice; instead describe ice in 'steps' so the glass liquid layers stay vibrant and clear.",
     "",
@@ -411,7 +411,10 @@ export function readAdvancedDraft(content: string): AdvancedDraft | null {
         : {}),
       ...(strArray("followUps", 4, 60)?.length ? { followUps: strArray("followUps", 4, 60) } : {}),
     };
-    return next.pours?.length || next.request || next.question ? next : null;
+    // A question reply can carry its text only in `message`, which the schema requires.
+    return next.pours?.length || next.request || next.question || next.kind === "question"
+      ? next
+      : null;
   } catch {
     return null;
   }
@@ -500,7 +503,7 @@ function buildStructuredPlan(
 
   if (liquidTotalBeforeScale > maxOz) {
     pours = fitPours(pours, maxOz);
-  } else if (glass === "Glass jug" && liquidTotalBeforeScale < maxOz * 0.4) {
+  } else if (glass === "Jug" && liquidTotalBeforeScale < maxOz * 0.4) {
     pours = scalePoursToTarget(pours, maxOz);
   } else if (
     context.preferredGlass &&
@@ -685,6 +688,9 @@ export async function askAdvancedAssistant(
           systemInstruction: params.systemInstruction,
           responseMimeType: "application/json",
           responseSchema: params.responseSchema,
+          // A drink plan is a structured extraction task, so minimal thinking is enough.
+          // It also keeps the answer fast and cheap on Flash-Lite.
+          thinkingConfig: { thinkingLevel: "MINIMAL" },
         },
       });
     });

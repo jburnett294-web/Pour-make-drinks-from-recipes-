@@ -104,11 +104,15 @@ it("keeps the phone book in a honeycomb menu with a scrolling drinks screen", ()
   const bubbles = baseRule(".all-drinks-bubbles");
   expect(bubbles).toContain("display: grid");
   expect(bubbles).toContain("repeat(2, minmax(0, 1fr))");
+  // The side room grows with the honeycomb, so the dock bulge never reaches the clip edge.
+  expect(bubbles).toContain("padding: 6px max(12px, 4.5%)");
   expect(css).toContain(".all-drinks-bubbles .category-chip-wrap:nth-child(3n)");
   expect(css).toContain("justify-self: center; width: 78%;");
   expect(css).not.toContain(".category-add-jump");
   // A category's drinks fill the frame, and the list scrolls inside it.
   expect(rule("&.frame-open .all-drinks-inline .book-list-open {")).toContain("flex: 1 1 auto");
+  // A sideways swipe cannot pan the book: its dock only grows bubbles in place.
+  expect(rule("&.frame-open .all-drinks-inline .custom-menu {")).toContain("overflow-x: hidden");
   // The menu keeps its intro line, so the two-screen flow is explained on a phone.
   expect(css).not.toContain("&.frame-open .all-drinks-inline .custom-heading span { display: none; }");
   // The community board still uses the honeycomb, with the centered bubble at 78%.
@@ -122,7 +126,8 @@ it("keeps the phone book in a honeycomb menu with a scrolling drinks screen", ()
     css.indexOf(".community-top-rated .community-recipes {"),
     css.indexOf("}", css.indexOf(".community-top-rated .community-recipes {")),
   );
-  expect(boardCss).toContain("padding: 6px 7px");
+  // The side room grows with the board, so the dock bulge never reaches the clip edge.
+  expect(boardCss).toContain("padding: 6px max(7px, 3.5%)");
   expect(boardCss).not.toContain("-12px");
   // Long shared names get three lines, so none ends in a cut-off word.
   expect(css).toContain("-webkit-line-clamp: 3");
@@ -132,8 +137,10 @@ it("keeps short phones usable", () => {
   // The floor keeps rows in reach; the menu scrolls when they cannot all fit.
   expect(rule("&.frame-open .all-drinks-inline .custom-menu {")).toContain("overflow-y: auto");
   expect(rule("&.frame-open .community-menu {")).toContain("overflow-y: auto");
-  // The profile panel stops inside the frame's edges.
-  expect(rule("&.frame-open .profile-page {")).toContain("bottom: 4px");
+  // The profile floats as a short card: it hugs its content and stops inside the frame.
+  const profile = rule("&.frame-open .profile-page {");
+  expect(profile).toContain("bottom: auto");
+  expect(profile).toContain("max-height: calc(100% - 16px)");
   // The scrolling rail cannot hold its + menu, so the menu is fixed in the content column.
   const picker = rule("&.frame-open .custom-pin-picker {");
   expect(picker).toContain("position: fixed");

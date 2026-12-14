@@ -61,7 +61,7 @@ const HEAVY_MODIFIER = new Set(["mostly", "dominant", "dominate", "extra", "doub
 
 /** The glass a request names, if it names one. */
 const GLASS_NAMES: Array<[RegExp, string]> = [
-  [/\b(?:dispenser|pumpkin|jug|pitcher|carafe|punch\s*bowl|gallon|cooler)\b/, "Glass jug"],
+  [/\b(?:dispenser|pumpkin|jug|pitcher|carafe|punch\s*bowl|gallon|cooler)\b/, "Jug"],
   [/\b(?:rocks|tumbler|lowball)\b|\bold fashioned\b/, "Rocks glass"],
   [/\b(?:highball|collins)\b|\btall\s+(?:glass|cup)\b/, "Highball glass"],
   [/\bflute\b|\bchampagne\s+glass\b/, "Flute glass"],
@@ -88,7 +88,7 @@ export function normalizeGlassLabel(name: string): string {
   if (/flute|champagne/i.test(cleanName)) return "Flute glass";
   if (/wine/i.test(cleanName)) return "Wine glass";
   if (/mug/i.test(cleanName)) return "Mug";
-  if (/jug|pitcher|dispenser|punch|gallon/i.test(cleanName)) return "Glass jug";
+  if (/jug|pitcher|dispenser|punch|gallon/i.test(cleanName)) return "Jug";
   return "Highball glass";
 }
 
@@ -107,7 +107,7 @@ const SPIRIT_SHARE: Record<string, number> = {
   "Flute glass": 1.5,
   "Wine glass": 1.5,
   Mug: 2,
-  "Glass jug": 16,
+  "Jug": 16,
 };
 const SPIRIT = new Set(["liquors", "liqueurs", "wines"]);
 const isLiquid = (pour: PlannedPour) => !PORTION_CATEGORIES.has(pour.category) && pour.category !== "ice";
@@ -153,54 +153,61 @@ function fillGlass(pours: PlannedPour[], glass: string): PlannedPour[] | null {
   return next;
 }
 
+const roundOz = (value: number) => Math.round(value * 100) / 100;
+
 /**
- * Shrinks the liquid pours so they fit a smaller glass, in half ounces.
- * The biggest pour takes the last half ounce, so the total lands on the glass size.
+ * Fits the liquid pours into a glass at targetOz, keeping their ratio.
+ * The amounts use five-hundredths of an ounce, so even a small glass with many
+ * ingredients can hold every pour. The biggest pours take the last difference.
  */
-export function fitPours(pours: PlannedPour[], targetOz: number): PlannedPour[] {
-  const total = pours.filter(isLiquid).reduce((sum, pour) => sum + pour.amount, 0);
-  const next = pours.map((pour) => ({ ...pour }));
-  if (total <= targetOz || total <= 0) return next;
+function fitLiquidsToTarget(pours: PlannedPour[], targetOz: number): PlannedPour[] {
+  const liquids = pours.filter(isLiquid);
+  const total = liquids.reduce((sum, pour) => sum + pour.amount, 0);
+  if (total <= 0 || targetOz <= 0) return pours.map((pour) => ({ ...pour }));
+  // Five-hundredths is fine enough for a small glass with many pours.
+  // If even that cannot fit, use hundredths.
+  const unit = liquids.length * 0.05 <= targetOz ? 0.05 : 0.01;
   const factor = targetOz / total;
-  for (let index = 0; index < next.length; index += 1) {
-    const pour = next[index]!;
-    if (!isLiquid(pour)) continue;
-    next[index] = { ...pour, amount: Math.max(0.5, Math.round(pour.amount * factor * 2) / 2) };
-  }
+  const next = pours.map((pour) => {
+    if (!isLiquid(pour)) return { ...pour };
+    const scaled = Math.round((pour.amount * factor) / unit) * unit;
+    return { ...pour, amount: Math.max(unit, roundOz(scaled)) };
+  });
+  // Rounding can leave the total a little over or under the glass size.
+  // Take the difference from the biggest pours, or give it to the biggest pour.
   const laid = next.filter(isLiquid);
-  const diff = Math.round((targetOz - laid.reduce((sum, pour) => sum + pour.amount, 0)) * 2) / 2;
-  if (diff !== 0) {
+  const diff = roundOz(targetOz - laid.reduce((sum, pour) => sum + pour.amount, 0));
+  if (diff > 0) {
     const biggest = laid.slice().sort((a, b) => b.amount - a.amount)[0];
-    if (biggest) {
-      const at = next.indexOf(biggest);
-      next[at] = { ...biggest, amount: Math.max(0.5, biggest.amount + diff) };
+    if (biggest) next[next.indexOf(biggest)] = { ...biggest, amount: roundOz(biggest.amount + diff) };
+  } else if (diff < 0) {
+    let need = -diff;
+    const order = laid.slice().sort((a, b) => b.amount - a.amount);
+    for (const pour of order) {
+      if (need <= 0.0001) break;
+      const room = roundOz(pour.amount - unit);
+      if (room <= 0) continue;
+      const take = Math.min(room, need);
+      next[next.indexOf(pour)] = { ...pour, amount: roundOz(pour.amount - take) };
+      need = roundOz(need - take);
     }
   }
   return next;
 }
 
+/** Shrinks the liquid pours so they fit a smaller glass, in five-hundredths of an ounce. */
+export function fitPours(pours: PlannedPour[], targetOz: number): PlannedPour[] {
+  const total = pours.filter(isLiquid).reduce((sum, pour) => sum + pour.amount, 0);
+  if (total <= targetOz || total <= 0) return pours.map((pour) => ({ ...pour }));
+  return fitLiquidsToTarget(pours, targetOz);
+}
+
 /**
- * Scales pours cleanly to a target glass capacity when total liquid exceeds it
- * or when explicit glass scaling is requested.
+ * Scales every liquid pour to a target glass size, up or down, keeping the ratio.
+ * The result never goes over the glass size.
  */
 export function scalePoursToTarget(pours: PlannedPour[], targetOz: number): PlannedPour[] {
-  const total = pours.filter(isLiquid).reduce((sum, pour) => sum + pour.amount, 0);
-  if (total <= 0) return pours.map((pour) => ({ ...pour }));
-  const factor = targetOz / total;
-  const next = pours.map((pour) => {
-    if (!isLiquid(pour)) return { ...pour };
-    return { ...pour, amount: Math.max(0.5, Math.round(pour.amount * factor * 2) / 2) };
-  });
-  const laid = next.filter(isLiquid);
-  const diff = Math.round((targetOz - laid.reduce((sum, pour) => sum + pour.amount, 0)) * 2) / 2;
-  if (diff !== 0) {
-    const biggest = laid.slice().sort((a, b) => b.amount - a.amount)[0];
-    if (biggest) {
-      const at = next.indexOf(biggest);
-      next[at] = { ...biggest, amount: Math.max(0.5, biggest.amount + diff) };
-    }
-  }
-  return next;
+  return fitLiquidsToTarget(pours, targetOz);
 }
 
 // A plain word for an ingredient the bar list holds under a longer name.

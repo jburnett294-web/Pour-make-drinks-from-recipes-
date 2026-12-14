@@ -1,8 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
+import { seedCommunity } from "./community-fixture";
+
+beforeEach(() => {
+  seedCommunity();
+});
 
 // A drink opened from Community goes back to Community, so the rail's own
 // Community chip becomes the back arrow.
@@ -28,8 +33,8 @@ const openCommunityDrink = () => {
   // Open Community from the rail, then pick a drink from its board.
   fireEvent.click(within(rail()).getByRole("button", { name: "Community" }));
   expect(document.querySelector(".pour.frame-open .community-screen")).toBeTruthy();
-  const card = [...document.querySelectorAll(".community-recipes button")].find((button) =>
-    button.textContent?.includes("Cucumber Rose Water"),
+  const card = document.querySelector<HTMLElement>(
+    '.community-recipes button[aria-label*=", shared by @"]',
   );
   fireEvent.click(card!);
 };

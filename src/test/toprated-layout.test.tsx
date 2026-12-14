@@ -1,6 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
+import { seedCommunity } from "./community-fixture";
+
+beforeEach(() => {
+  seedCommunity();
+});
 
 // The dock needs a box with a size; the test page has no layout.
 const savedHeights = {
@@ -28,7 +33,7 @@ it("puts the ranked board in a scrolling strip of equal cards", () => {
     vi.advanceTimersByTime(400);
   });
 
-  const board = screen.getByRole("heading", { name: /^(Most loved|Most downloaded)$/ }).closest("section")!;
+  const board = screen.getByRole("heading", { name: /^(Most loved|Most recent)$/ }).closest("section")!;
   const strip = board.querySelector(".community-recipes")!;
   // The strip is the scroll container, and its rows share one class.
   expect(strip.className).toContain("community-recipes");

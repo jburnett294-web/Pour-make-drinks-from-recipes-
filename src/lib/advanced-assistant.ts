@@ -8,6 +8,10 @@ import type {
 const PHONE_ADVANCED_URL =
   "https://ais-pre-c6evly7c3y3yiv7ync6tny-251596281500.us-west2.run.app/api/advanced-assistant";
 
+/** The live drink service. It answers until the new server holds its own AI key. */
+const PUBLIC_ASSISTANT_URL =
+  "https://pour-advanced-ai-3t28t6-preview.freebuff.site/api/advanced-assistant";
+
 /** True inside the Android app: it loads from https://localhost and has no server. */
 function inPhoneShell(): boolean {
   return (
@@ -87,14 +91,24 @@ export async function requestAdvancedAnswer(
   const payloadBody: AssistantRequestPayload =
     typeof input === "string" ? { message: input } : input;
 
-  let response: Response;
-  try {
-    response = await fetch(advancedAssistantEndpoint(), {
+  const endpoint = advancedAssistantEndpoint();
+  const send = (url: string) =>
+    fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Pour-Plus": "1" },
       body: JSON.stringify(payloadBody),
       ...(signal ? { signal } : {}),
     });
+
+  let response: Response;
+  try {
+    response = await send(endpoint);
+    // A signed-in server without its AI key says so. The public service still answers,
+    // so a two-person test keeps the drink maker until the key is added.
+    const unreachable = [502, 503, 504, 522].includes(response.status);
+    if (unreachable && endpoint !== PUBLIC_ASSISTANT_URL) {
+      response = await send(PUBLIC_ASSISTANT_URL);
+    }
   } catch (error) {
     const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
     if (name === "AbortError") {
@@ -111,6 +125,8 @@ export async function requestAdvancedAnswer(
       messageText ||
         (response.status === 402
           ? "Advanced needs Pour Plus."
+          : response.status === 401 || response.status === 403
+            ? "Sign in to use the AI drink maker."
           : "The AI drink maker could not answer right now. Try again."),
       response.status,
     );

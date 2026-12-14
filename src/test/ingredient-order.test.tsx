@@ -65,7 +65,7 @@ it("keeps the wines and vermouths with the other alcohol", () => {
   expect(inSection).toEqual(["Liquors", "Liqueurs", "Wines & vermouths", "Bitters"]);
 });
 
-it("shows the Alcohol heading green for a subscriber and grey while it is locked", () => {
+it("shows the Alcohol heading white for a subscriber and grey while it is locked", () => {
   const label = () => {
     render(
       <PourApp
@@ -147,7 +147,7 @@ it("keeps the whole alcohol section shut until Pour Plus is on", () => {
   fireEvent.click(screen.getByRole("button", { name: "Not now" }));
   expect(document.querySelector(".modal.open")).toBeNull();
 
-  // With Pour Plus it opens on a tap.
+  // With Pour Plus it still starts shut, and opens on a tap.
   localStorage.setItem("pourPlus", "1");
   cleanup();
   render(
@@ -160,10 +160,12 @@ it("keeps the whole alcohol section shut until Pour Plus is on", () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  const openSection = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
-  expect(openSection.open).toBe(true);
-  fireEvent.click(openSection.querySelector<HTMLElement>("summary")!);
-  expect(openSection.open).toBe(false);
+  const shutSection = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
+  expect(shutSection.open).toBe(false);
+  fireEvent.click(shutSection.querySelector<HTMLElement>("summary")!);
+  expect(shutSection.open).toBe(true);
+  fireEvent.click(shutSection.querySelector<HTMLElement>("summary")!);
+  expect(shutSection.open).toBe(false);
   localStorage.removeItem("pourPlus");
   cleanup();
 });
@@ -180,7 +182,7 @@ it("opens the ice list when the search names the ice group", () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
-  fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mixology" }));
   fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "ice" } });
 
   const ice = document.querySelector<HTMLDetailsElement>('[data-ingredient-group="ice"]');
@@ -188,7 +190,7 @@ it("opens the ice list when the search names the ice group", () => {
   // Ice is its own ingredient at the top of the ice list.
   const plain = ice?.querySelector<HTMLElement>('[data-ingredient="ice"]');
   expect(plain?.textContent).toContain("Ice");
-  expect(plain?.getAttribute("aria-label")).toBe("Add ½ cup of Ice");
+  expect(plain?.getAttribute("aria-label")).toBe("Add Ice");
 
   localStorage.removeItem("pourPlus");
   cleanup();

@@ -34,7 +34,7 @@ describe("advanced assistant (Gemini AI)", () => {
     expect(answer).toEqual({ kind: "question", message: "Do you have lime or lemon?" });
   });
 
-  it("calls Gemini with gemini-4-hydrogen, structured schema, and system prompt", async () => {
+  it("calls Gemini with gemini-3.5-flash-lite, structured schema, and system prompt", async () => {
     const generateContent = vi.fn<GeminiGenerateFn>(async () => ({
       text: JSON.stringify({
         kind: "drink",
@@ -62,9 +62,9 @@ describe("advanced assistant (Gemini AI)", () => {
     expect(result.answer.kind).toBe("drink");
     expect(generateContent).toHaveBeenCalledTimes(1);
     const callArgs = generateContent.mock.calls[0]![0];
-    expect(callArgs.model).toBe("gemini-4-hydrogen");
+    expect(callArgs.model).toBe("gemini-3.5-flash-lite");
     expect(callArgs.systemInstruction).toContain("BAR:");
-    expect(callArgs.systemInstruction).toContain("Glass jug (196 oz)");
+    expect(callArgs.systemInstruction).toContain("Jug (196 oz)");
     expect(callArgs.contents[callArgs.contents.length - 1]?.parts[0]?.text).toBe("I have gin and lime");
   });
 
@@ -140,7 +140,7 @@ describe("advanced assistant (Gemini AI)", () => {
     const answer = answerFromDraft({
       kind: "drink",
       name: "Apple Pineapple Party Jug",
-      glass: "Glass jug",
+      glass: "Jug",
       method: "stir",
       message: "A crisp apple-dominant juice batch with a bright hint of pineapple.",
       note: "Chill the jug before serving over ice.",
@@ -156,7 +156,7 @@ describe("advanced assistant (Gemini AI)", () => {
 
     expect(answer.kind).toBe("drink");
     if (answer.kind !== "drink") throw new Error("expected a drink");
-    expect(answer.plan.glass).toBe("Glass jug");
+    expect(answer.plan.glass).toBe("Jug");
     expect(answer.plan.totalOz).toBe(196);
     const apple = answer.plan.pours.find((p) => p.id === "apple-juice")!;
     const pineapple = answer.plan.pours.find((p) => p.id === "pineapple-juice")!;

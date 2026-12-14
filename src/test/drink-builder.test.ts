@@ -136,7 +136,7 @@ describe("drink builder", () => {
       CUSTOM_INGREDIENTS,
     )!;
     expect(plan).not.toBeNull();
-    expect(plan.glass).toBe("Glass jug");
+    expect(plan.glass).toBe("Jug");
     expect(plan.totalOz).toBe(196);
     const apple = plan.pours.find((pour) => pour.id === "apple-juice")!;
     const pineapple = plan.pours.find((pour) => pour.id === "pineapple-juice")!;

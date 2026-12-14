@@ -13,6 +13,9 @@ it("keeps the categories in the app's honeycomb, with no sideways rail", () => {
   expect(grid).toContain("display: grid");
   expect(grid).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
   expect(grid).toContain("gap: 10px");
+  // The side room grows with the grid, so the dock bulge and the remove × never
+  // reach the clip edge.
+  expect(grid).toContain("padding: 6px max(12px, 4.5%)");
   // Two bubbles, then one wide bubble centered under them.
   expect(rule(".all-drinks-bubbles .category-chip-wrap:nth-child(3n)")).toContain("grid-column: 1 / -1");
   expect(rule(".all-drinks-bubbles .category-chip-wrap:nth-child(3n)")).toContain("justify-self: center");
@@ -58,8 +61,13 @@ it("extends a category's drinks inline as a borderless Droste 2-1 honeycomb", ()
   expect(list).toContain("display: grid");
   expect(list).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
   expect(list).toContain("overflow: visible");
+  // The inset gives the lens room, so a grown bubble never loses its edge.
+  expect(list).toContain("padding: 6px max(7px, 3.5%)");
   const entry = rule(".all-drinks-inline .all-drink-recipes .all-drink-entry");
   expect(entry).toContain("border-radius: 22px");
+  // The drinks wear the same lens as the category and community honeycombs.
+  expect(entry).toContain("scale: var(--lens, 1)");
+  expect(entry).toContain("opacity: var(--fade, 1)");
   expect(entry).toContain("min-height: 58px");
   expect(entry).toContain("flex-direction: row");
   const glass = rule(".all-drinks-inline .all-drink-entry .all-drink-glass");

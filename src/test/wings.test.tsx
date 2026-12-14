@@ -25,9 +25,33 @@ it("starts the lowest pour on the right and alternates sides", () => {
   expect(wings.map((wing) => wing.classList.contains("left"))).toEqual([false, true, false]);
 
   // Each name has a round mark in its own colour, on its own side.
-  expect(document.querySelectorAll(".custom-wings path, .custom-wing-rule")).toHaveLength(0);
   const dots = [...document.querySelectorAll<HTMLElement>(".custom-wing-dot")];
   expect(dots).toHaveLength(3);
   expect(dots.every((dot) => dot.style.background.length > 0)).toBe(true);
   expect(document.querySelectorAll(".custom-wing-name")).toHaveLength(3);
+  // A thin leader starts at each label and points back to its band.
+  const leaders = [...document.querySelectorAll(".custom-wing-lines line")];
+  expect(leaders).toHaveLength(3);
+  expect(leaders.map((line) => Number(line.getAttribute("x1")) > 0)).toEqual([true, false, true]);
+  expect(leaders.every((line) => line.getAttribute("stroke")?.length)).toBe(true);
+});
+
+it("keeps every measurement in a drink with many pours", () => {
+  openLab();
+  for (const id of ["bourbon", "gin", "tequila", "brandy", "cognac", "cachaca"]) add(id);
+
+  expect(document.querySelectorAll(".custom-wing")).toHaveLength(6);
+  // Each ingredient keeps its amount beside the name.
+  expect(document.querySelectorAll(".custom-wing b")).toHaveLength(6);
+  expect(document.querySelectorAll(".custom-wing-name")).toHaveLength(6);
+  const wings = [...document.querySelectorAll(".custom-wing")];
+  // The lowest pour is right, and the sides alternate from there.
+  expect(wings.map((wing) => wing.classList.contains("left"))).toEqual([
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+  ]);
 });

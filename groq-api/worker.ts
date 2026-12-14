@@ -1,4 +1,5 @@
-import { askAdvancedAssistant, type AdvancedContext } from "@/server/advanced-assistant";
+import { askGroqAssistant, DEFAULT_GROQ_MODEL } from "@/server/groq-assistant";
+import type { AdvancedContext } from "@/server/advanced-assistant";
 import type {
   AssistantCupPreference,
   AssistantDrinkSnapshot,
@@ -7,9 +8,10 @@ import type {
 } from "@/lib/assistant-types";
 import { GLASSES } from "@/lib/glasses";
 
-// Standalone edge worker for the mobile APK, backed by Gemini AI. The key stays a server secret.
+// Standalone edge worker for the mobile APK, backed by Groq GPT-OSS 120B. The key stays a server secret.
 type Env = {
-  GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  GROQ_MODEL?: string;
 };
 
 const VALID_MODES = new Set<AssistantMode>(["any", "zero-proof", "cocktail", "cafe", "wellness"]);
@@ -104,7 +106,7 @@ export default {
       return json({ error: "not_found", message: "Not found." }, 404);
     }
     if (request.method === "GET") {
-      return json({ ok: true, configured: Boolean(env.GEMINI_API_KEY) });
+      return json({ ok: true, configured: Boolean(env.GROQ_API_KEY) });
     }
     if (request.method !== "POST") {
       return json({ error: "method_not_allowed", message: "Use POST." }, 405);
@@ -138,16 +140,17 @@ export default {
       );
     }
 
-    const key = env.GEMINI_API_KEY?.trim();
+    const key = env.GROQ_API_KEY?.trim();
     if (!key) {
       return json(
-        { error: "not_configured", message: "Gemini AI drink maker needs a server GEMINI_API_KEY configured." },
+        { error: "not_configured", message: "The AI drink maker is not set up yet. Add the GROQ_API_KEY in the site Secrets." },
         503,
       );
     }
 
-    const result = await askAdvancedAssistant(message, {
+    const result = await askGroqAssistant(message, {
       apiKey: key,
+      model: env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL,
       context: record ? parseContext(record) : {},
     });
     if (!result.ok) return json({ error: result.code, message: result.message }, result.status);

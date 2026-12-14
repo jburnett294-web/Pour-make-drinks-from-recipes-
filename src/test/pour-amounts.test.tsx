@@ -28,90 +28,76 @@ const openLab = () => {
 };
 
 const fill = () => document.querySelector(".custom-fill")?.textContent ?? "";
-const amountsIn = (group: string) => screen.getByRole("group", { name: `How much each tap adds in ${group}` });
+const amountInput = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const add = (label: string) => fireEvent.click(screen.getByRole("button", { name: label }));
 
-it("offers the amounts on the ingredient list itself, beside the unit marks", () => {
+it("starts each ingredient at a sensible amount for its kind", () => {
   openLab();
-  const row = amountsIn("Juices");
-  // Half an ounce and up, for the juices shown right below.
-  expect(within(row).getAllByRole("button").map((button) => button.textContent))
-    .toEqual(["+0.5 oz", "+1 oz", "+1.5 oz", "+2 oz"]);
-  expect(within(row).getByRole("button", { name: "+0.5 oz" }).getAttribute("aria-pressed")).toBe("true");
-  // It sits inside the Juices list, above the juices themselves.
-  expect(row.closest(".custom-splash-group")).toBeTruthy();
-  expect(row.nextElementSibling?.textContent).toContain("Apple juice");
+  fireEvent.click(screen.getByText("Juices"));
+  add("Add Apple juice");
+  expect(amountInput("Amount of Apple juice in oz").value).toBe("2");
+  expect(fill()).toBe("2 / 3.5 oz capacity");
 });
 
-it("counts a pinch and up for seasonings, with the same amounts", () => {
+it("counts dashes and pinches in their own units, not in ounces", () => {
   openLab();
   fireEvent.click(screen.getByText("Seasonings"));
-  const row = amountsIn("Seasonings");
-  expect(within(row).getAllByRole("button").map((button) => button.textContent))
-    .toEqual(["+1 pinch", "+2 pinches", "+3 pinches", "+4 pinches"]);
-  expect(screen.getByRole("button", { name: "Add 1 pinch of Salt" })).toBeTruthy();
-  fireEvent.click(within(row).getByRole("button", { name: "+3 pinches" }));
-  expect(screen.getByRole("button", { name: "Add 3 pinches of Salt" })).toBeTruthy();
+  add("Add Salt");
+  expect(amountInput("Amount of Salt in pinch").value).toBe("1");
+  expect(fill()).toBe("0 / 3.5 oz capacity");
+
+  fireEvent.click(screen.getByText("Bitters"));
+  add("Add Aromatic bitters");
+  expect(amountInput("Amount of Aromatic bitters in dashes").value).toBe("2");
+  // Bitters and seasonings add flavour, not volume.
+  expect(fill()).toBe("0 / 3.5 oz capacity");
 });
 
-it("pours the amount picked on the row, so two taps make three ounces", () => {
+it("changes one pour in quarter ounces, then removes it", () => {
   openLab();
-  fireEvent.click(within(amountsIn("Liquors")).getByRole("button", { name: "+1.5 oz" }));
-  expect(screen.getByRole("button", { name: "Add 1.5 oz of Vodka" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Add 1.5 oz of Vodka" }));
-  fireEvent.click(screen.getByRole("button", { name: "Add 1.5 oz of Vodka" }));
+  fireEvent.click(screen.getByText("Liquors"));
+  add("Add Gin");
+  expect(amountInput("Amount of Gin in oz").value).toBe("1.5");
+
+  fireEvent.click(screen.getByRole("button", { name: "More Gin" }));
+  expect(amountInput("Amount of Gin in oz").value).toBe("1.75");
+
+  fireEvent.change(amountInput("Amount of Gin in oz"), { target: { value: "2.25" } });
+  expect(amountInput("Amount of Gin in oz").value).toBe("2.25");
+  expect(fill()).toBe("2.25 / 3.5 oz capacity");
+
+  fireEvent.click(screen.getByRole("button", { name: "Less Gin" }));
+  expect(amountInput("Amount of Gin in oz").value).toBe("2");
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove Gin" }));
+  expect(screen.queryByLabelText("Amount of Gin in oz")).toBeNull();
+  expect(fill()).toBe("0 / 3.5 oz capacity");
+});
+
+it("adds any ingredient by name, even when the bar list has no match", () => {
+  openLab();
+  fireEvent.click(screen.getByText("Add your own ingredient"));
+  const form = document.querySelector<HTMLElement>(".custom-own-form")!;
+  fireEvent.change(within(form).getByLabelText("Your own ingredient"), {
+    target: { value: "Yuzu tonic" },
+  });
+  fireEvent.click(within(form).getByRole("combobox", { name: "Ingredient type" }));
+  // The list sits in a portal, so it is found on the page, not inside the form.
+  fireEvent.click(screen.getByRole("option", { name: "Mixer" }));
+  fireEvent.click(within(form).getByRole("button", { name: "Add" }));
+
+  expect(document.querySelector(".custom-mix-name")?.textContent).toBe("Yuzu tonic");
+  expect(amountInput("Amount of Yuzu tonic in oz").value).toBe("3");
   expect(fill()).toBe("3 / 3.5 oz capacity");
 });
 
-it("never lets a pinch fill the glass", () => {
+it("empties the glass but keeps the name", () => {
   openLab();
-  // Pick the amount first, then pour it: the chip sets how much the next tap adds.
-  fireEvent.click(screen.getByText("Seasonings"));
-  fireEvent.click(within(amountsIn("Seasonings")).getByRole("button", { name: "+1 pinch" }));
-  const before = fill();
-  fireEvent.click(screen.getByRole("button", { name: "Add 1 pinch of Salt" }));
-  expect(fill()).toBe(before);
-});
-
-it("keeps the amounts as chips on the list, with the unit mark on every row", () => {
-  openLab();
-  fireEvent.click(screen.getByText("Bitters"));
-  const row = amountsIn("Bitters");
-  const chips = within(row).getAllByRole("button");
-  // One chip per amount, the first one on, each with its own unit word.
-  expect(chips.map((chip) => chip.textContent)).toEqual(["+1 dash", "+2 dashes", "+3 dashes", "+4 dashes"]);
-  expect(chips[0]!.className).toContain("on");
-  expect(chips.slice(1).every((chip) => !chip.className.includes("on"))).toBe(true);
-  // The amount row is the first thing in the list, and every bitters row carries the drop mark.
-  const list = row.closest(".custom-splash-group")!;
-  expect(list.firstElementChild).toBe(row);
-  for (const rowButton of Array.from(list.querySelectorAll<HTMLButtonElement>(".custom-splash"))) {
-    expect(rowButton.querySelector(".custom-splash-amount svg"), rowButton.textContent ?? "").toBeTruthy();
-  }
-  // The badge counts what is already in the glass, not the next tap.
-  const badges = () =>
-    Array.from(list.querySelectorAll(".custom-splash-amount span")).map((node) => node.textContent);
-  expect(badges().every((text) => text === "0")).toBe(true);
-  fireEvent.click(list.querySelectorAll<HTMLButtonElement>(".custom-splash")[0]!);
-  expect(badges()[0]).toBe("1");
-  fireEvent.click(list.querySelectorAll<HTMLButtonElement>(".custom-splash")[0]!);
-  expect(badges()[0]).toBe("2");
-});
-
-it("measures ice in cups, half a cup and up, without filling the glass", () => {
-  openLab();
-  fireEvent.click(document.querySelector('[data-ingredient-group="ice"] > summary')!);
-  const row = amountsIn("Ice");
-  expect(within(row).getAllByRole("button").map((button) => button.textContent))
-    .toEqual(["+½ cup", "+1 cup", "+1½ cups", "+2 cups", "+2½ cups", "+3 cups"]);
-  // Every ice row reads in cups, not portions.
-  const list = row.closest(".custom-splash-group")!;
-  for (const iceRow of Array.from(list.querySelectorAll<HTMLButtonElement>(".custom-splash"))) {
-    expect(iceRow.getAttribute("aria-label"), iceRow.textContent ?? "").toContain("cup");
-    expect(iceRow.textContent).not.toContain("portion");
-  }
-  // Shaker ice is strained out of a shaken drink, so a cup adds nothing to the capacity.
-  const before = fill();
-  fireEvent.click(within(row).getByRole("button", { name: "+1 cup" }));
-  fireEvent.click(screen.getByRole("button", { name: /Add 1 cup of Crushed ice/ }));
-  expect(fill()).toBe(before);
+  fireEvent.change(screen.getByLabelText("Name your drink"), { target: { value: "My house mix" } });
+  fireEvent.click(screen.getByText("Juices"));
+  add("Add Apple juice");
+  fireEvent.click(screen.getByRole("button", { name: "Empty" }));
+  expect(fill()).toBe("0 / 3.5 oz capacity");
+  expect(document.querySelector(".custom-mix-row")).toBeNull();
+  expect((screen.getByLabelText("Name your drink") as HTMLInputElement).value).toBe("My house mix");
 });

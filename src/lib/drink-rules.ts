@@ -3,6 +3,8 @@
  * drinks all read these, so a change here reaches every drink the app makes.
  */
 
+import { glassStyleFor } from "./glasses";
+
 /** How much of each kind of ingredient one pour adds, in ounces. */
 export const AMOUNT_BY_CATEGORY: Record<string, number> = {
   liquors: 1.5,
@@ -104,4 +106,61 @@ export function stepsFor(pours: StepPour[], method: "shake" | "stir", glass: str
     rest,
     garnish.length ? `Garnish with ${listOf(garnish)}.` : "Serve at once.",
   ];
+}
+
+/** A stemmed glass is chilled with ice, never filled with it. */
+const STEMMED_GLASSES = new Set(["cocktail", "martini", "coupe", "flute"]);
+
+/**
+ * Glasses whose short name still means the glass in a step: "a coupe", "a flute".
+ * Wine stays out: "the wine" is a drink, not a glass.
+ */
+const SHORT_GLASS_WORDS = new Set(["rocks", "highball", "tall", "coupe", "flute", "mug", "jug"]);
+
+const escapeGlassName = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The steps name the glass the drink is served in. This puts the chosen glass in
+ * their words, so a rocks drink served in a coupe reads coupe all the way down.
+ */
+export function stepsInGlass(steps: string[], from: string, to: string): string[] {
+  const source = from.toLowerCase();
+  const target = to.toLowerCase();
+  if (source === target) return steps;
+  const short = source.replace(/\s+glass$/, "");
+  // A jug is written both ways: "a jug" and "a glass jug".
+  const full = source === "jug" ? ["glass jug", "jug"] : [source];
+  const chilled = STEMMED_GLASSES.has(glassStyleFor(to));
+  return steps.map((step) => {
+    let text = step;
+    for (const name of full) {
+      text = text.replace(new RegExp(`\\b${escapeGlassName(name)}\\b`, "gi"), target);
+    }
+    if (short !== source && SHORT_GLASS_WORDS.has(short)) {
+      // The short name only counts after "a", "an", "the" or "chilled", so
+      // "serve on the rocks" keeps its meaning.
+      text = text.replace(
+        new RegExp(`\\b(a|an|the|chilled)\\s+${escapeGlassName(short)}\\b`, "gi"),
+        (match, word: string, offset: number) => {
+          const before = text.slice(Math.max(0, offset - 4), offset).toLowerCase();
+          const idiom = word.toLowerCase() === "the" && /\bon\s$/.test(before);
+          return idiom ? match : `${word} ${target}`;
+        },
+      );
+    }
+    if (chilled) {
+      // A stemmed glass is never served over ice, so the ice goes with the old glass.
+      text = text.replace(
+        new RegExp(`\\s+over ice in (a|an|the) ${escapeGlassName(target)}\\b`, "i"),
+        ` into $1 ${target}`,
+      );
+      text = text.replace(/\s+over ice\b/i, "");
+      // A bowl full of ice would water the drink down, so the glass is chilled instead.
+      text = text.replace(
+        new RegExp(`^Fill (?:a|an|the) ${escapeGlassName(target)} with ice`, "i"),
+        `Chill the ${target} with ice`,
+      );
+    }
+    return text;
+  });
 }

@@ -1,41 +1,36 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { RotateCcw, Sparkles, X } from "lucide-react";
+import { BookmarkPlus, Check, Dices, Sparkles } from "lucide-react";
 
-import type { PlannedDrink } from "@/lib/drink-builder";
 import { PORTION_CATEGORIES } from "@/lib/drink-rules";
-import {
-  CUP_SIZE_OPTIONS,
-  MIXOLOGY_MODES,
-  MIXOLOGY_PROMPTS_BY_MODE,
-  UNIVERSAL_TWEAKS,
-  type AssistantCupPreference,
-  type AssistantMode,
-  type DrinkCharacter,
-  type MixologyAnswer,
-} from "@/lib/assistant-types";
-
-export type RecentAiDrink = {
-  id: string;
-  answer: Extract<MixologyAnswer, { kind: "drink" }>;
-};
+import { ThemeSelect } from "@/components/pour/ThemeSelect";
+import type { MixologyAnswer } from "@/lib/assistant-types";
 
 type Props = {
   value: string;
   answer: MixologyAnswer | null;
-  mode: AssistantMode;
-  preferredGlass: AssistantCupPreference;
-  recentDrinks: RecentAiDrink[];
   isSubscriber: boolean;
   onRequestSubscription: () => void;
   busy?: boolean;
   advancedOffline?: boolean;
-  onModeChange: (mode: AssistantMode) => void;
-  onPreferredGlassChange: (glass: AssistantCupPreference) => void;
+  /** Shows the Empty glass button once the assistant has filled the glass. */
+  showEmptyGlass: boolean;
   onChange: (value: string) => void;
   onAsk: (text?: string) => void;
+  /** Empties the glass the assistant filled. */
+  onEmpty: () => void;
+  /** Shows the short undo after a reset. */
+  showUndo: boolean;
+  /** Puts back what the last reset cleared. */
+  onUndo: () => void;
+  /** Shows the save picker once the reply has filled the glass. */
+  canSave?: boolean;
+  /** The category the drink on the card was saved to, if it is already saved. */
+  savedCategory?: string | null;
+  /** The categories the drink can join: the reader's own, then the built-in ones. */
+  saveCategories?: Array<{ id: string; label: string; custom?: boolean }>;
+  /** Saves the drink on the card to the chosen category. */
+  onSave?: (categoryId: string) => void;
   onCancel?: () => void;
-  onPour: (plan: PlannedDrink, character?: DrinkCharacter) => void;
-  onSelectRecent?: (recent: RecentAiDrink) => void;
 };
 
 function formatPourMeasure(amount: number, category: string): string {
@@ -54,6 +49,30 @@ function formatPourMeasure(amount: number, category: string): string {
   return `${Number.isInteger(amount) ? amount : amount.toFixed(1)} oz`;
 }
 
+// The surprise button asks for one of these, so a random tap always has a drink in mind.
+const RANDOM_REQUESTS = [
+  "A tall, fizzy pineapple and lime soda with crushed ice",
+  "Something bright and bitter with grapefruit and rosemary",
+  "A creamy alcohol-free piña colada in a hurricane glass",
+  "A small, strong espresso martini style drink",
+  "A spicy mango margarita in a coupe",
+  "A low-sugar cucumber mint cooler in a highball",
+  "A warm spiced apple drink for a cold night",
+  "A sweet strawberry milk punch for a party",
+  "Something smoky with mezcal, lime, and a chili rim",
+  "A light gin and tonic with elderflower and cucumber",
+  "A tropical rum punch in a tiki mug",
+  "A dessert drink with chocolate, coffee, and cream",
+  "A crisp whiskey highball with lemon peel",
+  "A sparkling berry spritz, low in sugar",
+  "A creamy coconut and vanilla mocktail in a coupe",
+  "Something herbal and refreshing with basil and lime",
+  "A big jug of peach iced tea for a crowd",
+  "A sour cherry vodka fizz",
+  "A cozy chamomile and honey cooler",
+  "A bold negroni-style drink, stirred",
+] as const;
+
 /**
  * The overhauled AI Drink Studio.
  * Supports any drink description, cup-size scaling, flavor/style modes,
@@ -62,24 +81,26 @@ function formatPourMeasure(amount: number, category: string): string {
 export function DrinkRequest({
   value,
   answer,
-  mode,
-  preferredGlass,
-  recentDrinks,
   isSubscriber,
   onRequestSubscription,
   busy = false,
   advancedOffline = false,
-  onModeChange,
-  onPreferredGlassChange,
+  showEmptyGlass,
+  showUndo,
   onChange,
   onAsk,
+  onEmpty,
+  onUndo,
+  canSave = false,
+  savedCategory = null,
+  saveCategories = [],
+  onSave,
   onCancel,
-  onPour,
-  onSelectRecent,
 }: Props) {
   const areaRef = useRef<HTMLTextAreaElement>(null);
+  // Kept for the textarea element itself. Empty glass does not move the cursor into it.
   const replyRef = useRef<HTMLDivElement>(null);
-  const [cupOpen, setCupOpen] = useState(false);
+  const [saveCategoryId, setSaveCategoryId] = useState("");
 
   // Keep the latest generated drink card comfortably visible on mobile screens.
   useEffect(() => {
@@ -91,10 +112,12 @@ export function DrinkRequest({
     return () => window.clearTimeout(timer);
   }, [answer]);
 
-  const activeModeMeta = MIXOLOGY_MODES.find((entry) => entry.id === mode) ?? MIXOLOGY_MODES[0]!;
-  const activeCupMeta =
-    CUP_SIZE_OPTIONS.find((entry) => entry.id === preferredGlass) ?? CUP_SIZE_OPTIONS[0]!;
-  const starterPrompts = MIXOLOGY_PROMPTS_BY_MODE[mode] ?? MIXOLOGY_PROMPTS_BY_MODE.any;
+  // A category you removed is no longer a place to save the drink.
+  useEffect(() => {
+    if (saveCategoryId && !saveCategories.some((category) => category.id === saveCategoryId)) {
+      setSaveCategoryId("");
+    }
+  }, [saveCategories, saveCategoryId]);
 
   const applyPrompt = (prompt: string) => {
     if (busy) return;
@@ -102,18 +125,28 @@ export function DrinkRequest({
     onAsk(prompt);
   };
 
-  const surprisePrompt = () => {
+  // A tweak joins the request the person already typed, so their words stay.
+  const addTweak = (tweak: string) => {
     if (busy) return;
-    const pool = starterPrompts;
-    const currentIdx = pool.indexOf(value.trim());
-    const next = pool[(currentIdx + 1) % pool.length] ?? pool[0]!;
-    applyPrompt(next);
+    const typed = value.trim();
+    const next = typed ? `${typed}, ${tweak}` : tweak;
+    onChange(next);
+    onAsk(next);
+  };
+
+  // Surprise me: pick an idea, show it in the box, and ask for it at once.
+  const surpriseDrink = () => {
+    if (busy) return;
+    const pool = RANDOM_REQUESTS.filter((idea) => idea !== value.trim());
+    const pick = pool[Math.floor(Math.random() * pool.length)] ?? RANDOM_REQUESTS[0];
+    onChange(pick);
+    onAsk(pick);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      if (value.trim() && !busy) onAsk();
+      if (value.trim() && !busy) onAsk(value);
     }
   };
 
@@ -125,18 +158,7 @@ export function DrinkRequest({
     : [];
   const totalLiquid = liquidPours.reduce((sum, pour) => sum + pour.amount, 0);
 
-  const tweakSuggestions = drinkAnswer
-    ? Array.from(
-        new Set([
-          ...(drinkAnswer.followUps ?? []),
-          ...UNIVERSAL_TWEAKS.filter(
-            (tweak) =>
-              !(mode === "zero-proof" && tweak === "Make it zero-proof") &&
-              !(drinkAnswer.plan.glass === "Glass jug" && tweak === "Scale to a glass jug"),
-          ),
-        ]),
-      ).slice(0, 4)
-    : [];
+  const tweakSuggestions = drinkAnswer ? (drinkAnswer.followUps ?? []).slice(0, 3) : [];
 
   return (
     <div className="custom-description-box ai-studio" aria-busy={busy || undefined}>
@@ -145,14 +167,6 @@ export function DrinkRequest({
           Mixology Assistant
         </label>
         <div className="ai-studio-head-actions">
-          <button
-            type="button"
-            className="ai-studio-cup-toggle"
-            aria-expanded={cupOpen}
-            onClick={() => setCupOpen((open) => !open)}
-          >
-            {activeCupMeta.short} · {activeCupMeta.ozLabel}
-          </button>
           {!isSubscriber ? (
             <button
               type="button"
@@ -165,45 +179,7 @@ export function DrinkRequest({
         </div>
       </div>
 
-      <p className="custom-assistant-intro">
-        {activeModeMeta.hint} Describe flavor, ingredients, or cup size (even a big 196 oz jug).
-      </p>
-
-      <div className="ai-mode-strip" role="group" aria-label="Drink style">
-        {MIXOLOGY_MODES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={mode === item.id ? "ai-mode-btn on" : "ai-mode-btn"}
-            aria-pressed={mode === item.id}
-            disabled={busy}
-            onClick={() => onModeChange(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      {cupOpen ? (
-        <div className="ai-cup-picker" role="group" aria-label="Cup size">
-          {CUP_SIZE_OPTIONS.map((cup) => (
-            <button
-              key={cup.id}
-              type="button"
-              className={preferredGlass === cup.id ? "ai-cup-btn on" : "ai-cup-btn"}
-              aria-pressed={preferredGlass === cup.id}
-              disabled={busy}
-              onClick={() => {
-                onPreferredGlassChange(cup.id);
-                setCupOpen(false);
-              }}
-            >
-              <span>{cup.short}</span>
-              <small>{cup.ozLabel}</small>
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <p className="custom-assistant-intro">Describe any drink. Add a size, flavor, or mood.</p>
 
       <div className="custom-request ai-request-wrap">
         <textarea
@@ -217,64 +193,58 @@ export function DrinkRequest({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
-        <div className="ai-request-tools">
-          <button
-            type="button"
-            className="ai-tool-btn"
-            onClick={surprisePrompt}
-            disabled={busy}
-            title="Try a curated drink prompt"
-          >
-            <Sparkles size={14} aria-hidden="true" />
-            <span>Idea</span>
-          </button>
-          {value.trim() ? (
+      </div>
+
+      {/* The buttons sit under the box, so the hint text uses the full width. */}
+      <div className="ai-request-tools">
+        <button
+          type="button"
+          className="ai-tool-btn ai-tool-icon"
+          onClick={surpriseDrink}
+          disabled={busy}
+          aria-label="Random drink"
+          title="Random drink"
+        >
+          <Dices size={17} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="ai-tool-btn"
+          onClick={() => onAsk(value)}
+          disabled={!value.trim() || busy}
+        >
+          <Sparkles size={14} aria-hidden="true" />
+          <span>Pour</span>
+        </button>
+      </div>
+
+      {showEmptyGlass || showUndo || (busy && onCancel) ? (
+        <div className="ai-submit-row">
+          {showEmptyGlass ? (
             <button
               type="button"
-              className="ai-tool-btn"
-              aria-label="Clear prompt"
-              disabled={busy}
-              onClick={() => {
-                onChange("");
-                areaRef.current?.focus();
-              }}
+              className="custom-build custom-assistant-empty ai-empty-btn"
+              onClick={onEmpty}
             >
-              <X size={14} aria-hidden="true" />
+              Empty glass
+            </button>
+          ) : null}
+          {showUndo && !showEmptyGlass ? (
+            <button
+              type="button"
+              className="custom-build ai-undo-btn"
+              onClick={onUndo}
+            >
+              Undo
+            </button>
+          ) : null}
+          {busy && onCancel ? (
+            <button type="button" className="ai-cancel-btn" onClick={onCancel}>
+              Cancel
             </button>
           ) : null}
         </div>
-      </div>
-
-      {!answer && !busy ? (
-        <div className="custom-assistant-prompts" aria-label="Starter questions">
-          {starterPrompts.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              className="custom-assistant-chip"
-              onClick={() => applyPrompt(prompt)}
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
       ) : null}
-
-      <div className="ai-submit-row">
-        <button
-          type="button"
-          className="custom-build custom-assistant-ask"
-          onClick={() => onAsk()}
-          disabled={!value.trim() || busy}
-        >
-          {busy ? "Crafting your drink…" : "Ask the assistant"}
-        </button>
-        {busy && onCancel ? (
-          <button type="button" className="ai-cancel-btn" onClick={onCancel}>
-            Cancel
-          </button>
-        ) : null}
-      </div>
 
       {busy ? (
         <div className="ai-loading-card" aria-live="polite">
@@ -349,13 +319,50 @@ export function DrinkRequest({
                 ))}
               </ul>
 
-              <button
-                type="button"
-                className="buy custom-assistant-pour"
-                onClick={() => onPour(drinkAnswer.plan, drinkAnswer.character)}
-              >
-                Pour this drink
-              </button>
+              {canSave && onSave && saveCategories.length ? (
+                savedCategory ? (
+                  <p className="ai-save-all saved ai-save-done" role="status">
+                    <Check size={16} aria-hidden="true" />
+                    <span>Saved to {savedCategory}</span>
+                  </p>
+                ) : (
+                  <div className="ai-save-row">
+                    <ThemeSelect
+                      label="Save to a category"
+                      value={saveCategoryId}
+                      placeholder="Category"
+                      groups={[
+                        ...(saveCategories.some((category) => category.custom)
+                          ? [
+                              {
+                                label: "Your categories",
+                                options: saveCategories
+                                  .filter((category) => category.custom)
+                                  .map((category) => ({ value: category.id, label: category.label })),
+                              },
+                            ]
+                          : []),
+                        {
+                          label: "Built-in categories",
+                          options: saveCategories
+                            .filter((category) => !category.custom)
+                            .map((category) => ({ value: category.id, label: category.label })),
+                        },
+                      ]}
+                      onChange={setSaveCategoryId}
+                    />
+                    <button
+                      type="button"
+                      className="ai-save-all"
+                      disabled={!saveCategoryId}
+                      onClick={() => saveCategoryId && onSave(saveCategoryId)}
+                    >
+                      <BookmarkPlus size={16} aria-hidden="true" />
+                      <span>Save</span>
+                    </button>
+                  </div>
+                )
+              ) : null}
 
               {tweakSuggestions.length ? (
                 <div className="ai-tweaks-block">
@@ -366,7 +373,7 @@ export function DrinkRequest({
                         key={tweak}
                         type="button"
                         className="custom-assistant-chip"
-                        onClick={() => applyPrompt(tweak)}
+                        onClick={() => addTweak(tweak)}
                       >
                         {tweak}
                       </button>
@@ -375,7 +382,7 @@ export function DrinkRequest({
                 </div>
               ) : null}
 
-              <details className="custom-assistant-more" open>
+              <details className="custom-assistant-more">
                 <summary>How to make it</summary>
                 <ol className="custom-assistant-steps">
                   {drinkAnswer.plan.steps.map((step, index) => (
@@ -389,27 +396,6 @@ export function DrinkRequest({
         </div>
       ) : null}
 
-      {recentDrinks.length > 1 && onSelectRecent ? (
-        <div className="ai-recent-block">
-          <p className="ai-tweaks-label">Recent creations</p>
-          <div className="ai-recent-list" role="group" aria-label="Recent AI drinks">
-            {recentDrinks.map((entry) => {
-              const active = drinkAnswer?.plan.name === entry.answer.plan.name;
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className={active ? "ai-recent-item on" : "ai-recent-item"}
-                  onClick={() => onSelectRecent(entry)}
-                >
-                  <RotateCcw size={12} aria-hidden="true" />
-                  <span>{entry.answer.plan.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

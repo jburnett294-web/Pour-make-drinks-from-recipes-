@@ -2,6 +2,10 @@ import { JUICE_IDS, SEASONAL_PERIODS, type Ingredient, type Recipe, type Seasona
 
 export const SUBSCRIPTION_PRICE = "$3.99";
 export const SINGLE_RECIPE_PRICE = "$0.99";
+/** The maker's share of one sale: a quarter out of every 99-cent sale. */
+export const CREATOR_CUT_USD = 0.25;
+/** What the maker earns from a number of sales, in whole cents. */
+export const creatorEarnings = (sales: number) => Math.round(sales * CREATOR_CUT_USD * 100) / 100;
 export const MAX_SERVINGS = 12;
 /** Share of the glass height a complete drink fills. */
 const FULL_GLASS = 88;

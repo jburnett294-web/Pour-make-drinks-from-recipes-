@@ -75,7 +75,7 @@ it("keeps a half-made drink when the app comes back after a long absence", () =>
   );
   fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
   // A free pour, so no Pour Plus panel opens over the bench.
-  fireEvent.click(screen.getAllByRole("button", { name: /Add [\d.]+ oz of Lime juice/ })[0]!);
+  fireEvent.click(screen.getAllByRole("button", { name: "Add Lime juice" })[0]!);
   const fillBefore = document.querySelector(".custom-fill")?.textContent ?? "";
   expect(fillBefore).not.toBe("");
 
@@ -133,6 +133,6 @@ it("shows the Recipes book when the app comes back after a long absence", () => 
 
   // The book is in front again, titled Recipes, and the address went with it.
   expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeNull();
+  expect(screen.queryByRole("heading", { name: /^(Most loved|Most recent)$/ })).toBeNull();
   expect(onRecipes).toHaveBeenCalledTimes(1);
 });

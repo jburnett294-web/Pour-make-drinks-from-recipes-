@@ -1,9 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
 import { RECIPES } from "@/lib/recipes";
+import { seedCommunity } from "./community-fixture";
+
+beforeEach(() => {
+  seedCommunity();
+});
 
 // A community drink is a finished pour: the glass is full, and there is nothing to add.
 
@@ -20,13 +25,17 @@ function App() {
   );
 }
 
-const openCommunityDrink = () => {
+const openCommunityDrink = (): string => {
   localStorage.setItem("pourPlus", "1");
   render(<App />);
-  const card = [...document.querySelectorAll("button")].find((button) =>
-    button.textContent?.includes("Cucumber Rose Water"),
-  );
-  fireEvent.click(card!);
+  const rail = document.querySelector("#side") as HTMLElement;
+  fireEvent.click(within(rail).getByRole("button", { name: "Community" }));
+  const card = document.querySelector<HTMLElement>('button[aria-label*=", shared by @"]')!;
+  const name = (card.getAttribute("aria-label") ?? "")
+    .replace(/^\d+\.\s*/, "")
+    .split(", shared by ")[0]!;
+  fireEvent.click(card);
+  return name;
 };
 
 afterEach(() => {
@@ -52,7 +61,7 @@ it("shows no add buttons and no step boxes on a community drink", () => {
 
 it("hides the community steps and ingredients until the drink is bought", () => {
   vi.useFakeTimers();
-  openCommunityDrink();
+  const name = openCommunityDrink();
   expect(screen.queryByRole("heading", { name: "Steps" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Ingredients" })).toBeNull();
   expect(screen.getByText("Recipe locked")).toBeTruthy();
@@ -66,11 +75,11 @@ it("hides the community steps and ingredients until the drink is bought", () => 
 
   expect(screen.getByRole("heading", { name: "Steps" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Ingredients" })).toBeTruthy();
-  const recipe = RECIPES.find((entry) => entry.name === "Cucumber Rose Water")!;
+  const recipe = RECIPES.find((entry) => entry.name === name)!;
   expect(JSON.parse(localStorage.getItem("pourOwned") ?? "[]")).toContain(recipe.id);
   expect(
     JSON.parse(localStorage.getItem("pourDownloaded") ?? "[]").some(
-      (entry: { name?: string }) => entry.name === "Cucumber Rose Water",
+      (entry: { name?: string }) => entry.name === name,
     ),
   ).toBe(true);
 });
@@ -80,7 +89,11 @@ it("turns the download button into a locked recipe before the drink is bought", 
   render(<App />);
   const rail = document.querySelector("#side") as HTMLElement;
   fireEvent.click(within(rail).getByRole("button", { name: "Community" }));
-  fireEvent.click(screen.getByRole("button", { name: /^Buy Cucumber Rose Water for/ }));
+  const board = screen
+    .getByRole("heading", { name: /^(Most loved|Top rising|Most downloaded|Most recent)$/ })
+    .closest("section")!;
+  const buy = within(board).getAllByRole("button", { name: /^Buy .+ for \$0\.99$/ })[0]!;
+  fireEvent.click(buy);
   expect(screen.getByText("Recipe locked")).toBeTruthy();
   expect(JSON.parse(localStorage.getItem("pourDownloaded") ?? "[]")).toHaveLength(0);
 });

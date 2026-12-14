@@ -176,7 +176,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 
-  it("closes Pay modal and Pour Solo drawer step by step on back-swipe", async () => {
+  it("closes Pay modal and Mixology drawer step by step on back-swipe", async () => {
     renderApp();
 
     // Tapping locked Community from Recipes opens Pay modal over Recipes.
@@ -190,13 +190,13 @@ describe("back-swipe navigation and sidebar transitions", () => {
     });
     expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
 
-    // Going to Playground and opening Pour Solo pushes both steps cleanly.
+    // Going to Playground and opening Mixology pushes both steps cleanly.
     fireEvent.click(railButton("Pour Playground"));
     expect(screen.getByRole("heading", { name: /build a custom drink/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Pour Solo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mixology" }));
     expect(document.querySelector(".custom-ingredients-window.open")).toBeTruthy();
 
-    // First back-swipe closes Pour Solo, second returns to Recipes.
+    // First back-swipe closes Mixology, second returns to Recipes.
     window.history.back();
     await waitFor(() => {
       expect(document.querySelector(".custom-ingredients-window.open")).toBeNull();

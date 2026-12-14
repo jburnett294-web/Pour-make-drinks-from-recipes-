@@ -32,7 +32,7 @@ it("still shows the board underneath when the profile is open", () => {
   fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
   // Both the profile and the ranked board are on the page at once.
   expect(screen.getByRole("region", { name: "Guest" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /^(Most loved|Most recent)$/ })).toBeTruthy();
 });
 
 it("puts the profile away when the board is tapped", () => {
@@ -48,7 +48,7 @@ it("puts the profile away when the board is tapped", () => {
   expect(screen.getByRole("region", { name: "Guest" })).toBeTruthy();
 
   // A tap on the board, off the panel, closes it.
-  fireEvent.pointerDown(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ }));
+  fireEvent.pointerDown(screen.getByRole("heading", { name: /^(Most loved|Most recent)$/ }));
   expect(screen.queryByRole("region", { name: "Guest" })).toBeNull();
 });
 
@@ -77,9 +77,9 @@ it("closes one layer per back step, and leaves the app only on a first window", 
   // First step: the profile closes, the board stays.
   expect(step()).toBe(true);
   expect(screen.queryByRole("region", { name: "Guest" })).toBeNull();
-  expect(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /^(Most loved|Most recent)$/ })).toBeTruthy();
 
   // Second step: Community is a category's first window, so the app shell closes it.
   expect(step()).toBe(false);
-  expect(screen.getByRole("heading", { name: /^(Most loved|Most downloaded|Most recent)$/ })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: /^(Most loved|Most recent)$/ })).toBeTruthy();
 });

@@ -29,7 +29,7 @@ it("asks before a custom drink leaves the side menu", () => {
 
   const confirm = screen.getAllByRole("alertdialog").find((dialog) => /Remove Test Sour\?/.test(dialog.textContent ?? ""))!;
   expect(confirm).toBeTruthy();
-  expect(confirm.textContent).toContain("Saved drinks");
+  expect(confirm.textContent).toContain("Recipes book");
 
   // Keeping it leaves the shortcut alone.
   fireEvent.click(within(confirm).getByRole("button", { name: "Keep drink" }));

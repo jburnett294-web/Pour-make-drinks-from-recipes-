@@ -10,6 +10,7 @@
 export type GlassId =
   | "rocks"
   | "highball"
+  | "tall"
   | "cocktail"
   | "martini"
   | "coupe"
@@ -81,20 +82,39 @@ export const GLASSES: Glass[] = [
     bottomR: 79,
   },
   {
+    // The everyday American tall glass: a 16 oz tumbler, the size of a pint glass.
+    id: "tall",
+    label: "Tall glass",
+    short: "Tall",
+    oz: 16,
+    aspect: 0.46,
+    outline: ["M13 4 H87 L80 96 H20 Z", "M20 92 H80"],
+    clip: "M15 8 H85 L79 92 H21 Z",
+    clipCss: "polygon(15% 0, 85% 0, 79% 100%, 21% 100%)",
+    rim: 8,
+    floor: 92,
+    topL: 15,
+    topR: 85,
+    bottomL: 21,
+    bottomR: 79,
+  },
+  {
     id: "cocktail",
     label: "Cocktail glass",
     short: "Cocktail",
     oz: 3.5,
     aspect: 0.62,
     outline: ["M6 8 H94 L53 42 L52 84 H66 L70 93 H30 L34 84 H48 L47 42 Z"],
-    clip: "M8 12 H92 L53 41 H47 Z",
-    clipCss: "polygon(8% 0, 92% 0, 53% 100%, 47% 100%)",
-    rim: 12,
+    // The clip follows the inside of the V, close to the walls, so the drink fills
+    // the whole bowl and the outline still covers its edge.
+    clip: "M8 9 H92 L52.5 40.5 H47.5 Z",
+    clipCss: "polygon(8% 0, 92% 0, 52.5% 100%, 47.5% 100%)",
+    rim: 9,
     floor: 41,
     topL: 8,
     topR: 92,
-    bottomL: 47,
-    bottomR: 53,
+    bottomL: 47.5,
+    bottomR: 52.5,
   },
   {
     id: "martini",
@@ -103,14 +123,15 @@ export const GLASSES: Glass[] = [
     oz: 6,
     aspect: 0.72,
     outline: ["M3 6 H97 L54 46 L53 85 H69 L74 93 H26 L31 85 H47 L46 46 Z"],
-    clip: "M6 10 H94 L54 45 H46 Z",
-    clipCss: "polygon(6% 0, 94% 0, 54% 100%, 46% 100%)",
-    rim: 10,
+    // The liquid reaches the walls of the V, with a small flat foot at the stem.
+    clip: "M4.5 7 H95.5 L54.5 44.5 H46.5 Z",
+    clipCss: "polygon(4.5% 0, 95.5% 0, 54.5% 100%, 46.5% 100%)",
+    rim: 7,
     floor: 45,
-    topL: 6,
-    topR: 94,
-    bottomL: 46,
-    bottomR: 54,
+    topL: 4.5,
+    topR: 95.5,
+    bottomL: 46.5,
+    bottomR: 54.5,
   },
   {
     id: "coupe",
@@ -152,7 +173,9 @@ export const GLASSES: Glass[] = [
     aspect: 0.68,
     outline: ["M18 8 C18 22 8 26 8 38 C8 50 30 52 47 52 L47 86 H33 L29 93 H71 L67 86 H53 L53 52 C70 52 92 50 92 38 C92 26 82 22 82 8 Z"],
     clip: "M20 11 C20 23 11 27 11 37 C11 48 31 51 50 51 C69 51 89 48 89 37 C89 27 80 23 80 11 Z",
-    clipCss: "polygon(20% 0, 80% 0, 88% 45%, 70% 88%, 30% 88%, 12% 45%)",
+    // Many points keep the tint inside the round bowl: six corners showed as straight edges.
+    clipCss:
+      "polygon(20% 0, 80% 0, 81% 10%, 83.5% 24%, 86.5% 44%, 89% 65%, 89% 79%, 88% 91%, 84% 96%, 78% 99%, 69% 100%, 50% 100%, 31% 100%, 22% 99%, 16% 96%, 12% 91%, 11% 79%, 11% 65%, 13.5% 44%, 16.5% 24%, 19% 10%)",
     rim: 11,
     floor: 51,
     topL: 20,
@@ -178,7 +201,7 @@ export const GLASSES: Glass[] = [
   },
   {
     id: "dispenser",
-    label: "Glass jug",
+    label: "Jug",
     short: "Jug",
     oz: 196,
     aspect: 0.78,
@@ -231,13 +254,62 @@ export function glassStyleFor(name: string): GlassId {
   if (/dispenser|pumpkin|tap|jug/.test(kind)) return "dispenser";
   if (/mug|copper|mule/.test(kind)) return "mug";
   if (/rocks|tumbler|old.fashioned|lowball/.test(kind)) return "rocks";
-  if (/highball|collins|tall|sling|hurricane/.test(kind)) return "highball";
+  if (/tall/.test(kind)) return "tall";
+  if (/highball|collins|sling|hurricane/.test(kind)) return "highball";
   if (/cocktail|nick|nora|sour/.test(kind)) return "cocktail";
   return "highball";
 }
 
 export function glassForStyle(name: string): Glass {
   return glassById(glassStyleFor(name));
+}
+
+const PATH_TOKEN = /[A-Za-z]|-?\d*\.?\d+/g;
+
+/**
+ * The real bowl path, moved into the rim-to-floor box and scaled to 0..100.
+ * A CSS clip can then follow the round glass wall instead of a straight polygon.
+ */
+export function liquidClipPath(glass: Glass): string {
+  const span = Math.max(1, glass.floor - glass.rim);
+  const round = (value: number) => Math.round(value * 100) / 100;
+  const tokens = glass.clip.match(PATH_TOKEN) ?? [];
+  const out: string[] = [];
+  let command = "";
+  let numbers: number[] = [];
+
+  const flush = () => {
+    if (!command || numbers.length === 0) return;
+    if (command === "H") {
+      out.push(`H${numbers.map((n) => round(n)).join(" ")}`);
+    } else if (command === "V") {
+      out.push(`V${numbers.map((n) => round(((n - glass.rim) / span) * 100)).join(" ")}`);
+    } else {
+      const points: string[] = [];
+      for (let at = 0; at + 1 < numbers.length; at += 2) {
+        points.push(
+          `${round(numbers[at]!)},${round(((numbers[at + 1]! - glass.rim) / span) * 100)}`,
+        );
+      }
+      out.push(`${command}${points.join(" ")}`);
+    }
+    numbers = [];
+  };
+
+  for (const token of tokens) {
+    if (/[A-Za-z]/.test(token)) {
+      flush();
+      command = token.toUpperCase();
+      if (command === "Z") {
+        out.push("Z");
+        command = "";
+      }
+      continue;
+    }
+    numbers.push(Number(token));
+  }
+  flush();
+  return out.join(" ");
 }
 
 /** The inside edge of the bowl at a height, so a wing starts on the glass wall. */
