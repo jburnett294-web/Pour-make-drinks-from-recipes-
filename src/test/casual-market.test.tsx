@@ -90,6 +90,15 @@ describe("casual pour", () => {
     expect(screen.queryByText("Roby")).toBeNull();
     expect(screen.queryByText("Your time")).toBeNull();
     expect(document.querySelectorAll(".together-glass-card").length).toBe(1);
+    // Layout order: glass stage, then order ticket, then recipe card, then tiles.
+    const glass = document.querySelector(".together-live-glasses")!;
+    const ticket = document.querySelector(".together-race-head")!;
+    const recipe = document.querySelector(".together-recipe")!;
+    const tiles = document.querySelector(".together-tiles")!;
+    expect(glass.compareDocumentPosition(ticket) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ticket.compareDocumentPosition(recipe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(recipe.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("Tap them in order.")).toBeNull();
   });
 
   it("opens Competitive Pour with a robot mode and a live-player room mode", () => {

@@ -204,6 +204,20 @@ export function TogetherCasual({
         </div>
       ) : (
         <>
+          {/* Like the reference order: the glass sits on the bar first, then the
+              order ticket, then the recipe card and the bottles. */}
+          <div className="together-live-glasses together-live-solo">
+            <LiveGlass
+              glass={target.glass}
+              picks={glassOf(picks)}
+              total={total}
+              name="You"
+              note={picks.length >= total ? "Served" : `${picks.length} of ${total}`}
+              active
+              onEmpty={!served && picks.length > 0 ? emptyGlass : undefined}
+            />
+          </div>
+
           <div className="together-race-head">
             <div>
               <p className="together-eyebrow">
@@ -218,18 +232,6 @@ export function TogetherCasual({
               <strong>{sessionPoints}</strong>
               <small>Points this session</small>
             </div>
-          </div>
-
-          <div className="together-live-glasses together-live-solo">
-            <LiveGlass
-              glass={target.glass}
-              picks={glassOf(picks)}
-              total={total}
-              name="You"
-              note={picks.length >= total ? "Served" : `${picks.length} of ${total}`}
-              active
-              onEmpty={!served && picks.length > 0 ? emptyGlass : undefined}
-            />
           </div>
 
           {served ? (
@@ -274,7 +276,6 @@ export function TogetherCasual({
                   Not that one. No penalty here: take your time.
                 </p>
               ) : null}
-              <p className="together-pick-label">Tap them in order.</p>
             </>
           )}
           <TogetherTileBar

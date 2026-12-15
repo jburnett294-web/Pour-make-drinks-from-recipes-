@@ -3930,6 +3930,13 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   background: rgba(231, 182, 95, 0.1);
 }
 
+/* Casual Pour follows the reference order and keeps the bar tight under the recipe. */
+.pour .together-screen.together-bar.together-casual-screen > .together-tiles {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  margin-top: clamp(12px, 4vh, 38px);
+}
+
 /* Casual pour: a served drink pays, then the next random drink starts. */
 .together-bar .together-served {
   margin: 0 0 7px;
