@@ -389,7 +389,7 @@ export function SpeedPour({
               youIcon={profileIcon}
               rivalIcon={rivalIcon}
             />
-            <Ticket order={order} pours={play.youPours} dumping={play.dumping} rivalIcon={rivalIcon} />
+            <Ticket order={order} pours={play.youPours} dumping={play.dumping} />
             <Station
               order={order}
               pours={play.youPours}
@@ -631,12 +631,10 @@ function Ticket({
   order,
   pours,
   dumping,
-  rivalIcon,
 }: {
   order: ShiftOrder;
   pours: ItemId[];
   dumping: boolean;
-  rivalIcon: ProfileIconId;
 }) {
   const glass = GAME_GLASSES[order.glass];
   const total = totalPours(order);
@@ -644,7 +642,6 @@ function Ticket({
   return (
     <section className={`sp-ticket${dumping ? " is-dumping" : ""}`} aria-label={`${order.customer.name}'s order: ${order.name}`}>
       <div className="sp-ticket-head">
-        <ProfileIcon id={rivalIcon} size={42} className="sp-avatar" />
         <div className="sp-ticket-who">
           <span className="sp-ticket-customer">{order.customer.name}'s order</span>
           <h1 className="sp-ticket-drink">{order.name}</h1>
