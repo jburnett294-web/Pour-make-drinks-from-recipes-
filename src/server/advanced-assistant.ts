@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type, type Schema } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
 
 import { CUSTOM_INGREDIENTS } from "@/lib/drink-catalogue";
 import {
@@ -68,7 +68,9 @@ const BAR = CUSTOM_INGREDIENTS.map((item) => `${item.label} (${item.category})`)
 const CATALOGUE_BY_CLEAN_LABEL = new Map(
   CUSTOM_INGREDIENTS.map((item) => [cleanText(item.label), item] as const),
 );
-const CATALOGUE_BY_ID = new Map(CUSTOM_INGREDIENTS.map((item) => [item.id, item] as const));
+const CATALOGUE_BY_ID: Map<string, (typeof CUSTOM_INGREDIENTS)[number]> = new Map(
+  CUSTOM_INGREDIENTS.map((item) => [item.id, item]),
+);
 
 function cleanText(text: string): string {
   return text
@@ -371,7 +373,7 @@ export function readAdvancedDraft(content: string): AdvancedDraft | null {
               label,
               category: typeof r["category"] === "string" ? r["category"].trim() : "other",
               amount: typeof r["amount"] === "number" ? r["amount"] : Number(r["amount"]) || 1,
-              color: typeof r["color"] === "string" ? r["color"].trim() : undefined,
+              ...(typeof r["color"] === "string" ? { color: r["color"].trim() } : {}),
             } satisfies DraftPourInput;
           })
           .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
@@ -386,6 +388,10 @@ export function readAdvancedDraft(content: string): AdvancedDraft | null {
             .slice(0, maxItems)
         : undefined;
 
+    const steps = strArray("steps", 8, 220);
+    const suggestions = strArray("suggestions", 4, 80);
+    const tastingNotes = strArray("tastingNotes", 4, 40);
+    const followUps = strArray("followUps", 4, 60);
     const charObj = asRecord(draft["character"]);
     const next: AdvancedDraft = {
       kind: text("kind"),
@@ -394,12 +400,12 @@ export function readAdvancedDraft(content: string): AdvancedDraft | null {
       glass: text("glass"),
       method: text("method"),
       ...(rawPours?.length ? { pours: rawPours } : {}),
-      ...(strArray("steps", 8, 220)?.length ? { steps: strArray("steps", 8, 220) } : {}),
+      ...(steps?.length ? { steps } : {}),
       message: text("message"),
       note: text("note"),
       question: text("question"),
-      ...(strArray("suggestions", 4, 80)?.length ? { suggestions: strArray("suggestions", 4, 80) } : {}),
-      ...(strArray("tastingNotes", 4, 40)?.length ? { tastingNotes: strArray("tastingNotes", 4, 40) } : {}),
+      ...(suggestions?.length ? { suggestions } : {}),
+      ...(tastingNotes?.length ? { tastingNotes } : {}),
       ...(charObj
         ? {
             character: {
@@ -409,7 +415,7 @@ export function readAdvancedDraft(content: string): AdvancedDraft | null {
             },
           }
         : {}),
-      ...(strArray("followUps", 4, 60)?.length ? { followUps: strArray("followUps", 4, 60) } : {}),
+      ...(followUps?.length ? { followUps } : {}),
     };
     // A question reply can carry its text only in `message`, which the schema requires.
     return next.pours?.length || next.request || next.question || next.kind === "question"
@@ -681,7 +687,7 @@ export async function askAdvancedAssistant(
         apiKey: geminiKey!,
         httpOptions: { headers: { "User-Agent": "aistudio-build" } },
       });
-      return ai.models.generateContent({
+      const response = await ai.models.generateContent({
         model: params.model,
         contents: params.contents,
         config: {
@@ -690,9 +696,10 @@ export async function askAdvancedAssistant(
           responseSchema: params.responseSchema,
           // A drink plan is a structured extraction task, so minimal thinking is enough.
           // It also keeps the answer fast and cheap on Flash-Lite.
-          thinkingConfig: { thinkingLevel: "MINIMAL" },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         },
       });
+      return response.text === undefined ? {} : { text: response.text };
     });
 
   let timeoutId: ReturnType<typeof setTimeout> | undefined;

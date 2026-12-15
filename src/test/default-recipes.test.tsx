@@ -136,3 +136,22 @@ it("shows the Recipes book when the app comes back after a long absence", () => 
   expect(screen.queryByRole("heading", { name: /^(Most loved|Most recent)$/ })).toBeNull();
   expect(onRecipes).toHaveBeenCalledTimes(1);
 });
+
+// A live game is a layer above the book too: the reset closes it without a confirm.
+it("closes a live Pour Together race and shows the Recipes book after a long absence", () => {
+  vi.useFakeTimers();
+  localStorage.setItem("pourPlus", "1");
+  const onRecipes = vi.fn();
+  renderApp(onRecipes);
+  fireEvent.click(screen.getAllByRole("button", { name: "Pour Together" })[0]!);
+  fireEvent.click(screen.getByRole("button", { name: "Race the robot" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start the race" }));
+  expect(document.querySelector(".together-screen")).toBeTruthy();
+
+  hideAndShow(6 * 60 * 1000);
+
+  expect(document.querySelector(".together-screen")).toBeNull();
+  expect(document.querySelector(".together-confirm")).toBeNull();
+  expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  expect(onRecipes).toHaveBeenCalledTimes(1);
+});

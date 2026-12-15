@@ -20,6 +20,12 @@ const targets = [
 ];
 for (const target of targets) copyFileSync(built, target);
 
+// The landing page serves the same single-file bundle that is packed into the APK.
+const bundle = join(root, "mobile/www/index.html");
+const landingBundle = join(root, "app-site/assets/index.html");
+if (existsSync(bundle)) copyFileSync(bundle, landingBundle);
+else console.warn("No mobile/www/index.html found; run npm run build:mobile to update the web bundle.");
+
 const bytes = statSync(built).size;
 const size = `${(bytes / 1_000_000).toFixed(1)} MB`;
 
@@ -32,3 +38,4 @@ if (nextPage !== page) writeFileSync(pagePath, nextPage);
 const digest = createHash("sha256").update(readFileSync(built)).digest("hex");
 console.log(`Copied the ${size} APK (sha256 ${digest.slice(0, 12)}…) to:`);
 for (const target of targets) console.log(`  ${relative(root, target)}`);
+if (existsSync(bundle)) console.log(`  ${relative(root, landingBundle)} (web bundle)`);

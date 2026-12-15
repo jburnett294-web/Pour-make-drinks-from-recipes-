@@ -51,6 +51,8 @@ export type TogetherBackHandler = {
   step: () => void;
   /** True when a browser back step must ask first instead of leaving the game. */
   interceptHistoryBack: () => boolean;
+  /** Close the game without a confirm, as the long-absence reset does. */
+  dismiss: () => void;
 };
 
 export function TogetherGame({
@@ -404,6 +406,11 @@ export function TogetherGame({
   /* Every way out asks first: the back arrow, the room bar, the phone back
      gesture and a closed tab. A race left early goes to the other player. */
   const back = () => {
+    // A back step closes an open confirm first, like the Keep racing button.
+    if (confirmLeave) {
+      setConfirmLeave(false);
+      return;
+    }
     if (code) {
       setConfirmLeave(true);
       return;
@@ -413,7 +420,14 @@ export function TogetherGame({
   // The phone's back step and the browser's back step both ask the game, so a
   // live race never drops on a swipe.
   if (backRef) {
-    backRef.current = { step: back, interceptHistoryBack: () => Boolean(code) };
+    backRef.current = {
+      step: back,
+      interceptHistoryBack: () => Boolean(code),
+      dismiss: () => {
+        if (code) void leaveTogetherRace(code).catch(() => {});
+        leave();
+      },
+    };
   }
 
   const winnerName = room && room.winner ? (room.winner === "host" ? room.host?.name : room.guest?.name) : null;

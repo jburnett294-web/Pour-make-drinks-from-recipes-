@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Hand, LogOut, Plus, Search } from "lucide-react";
 
 import {
@@ -2303,7 +2303,7 @@ function Maker({
   communityLocked?: boolean;
   onBuyCommunity?: () => void;
   // A saved drink can leave the book from this page.
-  onRemove?: () => void;
+  onRemove?: (() => void) | undefined;
   // A shared drink can be hearted, and its maker has a profile to open.
   liked?: boolean;
   onToggleLike?: () => void;
@@ -3185,7 +3185,8 @@ export function PourApp({
     const cur = (window.history.state ?? {}) as Record<string, unknown>;
     let nextState: Record<string, unknown>;
     if (method === "pushState") {
-      const nextIndex = typeof cur.__TSR_index === "number" ? cur.__TSR_index + 1 : undefined;
+      const nextIndex =
+        typeof cur["__TSR_index"] === "number" ? (cur["__TSR_index"] as number) + 1 : undefined;
       const nextKey = Math.random().toString(36).slice(2, 8);
       nextState = {
         ...cur,
@@ -4264,6 +4265,7 @@ export function PourApp({
   const togetherBackRef = useRef<TogetherBackHandler>({
     step: () => {},
     interceptHistoryBack: () => false,
+    dismiss: () => {},
   });
   // One list of every layer above a category's first window, the top one first.
   // The back step closes the first open layer here. The Recipes reset clears all of
@@ -4318,6 +4320,11 @@ export function PourApp({
       // The game covers the menu, so back reaches it before the book underneath.
       open: togetherOpen,
       close: () => togetherBackRef.current.step(),
+      // The long-absence reset closes the game without asking and leaves any room.
+      clear: () => {
+        togetherBackRef.current.dismiss();
+        setTogetherOpen(false);
+      },
     },
     {
       // A drink is the only layer above the three first windows.

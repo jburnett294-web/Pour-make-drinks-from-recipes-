@@ -175,6 +175,11 @@ export function TogetherRobot({
   }
 
   const back = () => {
+    // A back step closes an open confirm first, like the Keep racing button.
+    if (confirmQuit) {
+      setConfirmQuit(false);
+      return;
+    }
     if (startAt && !raceOver) {
       setConfirmQuit(true);
       return;
@@ -184,7 +189,12 @@ export function TogetherRobot({
   // The phone's back step and the browser's back step both ask the race, so a
   // live race never drops on a swipe.
   if (backRef) {
-    backRef.current = { step: back, interceptHistoryBack: () => Boolean(startAt && !raceOver) };
+    backRef.current = {
+      step: back,
+      interceptHistoryBack: () => Boolean(startAt && !raceOver),
+      // The robot race has no server room; the parent closes the whole game on dismiss.
+      dismiss: () => {},
+    };
   }
 
   return (

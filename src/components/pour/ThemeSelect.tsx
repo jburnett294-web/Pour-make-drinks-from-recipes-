@@ -29,8 +29,8 @@ type Placement = {
   left: number;
   width: number;
   maxHeight: number;
-  top?: number;
-  bottom?: number;
+  top?: number | undefined;
+  bottom?: number | undefined;
 };
 
 /**

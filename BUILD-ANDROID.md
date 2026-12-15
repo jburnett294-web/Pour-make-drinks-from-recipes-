@@ -61,11 +61,14 @@ so the same command works on every system.
 ## After any change to the app
 
 Run `npm run apk` again. It is the whole pipeline: web build, copy, compile,
-and publish the APK to both websites. The new file is copied to
+and copy the APK to both websites. The new file goes to
 `app-site/assets/pour-alpha-1.0-polish.apk` (the landing page download) and
-`apk-site/pour-alpha-1.0-polish.apk` (the download page), and the size on the
-download page is updated. Run `npm run sync-apk` to copy the built APK again
-without a rebuild.
+`apk-site/pour-alpha-1.0-polish.apk` (the download page), the web bundle goes
+to `app-site/assets/index.html`, and the size on the download page is updated.
+Run `npm run sync-apk` to copy the built APK and bundle again without a
+rebuild. Files on the live sites change only after both preview sites are
+deployed again (`app-manifest.json` and `apk-manifest.json`). Check that the
+served APK matches the built one with `sha256sum`.
 
 ## Checking the phone build without Android
 

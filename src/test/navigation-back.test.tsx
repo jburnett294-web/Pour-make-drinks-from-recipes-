@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
@@ -331,7 +331,19 @@ describe("back-swipe navigation and sidebar transitions", () => {
     expect(document.querySelector(".together-screen")).toBeTruthy();
     expect(document.querySelector(".all-drinks-inline")).toBeNull();
 
-    // Keep the room, then step back again: the game still asks.
+    // A phone back step closes the open confirm and stays in the room.
+    const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
+    act(() => {
+      expect(back?.()).toBe(true);
+    });
+    expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
+    expect(document.querySelector(".together-screen")).toBeTruthy();
+
+    // The history entry is still armed, so the next browser back step asks again.
+    window.history.back();
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
+    });
     fireEvent.click(screen.getByRole("button", { name: "Keep racing" }));
     expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
     window.history.back();
@@ -345,8 +357,9 @@ describe("back-swipe navigation and sidebar transitions", () => {
       expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
       expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
     });
-    const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
-    expect(back?.()).toBe(true);
+    act(() => {
+      expect(back?.()).toBe(true);
+    });
     await waitFor(() => {
       expect(document.querySelector(".together-screen")).toBeNull();
     });
@@ -361,6 +374,45 @@ describe("back-swipe navigation and sidebar transitions", () => {
       expect(document.querySelector(".book-expanded-panel")).toBeNull();
     });
     expect(document.querySelector(".together-screen")).toBeNull();
+    expect(document.querySelector(".community-screen")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  });
+
+  it("asks before the phone back step leaves a live robot race and closes the confirm on the next step", async () => {
+    window.localStorage.setItem("pourPlus", "1");
+    renderApp();
+
+    fireEvent.click(railButton(/^Pour Together$/));
+    fireEvent.click(screen.getByRole("button", { name: "Race the robot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start the race" }));
+
+    const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
+    const stepBack = () =>
+      act(() => {
+        expect(back?.()).toBe(true);
+      });
+    // A live race asks first.
+    stepBack();
+    expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
+    // The next back step closes the confirm and keeps the race on screen.
+    stepBack();
+    expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
+    expect(document.querySelector(".together-screen")).toBeTruthy();
+    // Another back step asks again, and Back out ends the race.
+    stepBack();
+    expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back out" }));
+    expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Race again" })).toBeTruthy();
+
+    // Back to the game menu, then out of the game to Recipes.
+    fireEvent.click(document.querySelector(".together-result-back") as HTMLElement);
+    expect(screen.getByRole("button", { name: "Race the robot" })).toBeTruthy();
+    stepBack();
+    await waitFor(() => {
+      expect(document.querySelector(".together-screen")).toBeNull();
+    });
+    expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
     expect(document.querySelector(".community-screen")).toBeNull();
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });

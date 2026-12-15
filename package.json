@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "test:layout": "playwright test",
     "test:watch": "vitest",
     "build:mobile": "vite build --config vite.mobile.config.ts && node -e \"const fs=require('fs');fs.copyFileSync('mobile/www/mobile/index.html','mobile/www/index.html');fs.rmSync('mobile/www/mobile',{recursive:true,force:true})\" && cap sync android",
