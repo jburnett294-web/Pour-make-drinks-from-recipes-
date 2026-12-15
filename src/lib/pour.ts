@@ -2,7 +2,7 @@ import { JUICE_IDS, SEASONAL_PERIODS, type Ingredient, type Recipe, type Seasona
 
 export const SUBSCRIPTION_PRICE = "$1.99";
 export const SUBSCRIPTION_REASON =
-  "Every subscription keeps the bar open for home mixers. It pays the small makers who share their recipes, and helps us keep new drinks coming. Thank you for pouring with us.";
+  "Every subscription keeps the bar open for home mixers and helps us keep new drinks coming. Thank you for pouring with us.";
 export const MAX_SERVINGS = 12;
 /** Share of the glass height a complete drink fills. */
 const FULL_GLASS = 88;

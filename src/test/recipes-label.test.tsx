@@ -115,6 +115,7 @@ it("makes all 40 default drinks non-removable and locks Boozy and Seasonal", () 
   // The offer shows the new price and the warm reason to support it.
   expect(screen.getByRole("button", { name: /Subscribe for \$1\.99\/mo/ })).toBeTruthy();
   expect(screen.getByText(/keeps the bar open for home mixers/i)).toBeTruthy();
+  expect(screen.queryByText(/pays the small makers/i)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 
   const boozyChip = within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "Boozy" });
