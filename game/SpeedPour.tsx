@@ -388,6 +388,7 @@ export function SpeedPour({
               elapsed={elapsed}
               rivalScore={play.rival}
               rivalName={rivalName}
+              rivalIcon={rivalIcon}
               winner={play.winner}
             />
             <ScoreBar
@@ -396,8 +397,6 @@ export function SpeedPour({
               results={play.results}
               index={play.index}
               totalOrders={play.orders.length}
-              youIcon={profileIcon}
-              rivalIcon={rivalIcon}
               rivalName={rivalName}
             />
             <Ticket order={order} pours={play.youPours} dumping={play.dumping} />
@@ -408,6 +407,8 @@ export function SpeedPour({
               winner={play.winner}
               locked={play.winner !== null || play.dumping}
               pulse={pulse?.item ?? null}
+              youScore={play.you}
+              youIcon={profileIcon}
               onPour={pour}
             />
             {state.phase === "playing" && play.winner ? (
@@ -561,6 +562,7 @@ function RivalPanel({
   elapsed,
   rivalScore,
   rivalName,
+  rivalIcon,
   winner,
 }: {
   order: ShiftOrder;
@@ -568,6 +570,7 @@ function RivalPanel({
   elapsed: number;
   rivalScore: number;
   rivalName: string;
+  rivalIcon: ProfileIconId;
   winner: Winner | null;
 }) {
   const layers = botGlassAt(plan, elapsed).map((id) => BAR_BY_ID[id].color);
@@ -583,8 +586,8 @@ function RivalPanel({
       />
       <div className="sp-rival-top">
         <span className="sp-rival-tag">
-          <i aria-hidden="true" />
-          {rivalName} <b>{rivalScore}</b>
+          <b>{rivalScore}</b> {rivalName}
+          <ProfileIcon id={rivalIcon} size={30} className="sp-score-icon" />
         </span>
       </div>
       {served ? (
@@ -609,8 +612,6 @@ function ScoreBar({
   results,
   index,
   totalOrders,
-  youIcon,
-  rivalIcon,
   rivalName,
 }: {
   you: number;
@@ -618,26 +619,16 @@ function ScoreBar({
   results: RoundResult[];
   index: number;
   totalOrders: number;
-  youIcon: ProfileIconId;
-  rivalIcon: ProfileIconId;
   rivalName: string;
 }) {
   return (
     <section className="sp-scorebar" aria-label={`Score: you ${you}, ${rivalName} ${rival}. Order ${index + 1} of ${totalOrders}.`}>
-      <span className="sp-score you">
-        <ProfileIcon id={youIcon} size={30} className="sp-score-icon" />
-        You <b>{you}</b>
-      </span>
       <span className="sp-pips" aria-hidden="true">
         {Array.from({ length: totalOrders }, (_, slot) => {
           const result = results[slot];
           const state = result ? result.winner : slot === index ? "now" : "todo";
           return <i key={slot} className={`sp-pip ${state}`} />;
         })}
-      </span>
-      <span className="sp-score rival">
-        <b>{rival}</b> {rivalName}
-        <ProfileIcon id={rivalIcon} size={30} className="sp-score-icon" />
       </span>
     </section>
   );
@@ -698,6 +689,8 @@ function Station({
   winner,
   locked,
   pulse,
+  youScore,
+  youIcon,
   onPour,
 }: {
   order: ShiftOrder;
@@ -706,6 +699,8 @@ function Station({
   winner: Winner | null;
   locked: boolean;
   pulse: ItemId | null;
+  youScore: number;
+  youIcon: ProfileIconId;
   onPour: (item: ItemId) => void;
 }) {
   const glass = GAME_GLASSES[order.glass];
@@ -717,8 +712,8 @@ function Station({
     <section className={`sp-station${locked ? " is-locked" : ""}`} aria-label="Your bar">
       <div className="sp-stage">
         <span className="sp-you-tag">
-          <i aria-hidden="true" />
-          You
+          <ProfileIcon id={youIcon} size={30} className="sp-score-icon" />
+          You <b>{youScore}</b>
         </span>
         <span className="sp-fill-tag" aria-hidden="true">
           {Math.min(pours.length, total)} / {total}

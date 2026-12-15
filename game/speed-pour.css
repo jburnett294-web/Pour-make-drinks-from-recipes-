@@ -277,36 +277,30 @@
   right: 10px;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   pointer-events: none;
 }
 
 .sp-rival-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3.5px 8px;
+  gap: 6px;
+  padding: 3px 4px 3px 9px;
   border-radius: 999px;
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: #f6ecda;
   background: rgba(6, 12, 17, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.11);
   backdrop-filter: blur(4px);
 }
 
-.sp-rival-tag i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sp-rival);
-  box-shadow: 0 0 8px rgba(255, 135, 98, 0.6);
-}
-
 .sp-rival-tag b {
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1;
   letter-spacing: 0;
   color: var(--sp-rival);
 }
@@ -346,37 +340,10 @@
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
-  height: 36px;
-  margin: 6px 6px 7px;
-}
-
-.sp-score {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: rgba(233, 223, 207, 0.62);
-  white-space: nowrap;
-}
-
-.sp-score b {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0;
-  line-height: 1;
-}
-
-.sp-score.you b {
-  color: var(--sp-you);
-}
-
-.sp-score.rival b {
-  color: var(--sp-rival);
+  height: 24px;
+  margin: 5px 6px 6px;
 }
 
 .sp-pips {
@@ -594,15 +561,17 @@
 
 .sp-you-tag {
   left: 9px;
+  gap: 6px;
+  padding: 3px 9px 3px 4px;
+  white-space: nowrap;
   color: #f6ecda;
 }
 
-.sp-you-tag i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sp-you);
-  box-shadow: 0 0 8px rgba(82, 214, 168, 0.6);
+.sp-you-tag b {
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--sp-you);
 }
 
 .sp-fill-tag {
@@ -1367,7 +1336,7 @@
   border-radius: 50%;
 }
 
-.sp-score .sp-score-icon {
+.sp-score-icon {
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.16);
 }
 
@@ -1591,7 +1560,7 @@
   }
 
   .sp-scorebar {
-    height: 30px;
+    height: 20px;
     margin: 4px 6px 5px;
   }
 
@@ -1630,7 +1599,7 @@
     font-size: 10px;
   }
 
-  .sp-score .sp-score-icon {
+  .sp-score-icon {
     width: 26px;
     height: 26px;
   }
