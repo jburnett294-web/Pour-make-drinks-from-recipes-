@@ -45,7 +45,23 @@ export function CheersIcon({ size = 23 }: { size?: number }) {
   );
 }
 
-export function TogetherGame({ userName, onExit }: { userName: string; onExit: () => void }) {
+/** How the app's back steps reach the game that is open. */
+export type TogetherBackHandler = {
+  /** The phone's back step. A live room or race asks before it leaves. */
+  step: () => void;
+  /** True when a browser back step must ask first instead of leaving the game. */
+  interceptHistoryBack: () => boolean;
+};
+
+export function TogetherGame({
+  userName,
+  onExit,
+  backRef,
+}: {
+  userName: string;
+  onExit: () => void;
+  backRef?: { current: TogetherBackHandler } | undefined;
+}) {
   const [code, setCode] = useState<string | null>(null);
   const [solo, setSolo] = useState(false);
   const [joinCode, setJoinCode] = useState("");
@@ -70,8 +86,6 @@ export function TogetherGame({ userName, onExit }: { userName: string; onExit: (
   const shuffleOut = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shuffleIn = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handledStart = useRef<number | null>(null);
-  // A back gesture opens the confirm once; after the player leaves it must not open again.
-  const leavingRef = useRef(false);
 
   const mySide = room?.you ?? "host";
   const theirSide = mySide === "host" ? "guest" : "host";
@@ -159,22 +173,6 @@ export function TogetherGame({ userName, onExit }: { userName: string; onExit: (
       connection.close();
       connectionRef.current = null;
     };
-  }, [code]);
-
-  // A phone back gesture opens the same confirm as the room bar and the back
-  // arrow. The guard entry is put back, so the gesture cannot drop the race.
-  useEffect(() => {
-    if (!code) return;
-    // Always add a fresh entry, even after a reload: the old marker can belong
-    // to an earlier document, and a back gesture would then leave the page.
-    window.history.pushState({ together: code, at: Date.now() }, "");
-    const onPop = () => {
-      if (leavingRef.current) return;
-      setConfirmLeave(true);
-      window.history.pushState({ together: code }, "");
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
   }, [code]);
 
   // Closing the tab asks first. The last small request marks this player as
@@ -374,7 +372,6 @@ export function TogetherGame({ userName, onExit }: { userName: string; onExit: (
   }
 
   function leave() {
-    leavingRef.current = true;
     connectionRef.current?.close();
     connectionRef.current = null;
     setCode(null);
@@ -413,6 +410,11 @@ export function TogetherGame({ userName, onExit }: { userName: string; onExit: (
     }
     onExit();
   };
+  // The phone's back step and the browser's back step both ask the game, so a
+  // live race never drops on a swipe.
+  if (backRef) {
+    backRef.current = { step: back, interceptHistoryBack: () => Boolean(code) };
+  }
 
   const winnerName = room && room.winner ? (room.winner === "host" ? room.host?.name : room.guest?.name) : null;
   const won = Boolean(room?.winner === mySide || (myServed !== null && room?.winner !== theirSide));
@@ -426,7 +428,7 @@ export function TogetherGame({ userName, onExit }: { userName: string; onExit: (
         : `${winnerName ?? theirName} wins`;
 
   // The robot race runs on this phone. It leaves the two-phone room untouched.
-  if (solo) return <TogetherRobot onExit={() => setSolo(false)} />;
+  if (solo) return <TogetherRobot onExit={() => setSolo(false)} backRef={backRef} />;
 
   return (
     <section className="together-screen" aria-labelledby="together-title">

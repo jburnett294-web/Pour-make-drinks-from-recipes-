@@ -61,7 +61,7 @@ import {
   RECIPES,
   type Recipe,
 } from "@/lib/recipes";
-import { CheersIcon, TogetherGame } from "./Together";
+import { CheersIcon, TogetherGame, type TogetherBackHandler } from "./Together";
 
 // "paid" hides the chip from the book row; "locked" keeps it and asks for Pour Plus.
 type FilterOption = { id: string; label: string; paid: boolean; locked?: boolean; builtin?: boolean; sub?: string };
@@ -3045,7 +3045,8 @@ export function PourApp({
   const showingBook = !communityOpen && !togetherOpen && allDrinksOpen;
   const customOpen = showsPlayground(activeDrinkId) && !selectedMadeDrink && !communityOpen && !allDrinksOpen && !togetherOpen;
   // A drink is open: the rail's recipes icon leads back to the book you picked it from.
-  const recipeOpen = !customOpen && !showingBook && !showingCommunity;
+  // The game is a screen of its own, never a drink over the menu.
+  const recipeOpen = !customOpen && !showingBook && !showingCommunity && !togetherOpen;
   const [sideOpen, setSideOpen] = useState(false);
   const [pinPickerOpen, setPinPickerOpen] = useState(false);
   // The search beside the picker's heading, which narrows the drinks it lists.
@@ -4259,6 +4260,11 @@ export function PourApp({
     popNavIfTop((top) => top.screen === "drink");
     onPick("");
   };
+  // The game tells both back steps how to leave, so a live race asks first.
+  const togetherBackRef = useRef<TogetherBackHandler>({
+    step: () => {},
+    interceptHistoryBack: () => false,
+  });
   // One list of every layer above a category's first window, the top one first.
   // The back step closes the first open layer here. The Recipes reset clears all of
   // them. Add a new layer here once, and both paths know it.
@@ -4309,6 +4315,11 @@ export function PourApp({
       },
     },
     {
+      // The game covers the menu, so back reaches it before the book underneath.
+      open: togetherOpen,
+      close: () => togetherBackRef.current.step(),
+    },
+    {
       // A drink is the only layer above the three first windows.
       open: Boolean(recipeOpen || selectedMadeDrink),
       close: () => closeDrinkRef.current(),
@@ -4356,6 +4367,16 @@ export function PourApp({
     if (pendingBackStepsRef.current > 0) {
       pendingBackStepsRef.current -= 1;
       return;
+    }
+    // A live room or race catches the browser back step, asks first, and puts its
+    // own history entry back, so the next step asks again.
+    if (togetherOpen && togetherBackRef.current.interceptHistoryBack()) {
+      const top = navStackRef.current[navSeqRef.current];
+      if (top && top.screen === "together") {
+        writeHistoryEntry("pushState", { ...top, seq: top.seq });
+        togetherBackRef.current.step();
+        return;
+      }
     }
     const incoming = (event.state as { __pourNav?: PourNavSnapshot } | null)?.__pourNav;
     if (!incoming || incoming.sessionId !== navSessionIdRef.current) {
@@ -5038,7 +5059,7 @@ export function PourApp({
         </div>
       ) : null}
 
-      {communityOpen ? (
+      {communityOpen && !togetherOpen ? (
       <div
           className="community-screen"
           role="region"
@@ -5222,7 +5243,8 @@ export function PourApp({
         </div>
       ) : null}
 
-      {allDrinksOpen ? (() => {
+      {/* One screen at a time: the game covers the app, and Community covers the book. */}
+      {allDrinksOpen && !communityOpen && !togetherOpen ? (() => {
         const expandedIndex = bookListOpen ? bookBubbles.findIndex((option) => option.id === bookFilter) : -1;
         const expandedPanel =
           bookListOpen && expandedIndex >= 0 ? (
@@ -5481,11 +5503,36 @@ export function PourApp({
       {togetherOpen ? (
         <TogetherGame
           userName={profileName}
+          backRef={togetherBackRef}
           onExit={() => {
-            if (!popNavIfTop((top) => top.screen === "together")) {
-              setTogetherOpen(false);
-              setAllDrinksOpen(true);
-            }
+            // Leaving the game always lands on the Recipes book, never on a second
+            // screen. Replace the game's history entry, so a later back step cannot
+            // reopen the game or the screen under it.
+            setTogetherOpen(false);
+            setCommunityOpen(false);
+            setListOpen(false);
+            setPinPickerOpen(false);
+            setProfileOpen(false);
+            cancelBookGather();
+            openBook();
+            setBookListOpen(false);
+            setSelectedMadeDrink(null);
+            setOpenedFromCommunity(false);
+            setOpenedFromBook(false);
+            setOpenedFromBookMenu(false);
+            setOwnDrinkId(PLAYGROUND_DRINK);
+            setOwnFilter("all");
+            replaceNav({
+              screen: "book",
+              filter: "all",
+              bookListOpen: false,
+              drinkId: PLAYGROUND_DRINK,
+              selectedMadeDrink: null,
+              openedFromCommunity: false,
+              openedFromBook: false,
+              openedFromBookMenu: false,
+              overlay: null,
+            });
           }}
         />
       ) : null}

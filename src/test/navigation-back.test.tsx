@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
 
@@ -21,6 +21,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
 
   afterEach(() => {
     window.localStorage?.clear();
+    vi.unstubAllGlobals();
   });
 
   it("backs out of a category drink to the expanded category, then closes the category on the next back-swipe", async () => {
@@ -207,6 +208,160 @@ describe("back-swipe navigation and sidebar transitions", () => {
     await waitFor(() => {
       expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
     });
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  });
+
+  it("leaves Pour Together on the phone back step and never draws a second screen", async () => {
+    window.localStorage.setItem("pourPlus", "1");
+    renderApp();
+
+    fireEvent.click(railButton(/^Pour Together$/));
+    expect(document.querySelector(".together-screen")).toBeTruthy();
+    // The game is a screen, not a drink over the book, and it covers Community.
+    expect(document.querySelector(".pour.drink-open")).toBeNull();
+    expect(document.querySelector(".all-drinks-inline")).toBeNull();
+    expect(document.querySelector(".community-screen")).toBeNull();
+
+    // The Android back step reaches the game itself, not a phantom drink under it.
+    const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
+    expect(back?.()).toBe(true);
+
+    await waitFor(() => {
+      expect(document.querySelector(".together-screen")).toBeNull();
+    });
+    expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
+    expect(document.querySelector(".community-screen")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  });
+
+  it("leaves Pour Together on the browser back step when no room is open", async () => {
+    window.localStorage.setItem("pourPlus", "1");
+    renderApp();
+
+    fireEvent.click(railButton(/^Pour Together$/));
+    expect(document.querySelector(".together-screen")).toBeTruthy();
+
+    window.history.back();
+    await waitFor(() => {
+      expect(document.querySelector(".together-screen")).toBeNull();
+    });
+    expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
+    expect(document.querySelector(".community-screen")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  });
+
+  it("leaves Pour Together to Recipes and a later back step never reopens the game or Community", async () => {
+    window.localStorage.setItem("pourPlus", "1");
+    renderApp();
+
+    fireEvent.click(railButton(/^Community$/));
+    expect(document.querySelector(".community-screen")).toBeTruthy();
+    fireEvent.click(railButton(/^Pour Together$/));
+    expect(document.querySelector(".together-screen")).toBeTruthy();
+
+    // The phone back step leaves the game on the Recipes book, not on Community.
+    const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
+    expect(back?.()).toBe(true);
+    await waitFor(() => {
+      expect(document.querySelector(".together-screen")).toBeNull();
+    });
+    expect(document.querySelector(".community-screen")).toBeNull();
+    expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+
+    // A later back step from a category returns to Recipes, not to the game or Community.
+    fireEvent.click(within(categories()).getByRole("button", { name: "Healthy" }));
+    expect(document.querySelector(".book-expanded-panel")).toBeTruthy();
+    window.history.back();
+    await waitFor(() => {
+      expect(document.querySelector(".book-expanded-panel")).toBeNull();
+    });
+    expect(document.querySelector(".together-screen")).toBeNull();
+    expect(document.querySelector(".community-screen")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+  });
+
+  it("asks before a browser back leaves a room, then exits cleanly after backing out", async () => {
+    window.localStorage.setItem("pourPlus", "1");
+    const room = {
+      code: "ABCD",
+      host: { id: "host-1", name: "Guest" },
+      guest: null,
+      startAt: null,
+      target: null,
+      tiles: [],
+      picks: { host: [], guest: [] },
+      wrongs: { host: 0, guest: 0 },
+      penaltyMs: 1500,
+      now: Date.now(),
+      served: { host: null, guest: null },
+      left: { host: false, guest: false },
+      winner: null,
+      you: "host",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const json = (body: unknown) =>
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        if (url === "/api/together/create") return json({ code: "ABCD" });
+        if (url.startsWith("/api/together/room")) return json({ room });
+        if (url === "/api/together/leave") return json({ ok: true, room: null });
+        if (url.endsWith("/api/realtime/ticket")) return new Response(null, { status: 401 });
+        return new Response(null, { status: 404 });
+      }),
+    );
+    renderApp();
+
+    fireEvent.click(railButton(/^Pour Together$/));
+    fireEvent.click(screen.getByRole("button", { name: "Create a room" }));
+    await waitFor(() => {
+      expect(document.querySelector(".together-code")?.textContent).toBe("ABCD");
+    });
+
+    // A browser back step in a room asks first, stays in the game, and puts its history entry back.
+    window.history.back();
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
+    });
+    expect(document.querySelector(".together-screen")).toBeTruthy();
+    expect(document.querySelector(".all-drinks-inline")).toBeNull();
+
+    // Keep the room, then step back again: the game still asks.
+    fireEvent.click(screen.getByRole("button", { name: "Keep racing" }));
+    expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
+    window.history.back();
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
+    });
+
+    // Back out of the room, then leave the game with the phone back step.
+    fireEvent.click(screen.getByRole("button", { name: "Back out" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
+    });
+    const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
+    expect(back?.()).toBe(true);
+    await waitFor(() => {
+      expect(document.querySelector(".together-screen")).toBeNull();
+    });
+    expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
+
+    // A later back step from a category must not reopen the game.
+    fireEvent.click(within(categories()).getByRole("button", { name: "Healthy" }));
+    expect(document.querySelector(".book-expanded-panel")).toBeTruthy();
+    window.history.back();
+    await waitFor(() => {
+      expect(document.querySelector(".book-expanded-panel")).toBeNull();
+    });
+    expect(document.querySelector(".together-screen")).toBeNull();
+    expect(document.querySelector(".community-screen")).toBeNull();
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 });

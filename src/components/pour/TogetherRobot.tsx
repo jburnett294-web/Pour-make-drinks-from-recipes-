@@ -11,6 +11,7 @@ import {
 } from "@/lib/together";
 import { BOT_NAME, botPicksAt, botPlan, botTarget, botTiles, type BotPlan } from "@/lib/togetherBot";
 import { LiveGlass } from "./TogetherGlass";
+import type { TogetherBackHandler } from "./Together";
 
 /** A simple robot head for the solo race. */
 export function RobotIcon({ size = 40 }: { size?: number }) {
@@ -43,7 +44,13 @@ export function RobotIcon({ size = 40 }: { size?: number }) {
  * so the game works with no second player and no signal. The two-phone race
  * stays on the server.
  */
-export function TogetherRobot({ onExit }: { onExit: () => void }) {
+export function TogetherRobot({
+  onExit,
+  backRef,
+}: {
+  onExit: () => void;
+  backRef?: { current: TogetherBackHandler } | undefined;
+}) {
   const [target, setTarget] = useState<TogetherTarget | null>(null);
   const [plan, setPlan] = useState<BotPlan | null>(null);
   const [startAt, setStartAt] = useState<number | null>(null);
@@ -60,8 +67,6 @@ export function TogetherRobot({ onExit }: { onExit: () => void }) {
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shuffleOut = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shuffleIn = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // A back gesture opens the confirm once; after the player leaves it must not open again.
-  const leavingRef = useRef(false);
 
   const counting = Boolean(startAt && now < startAt);
   const elapsed = startAt ? Math.max(0, now - startAt) : 0;
@@ -96,7 +101,6 @@ export function TogetherRobot({ onExit }: { onExit: () => void }) {
     setShuffling(false);
     setNow(Date.now());
     setStartAt(Date.now() + 1200);
-    leavingRef.current = false;
   }
 
   // The screen clock ticks. Both times are read from this phone's clock.
@@ -151,19 +155,6 @@ export function TogetherRobot({ onExit }: { onExit: () => void }) {
     wrongTimer.current = setTimeout(() => setWrong(null), 1100);
   }
 
-  // A phone back gesture asks before it leaves the race, like the back arrow.
-  useEffect(() => {
-    if (!startAt || raceOver) return;
-    window.history.pushState({ togetherRobot: true }, "");
-    const onPop = () => {
-      if (leavingRef.current) return;
-      setConfirmQuit(true);
-      window.history.pushState({ togetherRobot: true }, "");
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, [startAt, raceOver]);
-
   // Pour the glass out and pick again. The clock and the penalties keep running,
   // so the retry is fair to the robot.
   function emptyGlass() {
@@ -176,7 +167,6 @@ export function TogetherRobot({ onExit }: { onExit: () => void }) {
   }
 
   function quitRace() {
-    leavingRef.current = true;
     setConfirmQuit(false);
     setForfeited(true);
     if (shuffleOut.current) clearTimeout(shuffleOut.current);
@@ -191,6 +181,11 @@ export function TogetherRobot({ onExit }: { onExit: () => void }) {
     }
     onExit();
   };
+  // The phone's back step and the browser's back step both ask the race, so a
+  // live race never drops on a swipe.
+  if (backRef) {
+    backRef.current = { step: back, interceptHistoryBack: () => Boolean(startAt && !raceOver) };
+  }
 
   return (
     <section className="together-screen" aria-labelledby="together-solo-title">
