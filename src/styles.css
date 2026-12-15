@@ -3838,3 +3838,155 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
     margin-bottom: 1px;
   }
 }
+
+/* Competitive Pour: two modes, with room creation inside the live mode. */
+.together-bar .together-mode-panel {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+.together-bar .together-mode-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.together-bar .together-mode-head .together-casual-icon {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 135, 98, 0.16);
+  color: var(--tb-rival);
+}
+.together-bar .together-mode-head .together-casual-copy strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f6ecda;
+}
+.together-bar .together-mode-head .together-casual-copy small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(244, 234, 216, 0.65);
+  opacity: 1;
+}
+.together-bar .together-create-room {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.together-bar .together-mode-panel .together-or {
+  margin: 10px 0;
+}
+.together-bar .together-mode-panel .together-note {
+  margin-top: 10px;
+  font-size: 11px;
+}
+.together-bar .together-quit {
+  margin-left: 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+}
+
+/* A repeated pour shows its count on the ticket and on the bar tile. */
+.together-bar .together-recipe li .together-mult {
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(231, 182, 95, 0.4);
+  color: #8a4516;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.together-bar .together-recipe li .together-mult + b {
+  margin-left: 2px;
+}
+.together-bar .together-tile .together-tile-need {
+  position: absolute;
+  top: auto;
+  right: 8px;
+  bottom: calc(var(--tb-art-h) + 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e7b65f;
+  color: #2a190f;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.together-bar .together-tile.part {
+  background: rgba(231, 182, 95, 0.1);
+}
+
+/* Casual pour: a served drink pays, then the next random drink starts. */
+.together-bar .together-served {
+  margin: 0 0 7px;
+  padding: 10px 12px;
+  border: 1px solid rgba(82, 214, 168, 0.4);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(82, 214, 168, 0.18), transparent 70%),
+    var(--tb-paper);
+  color: var(--tb-ink);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  text-align: center;
+}
+.together-bar .together-served-title {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1f6b4f;
+}
+.together-bar .together-served-title span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #1f6b4f;
+  color: #f5ead4;
+  font-size: 10px;
+  vertical-align: -2px;
+}
+.together-bar .together-served-points {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #2a190f;
+}
+.together-bar .together-served-next {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(42, 25, 15, 0.62);
+}
+
+@media (max-width: 820px) {
+  .together-bar .together-mode-panel {
+    padding: 10px;
+  }
+  .together-bar .together-mode-head {
+    margin-bottom: 8px;
+  }
+  .together-bar .together-served {
+    margin-bottom: 5px;
+    padding: 8px 10px;
+  }
+  .together-bar .together-served-title {
+    font-size: 14px;
+  }
+}

@@ -39,9 +39,12 @@ const search = cleanSearch(params.get("drink"), params.get("filter"));
 // A fresh start can ask for a game screen by name, such as when the standalone
 // Speed Pour page exits to the game selection screen. Read it once, then take
 // it out of the address so a reload returns to the normal start.
-type BootGame = "together" | "speed-pour";
+type BootGame = "together" | "speed-pour" | "competitive";
 const gameParam = params.get("game");
-const bootGame: BootGame | null = gameParam === "together" || gameParam === "speed-pour" ? gameParam : null;
+const bootGame: BootGame | null =
+  gameParam === "together" || gameParam === "speed-pour" || gameParam === "competitive"
+    ? gameParam
+    : null;
 if (bootGame) {
   params.delete("game");
   const query = params.toString();
@@ -70,7 +73,7 @@ function AppRoot({ drink, filter }: { drink: string; filter: string }) {
       <Welcome
         onContinue={() => setBrowsing(true)}
         onSpeedPour={() => {
-          setPendingGame("speed-pour");
+          setPendingGame("competitive");
           setBrowsing(true);
         }}
       />

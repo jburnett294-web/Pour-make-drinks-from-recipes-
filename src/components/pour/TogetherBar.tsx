@@ -121,11 +121,17 @@ export function TogetherTileBar({
   picks,
   wrong,
   onPick,
+  counts,
+  locked = false,
   className,
 }: {
   picks: string[];
   wrong: string | null;
   onPick: (tile: TogetherIngredient) => void;
+  /** How many taps each item needs. Without it, every item takes one tap. */
+  counts?: Record<string, number> | undefined;
+  /** True while the drink is served and the next one is coming up. */
+  locked?: boolean | undefined;
   className?: string | undefined;
 }) {
   return (
@@ -133,20 +139,30 @@ export function TogetherTileBar({
       {BAR_ROWS.map((row) => (
         <div key={row.kind} className={`together-tile-row together-tile-row-${row.kind}`}>
           {TOGETHER_BAR.filter((tile) => ingredientKind(tile.name) === row.kind).map((tile) => {
-            const done = picks.includes(tile.name);
+            const need = counts ? (counts[tile.name] ?? 0) : 1;
+            const got = picks.filter((pick) => pick === tile.name).length;
+            const done = need > 0 && got >= need;
+            const partial = need > 1 && got > 0 && !done;
+            const state = done ? " done" : partial ? " part" : tile.name === wrong ? " bad" : "";
             return (
               <button
                 key={tile.name}
                 type="button"
-                className={`together-tile together-tile-${row.kind}${done ? " done" : tile.name === wrong ? " bad" : ""}`}
+                className={`together-tile together-tile-${row.kind}${state}`}
                 onClick={() => onPick(tile)}
-                disabled={done}
+                disabled={done || locked}
               >
                 <span className="together-tile-art" aria-hidden="true">
                   <IngredientArt name={tile.name} color={tile.color} />
                 </span>
                 {tile.name}
-                {done ? <b aria-hidden="true">✓</b> : null}
+                {done ? (
+                  <b aria-hidden="true">✓</b>
+                ) : need > 1 ? (
+                  <em className="together-tile-need" aria-hidden="true">
+                    {got > 0 ? `${got}/${need}` : `×${need}`}
+                  </em>
+                ) : null}
               </button>
             );
           })}

@@ -1002,47 +1002,38 @@ const TOGETHER_BAR = [
 const TOGETHER_ITEM = Object.fromEntries(TOGETHER_BAR.map((item) => [item.name, item]));
 const togetherIngredient = (name) => ({ name, color: TOGETHER_ITEM[name].color });
 
+// The server's order book matches the Speed Pour DRINKS list. A repeated
+// ingredient name means the ticket needs another tap of that item.
+const togetherDrink = (name, glass, parts) => ({
+  name,
+  glass,
+  ingredients: parts.flatMap(([item, count]) =>
+    Array.from({ length: count }, () => togetherIngredient(item)),
+  ),
+});
+
 const TOGETHER_TARGETS = [
-  {
-    name: "High Tide",
-    glass: "Highball glass",
-    ingredients: ["Vodka", "Lime", "Tonic", "Mint"].map(togetherIngredient),
-  },
-  {
-    name: "Whiskey Smash",
-    glass: "Rocks glass",
-    ingredients: ["Whiskey", "Cola", "Orange peel", "Cherry"].map(togetherIngredient),
-  },
-  {
-    name: "Rum Runner",
-    glass: "Tall glass",
-    ingredients: ["Rum", "Orange", "Lime", "Cherry"].map(togetherIngredient),
-  },
-  {
-    name: "Garden Highball",
-    glass: "Highball glass",
-    ingredients: ["Gin", "Tonic", "Lime wedge", "Mint"].map(togetherIngredient),
-  },
-  {
-    name: "Vodka Fizz",
-    glass: "Tall glass",
-    ingredients: ["Vodka", "Orange", "Tonic", "Lime wedge"].map(togetherIngredient),
-  },
-  {
-    name: "Gin Snap",
-    glass: "Coupe glass",
-    ingredients: ["Gin", "Orange", "Lime", "Cherry"].map(togetherIngredient),
-  },
-  {
-    name: "Whiskey Cooler",
-    glass: "Highball glass",
-    ingredients: ["Whiskey", "Orange", "Tonic", "Lime wedge"].map(togetherIngredient),
-  },
-  {
-    name: "Rum & Cola",
-    glass: "Rocks glass",
-    ingredients: ["Rum", "Cola", "Mint", "Orange peel"].map(togetherIngredient),
-  },
+  togetherDrink("Lime Drop", "Shot glass", [["Vodka", 1], ["Lime", 1]]),
+  togetherDrink("Rum Kick", "Shot glass", [["Rum", 1], ["Orange", 1]]),
+  togetherDrink("Gin Snap", "Shot glass", [["Gin", 1], ["Lime", 1]]),
+  togetherDrink("Vodka Tonic", "Rocks glass", [["Vodka", 1], ["Tonic", 1], ["Lime wedge", 1]]),
+  togetherDrink("Whiskey Cherry", "Rocks glass", [["Whiskey", 2], ["Cherry", 1]]),
+  togetherDrink("Gin Gimlet", "Rocks glass", [["Gin", 2], ["Lime", 1]]),
+  togetherDrink("Rum Gold", "Rocks glass", [["Rum", 2], ["Orange peel", 1]]),
+  togetherDrink("Gin & Tonic", "Highball glass", [["Gin", 2], ["Tonic", 1], ["Lime wedge", 1]]),
+  togetherDrink("Whiskey Cola", "Highball glass", [["Whiskey", 1], ["Cola", 2], ["Cherry", 1]]),
+  togetherDrink("Vodka Lime Fizz", "Highball glass", [["Vodka", 1], ["Lime", 1], ["Tonic", 2]]),
+  togetherDrink("Rum Cooler", "Highball glass", [["Rum", 1], ["Orange", 2], ["Mint", 1]]),
+  togetherDrink("Garden Highball", "Highball glass", [["Gin", 1], ["Tonic", 1], ["Lime", 1], ["Mint", 1]]),
+  togetherDrink("Long Gin", "Tall glass", [["Gin", 1], ["Tonic", 2], ["Lime", 1], ["Lime wedge", 1]]),
+  togetherDrink("Rum Runner", "Tall glass", [["Rum", 2], ["Orange", 2], ["Cherry", 1]]),
+  togetherDrink("Whiskey Smash", "Tall glass", [["Whiskey", 1], ["Cola", 2], ["Orange peel", 1], ["Cherry", 1]]),
+  togetherDrink("High Tide", "Tall glass", [["Vodka", 1], ["Lime", 1], ["Tonic", 2], ["Mint", 1]]),
+  togetherDrink("House Special", "Tall glass", [["Gin", 1], ["Rum", 1], ["Orange", 1], ["Lime", 1], ["Cola", 1]]),
+  togetherDrink("Party Rum Punch", "Jug", [["Rum", 2], ["Orange", 2], ["Cola", 1], ["Lime", 1], ["Mint", 1]]),
+  togetherDrink("Jug & Tonic", "Jug", [["Gin", 2], ["Tonic", 3], ["Lime", 1], ["Lime wedge", 1]]),
+  togetherDrink("Whiskey Jug", "Jug", [["Whiskey", 2], ["Cola", 3], ["Cherry", 1], ["Orange peel", 1]]),
+  togetherDrink("Sunset Jug", "Jug", [["Vodka", 2], ["Orange", 2], ["Lime", 1], ["Tonic", 1], ["Mint", 1]]),
 ];
 // One wrong ingredient costs this much time. Only the server applies it.
 const TOGETHER_PENALTY_MS = 1500;
@@ -1139,7 +1130,7 @@ async function togetherProgress(env, code) {
     try {
       const picks = JSON.parse(found.picks);
       if (Array.isArray(picks)) {
-        progress[found.side].picks = picks.filter((pick) => typeof pick === "string").slice(0, 4);
+        progress[found.side].picks = picks.filter((pick) => typeof pick === "string").slice(0, 12);
       }
     } catch {
       // A broken row is an empty glass.
@@ -1340,7 +1331,7 @@ async function pickTogether(request, user, env) {
   }
   const progress = await togetherProgress(env, code);
   const mine = progress[side];
-  // The build order is the recipe order: only the next missing ingredient counts.
+  // The build order is the recipe order: only the next missing pour counts.
   const next = target.ingredients[mine.picks.length];
   const correct = Boolean(next && next.name === ingredient);
   if (correct) {
@@ -1387,7 +1378,7 @@ async function serveTogether(request, user, env) {
   }
   const target = togetherTargetOf(row);
   if (!target) throw new HttpError(409, "The race has no drink.");
-  // A full glass holds all four ingredients in the recipe order.
+  // A full glass holds every pour in the recipe order.
   const full =
     mine.picks.length === target.ingredients.length &&
     target.ingredients.every((item, index) => mine.picks[index] === item.name);

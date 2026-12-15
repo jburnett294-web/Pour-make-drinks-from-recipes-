@@ -320,6 +320,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
     renderApp();
 
     fireEvent.click(railButton(/^Pour Together$/));
+    fireEvent.click(screen.getByRole("button", { name: "Play Competitive Pour" }));
     fireEvent.click(screen.getByRole("button", { name: "Create a room" }));
     await waitFor(() => {
       expect(document.querySelector(".together-code")?.textContent).toBe("ABCD");
@@ -353,12 +354,17 @@ describe("back-swipe navigation and sidebar transitions", () => {
       expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
     });
 
-    // Back out of the room, then leave the game with the phone back step.
+    // Back out of the room to Competitive Pour, then leave the submenu and the game.
     fireEvent.click(screen.getByRole("button", { name: "Back out" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
       expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
     });
+    act(() => {
+      expect(back?.()).toBe(true);
+    });
+    expect(screen.getByRole("button", { name: "Play Competitive Pour" })).toBeTruthy();
+    expect(document.querySelector(".together-screen")).toBeTruthy();
     act(() => {
       expect(back?.()).toBe(true);
     });

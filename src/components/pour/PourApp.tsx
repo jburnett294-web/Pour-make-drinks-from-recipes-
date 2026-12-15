@@ -2838,7 +2838,7 @@ export function PourApp({
   // One replace to the Recipes book's own address: no drink, the all filter.
   onRecipes?: () => void;
   // Where a fresh start opens: the Pour Together game selection, or Speed Pour over it.
-  initialGame?: "together" | "speed-pour" | null | undefined;
+  initialGame?: "together" | "speed-pour" | "competitive" | null | undefined;
 }) {
   // Categories you keep yourself, in this browser.
   const [customCategories, setCustomCategories] = useState<CustomCategory[]>([]);
@@ -2876,7 +2876,7 @@ export function PourApp({
   // A recipe pinned to the side menu, waiting for a yes before it comes off.
   const [recipeToUnpin, setRecipeToUnpin] = useState<{ id: string; name: string } | null>(null);
   const [communityOpen, setCommunityOpen] = useState(false);
-  const [togetherOpen, setTogetherOpen] = useState(initialGame === "together" || initialGame === "speed-pour");
+  const [togetherOpen, setTogetherOpen] = useState(initialGame === "together" || initialGame === "speed-pour" || initialGame === "competitive");
   // Speed Pour runs inside the main app, over the game selection menu.
   const [speedPourOpen, setSpeedPourOpen] = useState(initialGame === "speed-pour");
   // A drink opened from Community goes back there, not to the recipe book.
@@ -5706,6 +5706,7 @@ export function PourApp({
       {togetherOpen ? (
         <TogetherGame
           userName={profileName}
+          initialCompetitive={initialGame === "competitive"}
           backRef={togetherBackRef}
           onSpeedPour={openSpeedPour}
           onEarnPoints={earnPoints}

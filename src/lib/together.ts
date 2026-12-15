@@ -1,7 +1,14 @@
 // Pour Together: a 1v1 speed race. The server owns the room, the target, the
 // picks, the penalties and the final time; this module only talks to it.
 
-import { BAR_ITEMS } from "./speed-pour";
+import {
+  BAR_BY_ID,
+  BAR_ITEMS,
+  DRINKS,
+  GAME_GLASSES,
+  orderPours,
+  type Drink,
+} from "./speed-pour";
 
 export type TogetherIngredient = { name: string; color: string };
 
@@ -26,7 +33,18 @@ export function togetherColor(name: string): string {
 export type TogetherTarget = {
   name: string;
   glass: string;
+  /** Every pour in build order. A repeated name needs another tap of that item. */
   ingredients: TogetherIngredient[];
+};
+
+/** One grouped line on the recipe ticket, with how many pours it needs. */
+export type TogetherRecipePart = {
+  name: string;
+  color: string;
+  count: number;
+  done: number;
+  left: number;
+  next: boolean;
 };
 
 export type TogetherPlayer = { id: string; name: string } | null;
@@ -37,7 +55,7 @@ export type TogetherRoom = {
   guest: TogetherPlayer;
   startAt: number | null;
   target: TogetherTarget | null;
-  /** The eight tiles, four right and four wrong, chosen by the server. */
+  /** The twelve bar items shown on the bar. */
   tiles: TogetherIngredient[];
   /** The names each player has picked, in the recipe order. */
   picks: { host: string[]; guest: string[] };
@@ -156,6 +174,79 @@ export function nextTogetherStep(
   picks: string[],
 ): string | null {
   return target?.ingredients[picks.length]?.name ?? null;
+}
+
+/** How many taps each bar item needs for one drink. */
+export function togetherCounts(
+  target: TogetherTarget | null | undefined,
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of target?.ingredients ?? []) {
+    counts[item.name] = (counts[item.name] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/**
+ * The recipe ticket as one line per ingredient, with its pour count and
+ * progress. A drink that needs two vodkas shows one vodka line with ×2.
+ */
+export function togetherRecipeParts(
+  target: TogetherTarget | null | undefined,
+  picks: string[],
+): TogetherRecipePart[] {
+  if (!target) return [];
+  const next = nextTogetherStep(target, picks);
+  const poured: Record<string, number> = {};
+  for (const name of picks) poured[name] = (poured[name] ?? 0) + 1;
+  const seen = new Set<string>();
+  const parts: TogetherRecipePart[] = [];
+  for (const item of target.ingredients) {
+    if (seen.has(item.name)) continue;
+    seen.add(item.name);
+    const count = target.ingredients.filter((entry) => entry.name === item.name).length;
+    const done = Math.min(count, poured[item.name] ?? 0);
+    const left = count - done;
+    parts.push({
+      name: item.name,
+      color: item.color,
+      count,
+      done,
+      left,
+      next: left > 0 && item.name === next,
+    });
+  }
+  return parts;
+}
+
+/** Turn one Speed Pour order book drink into a Pour Together target. */
+export function togetherTargetFromDrink(drink: Drink): TogetherTarget {
+  return {
+    name: drink.name,
+    glass: GAME_GLASSES[drink.glass].name,
+    ingredients: orderPours(drink).map((id) => {
+      const item = BAR_BY_ID[id];
+      return { name: item.short, color: item.color };
+    }),
+  };
+}
+
+/** A random drink from the order book, never the same one twice in a row. */
+export function randomTogetherDrink(
+  previousName?: string,
+  random: () => number = Math.random,
+): Drink {
+  const pool = DRINKS.filter((drink) => drink.name !== previousName);
+  const list = pool.length ? pool : DRINKS;
+  return list[Math.min(list.length - 1, Math.max(0, Math.floor(random() * list.length)))]!;
+}
+
+/** A random drink target for Casual pour and other single-drink modes. */
+export function randomTogetherTarget(
+  previousName?: string,
+  random: () => number = Math.random,
+): TogetherTarget {
+  return togetherTargetFromDrink(randomTogetherDrink(previousName, random));
 }
 
 /** A new order for the tiles, without changing the list that was given. */

@@ -454,13 +454,13 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
     <section className="sp-intro" aria-labelledby="sp-intro-title">
       <header className="sp-intro-brand">
         <PourerGlyph className="sp-intro-glyph" />
-        <span>Speed Pour</span>
-        <em>playtest</em>
+        <span>Competitive Pour</span>
+        <em>robot race</em>
         <a
           className="sp-exit sp-exit-intro"
           href={GAME_SELECTION_HREF}
           onClick={onExitClick}
-          aria-label="Exit Speed Pour and go back to the games"
+          aria-label="Exit Competitive Pour and go back to the games"
         >
           <span aria-hidden="true">←</span> Exit
         </a>
@@ -478,11 +478,11 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
         <h1 id="sp-intro-title">
           Race the bar.
           <br />
-          <span>Beat your rival.</span>
+          <span>Beat the robot.</span>
         </h1>
         <p>
-          Five random orders, from a two-pour shot to a seven-pour jug. Twelve things on the bar. The fastest full
-          glass takes the order.
+          Five random orders against a robot, from a two-pour shot to a seven-pour jug. Twelve things on the bar. The
+          fastest full glass takes the order.
         </p>
       </div>
 
@@ -505,7 +505,7 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
         </li>
         <li>
           <b>5</b>
-          <span>Your rival starts easy and gets faster each order. Leave the shift early and the rival wins by default.</span>
+          <span>Your robot rival starts easy and gets faster each order. Leave the shift early and it wins by default.</span>
         </li>
       </ol>
 
@@ -513,7 +513,7 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
         Start the shift <span aria-hidden="true">→</span>
       </button>
       <p className="sp-intro-note">
-        Playtest build · Rival is a bot · 4 speed-pour bottles · 4 mixers · 4 garnishes
+        Competitive Pour · Race a robot · 4 pourer bottles · 4 mixers · 4 garnishes
       </p>
     </section>
   );
@@ -536,8 +536,8 @@ function TopBar({
     <header className="sp-top">
       <div className="sp-brand">
         <PourerGlyph className="sp-brand-glyph" />
-        <span>Speed Pour</span>
-        <em>test</em>
+        <span>Competitive Pour</span>
+        <em>robot race</em>
       </div>
       <div className="sp-top-meta">
         <span className="sp-order-no">
@@ -546,7 +546,7 @@ function TopBar({
         <span className="sp-clock" aria-label={`Order clock: ${formatSeconds(elapsed)}`}>
           {formatSeconds(elapsed)}
         </span>
-        <button type="button" className="sp-exit" onClick={onExit} aria-haspopup="dialog" aria-label="Exit Speed Pour">
+        <button type="button" className="sp-exit" onClick={onExit} aria-haspopup="dialog" aria-label="Exit Competitive Pour">
           <span aria-hidden="true">←</span> Exit
         </button>
       </div>

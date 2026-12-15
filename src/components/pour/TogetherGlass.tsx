@@ -6,8 +6,12 @@ import { BarBackdrop } from "../../../game/RivalScene";
 import { GlassOutline, glassStyle } from "./GlassShape";
 
 function glassIdFor(name: string | undefined): GlassId {
-  if (/coupe|martini|cocktail/i.test(name ?? "")) return "coupe";
-  if (/rocks|lowball|old/i.test(name ?? "")) return "rocks";
+  const wanted = name ?? "";
+  if (/jug|dispenser/i.test(wanted)) return "dispenser";
+  if (/coupe|martini|cocktail/i.test(wanted)) return "coupe";
+  if (/shot/i.test(wanted)) return "rocks";
+  if (/rocks|lowball|old/i.test(wanted)) return "rocks";
+  if (/tall/i.test(wanted)) return "tall";
   return "highball";
 }
 
@@ -15,6 +19,7 @@ function glassIdFor(name: string | undefined): GlassId {
 export function LiveGlass({
   glass,
   picks,
+  total = 4,
   name,
   note,
   active,
@@ -23,6 +28,8 @@ export function LiveGlass({
 }: {
   glass: string;
   picks: TogetherIngredient[];
+  /** How many pours fill this glass. */
+  total?: number | undefined;
   name: string;
   note: string;
   active: boolean;
@@ -32,7 +39,7 @@ export function LiveGlass({
 }) {
   const id = glassIdFor(glass);
   const shape = glassById(id);
-  const fill = Math.min(100, (picks.length / 4) * 100);
+  const fill = Math.min(100, (picks.length / Math.max(1, total)) * 100);
   // Each glass needs its own clip, because both glasses show different bowls.
   const clipId = `together-liquid-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const liquidClip = liquidClipPath(shape);

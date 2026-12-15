@@ -1,13 +1,19 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+import { DRINKS } from "@/lib/speed-pour";
 import {
   emptyTogetherGlass,
   formatRaceTime,
   leaveTogetherRace,
   nextTogetherStep,
   pickTogetherIngredient,
+  randomTogetherDrink,
+  randomTogetherTarget,
   serveTogetherRace,
   shuffledTiles,
+  togetherCounts,
+  togetherRecipeParts,
+  togetherTargetFromDrink,
   type TogetherRoom,
 } from "@/lib/together";
 
@@ -120,4 +126,40 @@ it("shows a race time in seconds with one decimal", () => {
   expect(formatRaceTime(987)).toBe("1.0 s");
   expect(formatRaceTime(null)).toBe("—");
   expect(formatRaceTime(undefined)).toBe("—");
+});
+
+it("turns an order book drink into a target with repeated pours", () => {
+  const cherry = DRINKS.find((drink) => drink.id === "whiskey-cherry")!;
+  const target = togetherTargetFromDrink(cherry);
+  expect(target.name).toBe("Whiskey Cherry");
+  expect(target.glass).toBe("Rocks glass");
+  expect(target.ingredients.map((item) => item.name)).toEqual(["Whiskey", "Whiskey", "Cherry"]);
+  expect(togetherCounts(target)).toEqual({ Whiskey: 2, Cherry: 1 });
+
+  const start = togetherRecipeParts(target, []);
+  expect(start.map((part) => [part.name, part.count, part.done, part.left, part.next])).toEqual([
+    ["Whiskey", 2, 0, 2, true],
+    ["Cherry", 1, 0, 1, false],
+  ]);
+  const one = togetherRecipeParts(target, ["Whiskey"]);
+  expect(one[0]).toMatchObject({ done: 1, left: 1, next: true });
+  const two = togetherRecipeParts(target, ["Whiskey", "Whiskey"]);
+  expect(two[0]).toMatchObject({ done: 2, left: 0, next: false });
+  expect(two[1]).toMatchObject({ done: 0, left: 1, next: true });
+});
+
+it("picks a random drink and never repeats the last one", () => {
+  const first = randomTogetherDrink(undefined, () => 0);
+  const next = randomTogetherDrink(first.name, () => 0);
+  expect(next.name).not.toBe(first.name);
+  expect(randomTogetherTarget(first.name, () => 0).name).not.toBe(first.name);
+});
+
+it("gives every order book drink a target of two to seven pours", () => {
+  for (const drink of DRINKS) {
+    const target = togetherTargetFromDrink(drink);
+    expect(target.ingredients.length).toBeGreaterThanOrEqual(2);
+    expect(target.ingredients.length).toBeLessThanOrEqual(7);
+    expect(togetherRecipeParts(target, []).length).toBe(drink.parts.length);
+  }
 });

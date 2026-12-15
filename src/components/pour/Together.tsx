@@ -10,13 +10,14 @@ import {
   formatRaceTime,
   joinTogetherRoom,
   leaveTogetherRace,
-  nextTogetherStep,
   pickTogetherIngredient,
   serveTogetherRace,
   startTogetherRace,
   TogetherRequestError,
   TOGETHER_PENALTY_MS,
   togetherColor,
+  togetherCounts,
+  togetherRecipeParts,
   type TogetherIngredient,
   type TogetherRoom,
 } from "@/lib/together";
@@ -24,8 +25,9 @@ import { BarBackdrop } from "../../../game/RivalScene";
 import { TogetherTileBar } from "./TogetherBar";
 import { LiveGlass } from "./TogetherGlass";
 import { CasualIcon, TogetherCasual } from "./TogetherCasual";
+import { RobotIcon } from "./TogetherRobot";
 
-/** A speed-pour bottle with a pourer, for the Speed Pour card. */
+/** A speed-pour bottle with a pourer, for the Competitive Pour card. */
 export function SpeedPourIcon({ size = 24 }: { size?: number }) {
   return (
     <svg
@@ -83,20 +85,24 @@ export function TogetherGame({
   userName,
   onExit,
   onSpeedPour,
+  initialCompetitive,
   backRef,
   onEarnPoints,
   onWalletRefresh,
 }: {
   userName: string;
   onExit: () => void;
-  /** Opens Speed Pour inside the app. Leaving the game returns to this menu. */
+  /** Opens the robot race inside the app. Leaving it returns to Competitive Pour. */
   onSpeedPour?: (() => void) | undefined;
+  /** Opens straight on the Competitive Pour submenu. */
+  initialCompetitive?: boolean | undefined;
   backRef?: { current: TogetherBackHandler } | undefined;
   onEarnPoints?: ((kind: EarnKind, eventId: string) => void) | undefined;
   onWalletRefresh?: (() => void) | undefined;
 }) {
   const [code, setCode] = useState<string | null>(null);
   const [casual, setCasual] = useState(false);
+  const [competitive, setCompetitive] = useState(Boolean(initialCompetitive));
   const [joinCode, setJoinCode] = useState("");
   const [room, setRoom] = useState<TogetherRoom | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -141,7 +147,9 @@ export function TogetherGame({
   const liveTime = elapsed + myWrongs * penaltyMs;
   const colorFor = (name: string) => togetherColor(name);
   const glassOf = (names: string[]) => names.map((name) => ({ name, color: colorFor(name) }));
-  const nextStep = nextTogetherStep(target, myPicks);
+  const targetTotal = target?.ingredients.length ?? 0;
+  const recipeParts = togetherRecipeParts(target, myPicks);
+  const needed = togetherCounts(target);
 
   const applyRoom = (next: TogetherRoom) => {
     setRoom(next);
@@ -270,7 +278,7 @@ export function TogetherGame({
     }
   }
   const fullGlass = Boolean(
-    ready && room && myServed === null && !raceOver && myPicks.length >= 4,
+    ready && room && myServed === null && !raceOver && targetTotal > 0 && myPicks.length >= targetTotal,
   );
   useEffect(() => {
     if (!code || !fullGlass || serving || serveFailed) return;
@@ -296,8 +304,8 @@ export function TogetherGame({
     wrongTimer.current = setTimeout(() => setWrong(null), 1100);
   };
 
-  /* The recipe fixes the build order: only the next missing ingredient counts.
-     The fourth right tap fills the glass, and a full glass serves itself. */
+  /* The recipe fixes the build order: only the next missing pour counts.
+     The last right tap fills the glass, and a full glass serves itself. */
   function pick(tile: TogetherIngredient) {
     if (!code || !room || !racing || myServed !== null) return;
     const tappedCode = code;
@@ -406,8 +414,8 @@ export function TogetherGame({
     leave();
   }
 
-  /* Every way out asks first: the back arrow, the room bar, the phone back
-     gesture and a closed tab. A race left early goes to the other player. */
+  /* Every way out asks first inside a room. In Competitive Pour, back returns
+     to the main game menu; there, back leaves the game. */
   const back = () => {
     // A back step closes an open confirm first, like the Keep racing button.
     if (confirmLeave) {
@@ -416,6 +424,11 @@ export function TogetherGame({
     }
     if (code) {
       setConfirmLeave(true);
+      return;
+    }
+    if (competitive) {
+      setCompetitive(false);
+      setError(null);
       return;
     }
     onExit();
@@ -472,7 +485,12 @@ export function TogetherGame({
   return (
     <section className="together-screen together-bar" aria-labelledby="together-title">
       <header className="together-heading">
-        <button type="button" className="together-back" onClick={back} aria-label="Back to the recipes">
+        <button
+          type="button"
+          className="together-back"
+          onClick={back}
+          aria-label={code ? "Back to Pour Together" : competitive ? "Back to game menu" : "Back to the recipes"}
+        >
           ←
         </button>
         <div>
@@ -484,83 +502,129 @@ export function TogetherGame({
             <i aria-hidden="true" />
             {status === "connected" ? "Live" : "Connecting"}
           </span>
+        ) : competitive ? (
+          <span className="together-live on" title="Competitive Pour">
+            <i aria-hidden="true" />
+            Competitive
+          </span>
         ) : null}
       </header>
 
       {!code ? (
-        <div className="together-enter">
-          <div className="together-hero">
-            <svg className="together-bar-hero-bg" viewBox="0 0 360 126" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <BarBackdrop />
-            </svg>
-            <span className="together-hero-icon"><CheersIcon size={40} /></span>
-            <h2>Play solo or race a friend</h2>
-            <p>Make a drink on your own, or race a friend glass for glass.</p>
+        competitive ? (
+          <div className="together-enter together-competitive">
+            <div className="together-hero">
+              <svg className="together-bar-hero-bg" viewBox="0 0 360 126" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <BarBackdrop />
+              </svg>
+              <span className="together-hero-icon"><SpeedPourIcon size={40} /></span>
+              <h2>Competitive Pour</h2>
+              <p>Choose your rival: a robot on this phone, or a live player on another phone.</p>
+            </div>
+            <button
+              type="button"
+              className="together-casual-card together-robot-card"
+              aria-label="Race a robot"
+              onClick={() => onSpeedPour?.()}
+            >
+              <span className="together-casual-icon" aria-hidden="true">
+                <RobotIcon size={26} />
+              </span>
+              <span className="together-casual-copy">
+                <strong>Race a robot</strong>
+                <small>Five random orders against a rival bot. Tap the bottles, mixers and garnishes first.</small>
+              </span>
+              <span className="together-casual-go" aria-hidden="true">
+                Play
+              </span>
+            </button>
+            <section className="together-mode-panel" aria-labelledby="together-live-title">
+              <div className="together-mode-head">
+                <span className="together-casual-icon" aria-hidden="true">
+                  <CheersIcon size={24} />
+                </span>
+                <span className="together-casual-copy">
+                  <strong id="together-live-title">Race a live player</strong>
+                  <small>Make a room, then share the code with a friend on another phone.</small>
+                </span>
+              </div>
+              <button type="button" className="together-primary together-create-room" onClick={create} disabled={busy}>
+                {busy ? "Making a room…" : "Create a room"}
+              </button>
+              <div className="together-or"><span>or join with a code</span></div>
+              <div className="together-join">
+                <input
+                  type="text"
+                  inputMode="text"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={4}
+                  placeholder="CODE"
+                  aria-label="Room code"
+                  value={joinCode}
+                  onChange={(event) => setJoinCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void join();
+                  }}
+                />
+                <button type="button" onClick={join} disabled={busy || joinCode.length !== 4}>
+                  Join
+                </button>
+              </div>
+              <p className="together-note">Both phones open this same site. One player makes a room, then reads the code to the other player.</p>
+              {error ? <p className="together-error" role="alert">{error}</p> : null}
+            </section>
           </div>
-          <button
-            type="button"
-            className="together-casual-card"
-            aria-label="Play casual pour"
-            onClick={() => setCasual(true)}
-          >
-            <span className="together-casual-icon" aria-hidden="true">
-              <CasualIcon size={26} />
-            </span>
-            <span className="together-casual-copy">
-              <strong>Casual pour</strong>
-              <small>Make drinks at your own pace. No clock, no pressure. Earn points for every drink.</small>
-            </span>
-            <span className="together-casual-go" aria-hidden="true">
-              Play
-            </span>
-          </button>
-          <button
-            type="button"
-            className="together-casual-card together-speed-card"
-            aria-label="Play Speed Pour"
-            onClick={() => onSpeedPour?.()}
-          >
-            <span className="together-casual-icon" aria-hidden="true">
-              <SpeedPourIcon size={24} />
-            </span>
-            <span className="together-casual-copy">
-              <strong>
-                Speed Pour <em className="together-new-tag">New</em>
-              </strong>
-              <small>Race your rival through five random orders. Tap the bottles, mixers and garnishes first.</small>
-            </span>
-            <span className="together-casual-go" aria-hidden="true">
-              Play
-            </span>
-          </button>
-          <div className="together-or"><span>or race a friend</span></div>
-          <button type="button" className="together-secondary" onClick={create} disabled={busy}>
-            {busy ? "Making a room…" : "Create a room"}
-          </button>
-          <div className="together-or"><span>or join a friend</span></div>
-          <div className="together-join">
-            <input
-              type="text"
-              inputMode="text"
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={4}
-              placeholder="CODE"
-              aria-label="Room code"
-              value={joinCode}
-              onChange={(event) => setJoinCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void join();
+        ) : (
+          <div className="together-enter">
+            <div className="together-hero">
+              <svg className="together-bar-hero-bg" viewBox="0 0 360 126" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <BarBackdrop />
+              </svg>
+              <span className="together-hero-icon"><CheersIcon size={40} /></span>
+              <h2>Casual or Competitive Pour</h2>
+              <p>Make drinks at your own pace, or race a robot or a live player.</p>
+            </div>
+            <button
+              type="button"
+              className="together-casual-card"
+              aria-label="Play casual pour"
+              onClick={() => setCasual(true)}
+            >
+              <span className="together-casual-icon" aria-hidden="true">
+                <CasualIcon size={26} />
+              </span>
+              <span className="together-casual-copy">
+                <strong>Casual pour</strong>
+                <small>Endless random drinks. No clock, no pressure. Earn points for every drink.</small>
+              </span>
+              <span className="together-casual-go" aria-hidden="true">
+                Play
+              </span>
+            </button>
+            <button
+              type="button"
+              className="together-casual-card together-speed-card"
+              aria-label="Play Competitive Pour"
+              onClick={() => {
+                setError(null);
+                setCompetitive(true);
               }}
-            />
-            <button type="button" onClick={join} disabled={busy || joinCode.length !== 4}>
-              Join
+            >
+              <span className="together-casual-icon" aria-hidden="true">
+                <SpeedPourIcon size={24} />
+              </span>
+              <span className="together-casual-copy">
+                <strong>Competitive Pour</strong>
+                <small>Race a robot or a live player. Tap the bottles, mixers and garnishes first.</small>
+              </span>
+              <span className="together-casual-go" aria-hidden="true">
+                Play
+              </span>
             </button>
           </div>
-          <p className="together-note">Both phones open this same site. One player makes a room, then reads the code to the other player.</p>
-          {error ? <p className="together-error" role="alert">{error}</p> : null}
-        </div>
+        )
       ) : (
         <>
           <div className="together-room-bar">
@@ -602,7 +666,7 @@ export function TogetherGame({
               ) : (
                 <p className="together-wait">The host will start the race.</p>
               )}
-              <p className="together-note">Recipe: one drink, four ingredients, one glass. The tiles move while you tap.</p>
+              <p className="together-note">Recipe: one random drink from the order book. Tap each item the right number of times, in order.</p>
               {error ? <p className="together-error" role="alert">{error}</p> : null}
             </div>
           ) : (
@@ -611,7 +675,10 @@ export function TogetherGame({
                 <div>
                   <p className="together-eyebrow">Make this drink</p>
                   <h2>{target?.name}</h2>
-                  <span className="together-glass-name">{target?.glass}</span>
+                  <span className="together-glass-name">
+                    {target?.glass}
+                    {targetTotal > 0 ? ` · ${targetTotal} ${targetTotal === 1 ? "pour" : "pours"}` : ""}
+                  </span>
                 </div>
                 <div className={counting ? "together-timer waiting" : "together-timer"} aria-live="polite">
                   <strong>{myServed !== null ? formatRaceTime(myServed) : counting ? `${Math.ceil(((startAt ?? 0) - clock) / 1000)}` : raceOver ? "—" : formatRaceTime(liveTime)}</strong>
@@ -623,8 +690,9 @@ export function TogetherGame({
                 <LiveGlass
                   glass={target?.glass ?? "Highball glass"}
                   picks={glassOf(myPicks)}
+                  total={targetTotal || 4}
                   name="You"
-                  note={myServed !== null ? `Served · ${formatRaceTime(myServed)}` : `${myPicks.length} of 4`}
+                  note={myServed !== null ? `Served · ${formatRaceTime(myServed)}` : `${myPicks.length} of ${targetTotal || 4}`}
                   active
                   onEmpty={racing && myPicks.length > 0 ? () => void emptyGlass() : undefined}
                   emptyDisabled={busy}
@@ -632,8 +700,9 @@ export function TogetherGame({
                 <LiveGlass
                   glass={target?.glass ?? "Highball glass"}
                   picks={glassOf(theirPicks)}
+                  total={targetTotal || 4}
                   name={theirName}
-                  note={theirServed !== null ? `Served · ${formatRaceTime(theirServed)}` : room?.guest ? `${theirPicks.length} of 4` : "Not in the room"}
+                  note={theirServed !== null ? `Served · ${formatRaceTime(theirServed)}` : room?.guest ? `${theirPicks.length} of ${targetTotal || 4}` : "Not in the room"}
                   active={false}
                 />
               </div>
@@ -660,7 +729,7 @@ export function TogetherGame({
                   ) : null}
                   {theyLeft || iLeft || !room?.guest ? (
                     <button type="button" className="together-primary" onClick={() => void quitRace()}>
-                      Back to Pour Together
+                      Back to Competitive Pour
                     </button>
                   ) : host ? (
                     <button type="button" className="together-primary" onClick={begin} disabled={busy}>
@@ -671,34 +740,44 @@ export function TogetherGame({
                   )}
                 </div>
               ) : counting ? (
-                <p className="together-ready">Ready… the tiles start moving on “go”.</p>
+                <p className="together-ready">Ready… the first pour starts on “go”.</p>
               ) : (
                 <>
                   <ol className="together-recipe" aria-label="Build the drink in this order">
-                    {target?.ingredients.map((item, step) => {
-                      const done = myPicks[step] === item.name;
-                      const next = !done && item.name === nextStep;
+                    {recipeParts.map((part, step) => {
+                      const done = part.left === 0;
                       return (
-                        <li key={item.name} className={done ? "done" : next ? "next" : undefined}>
+                        <li key={part.name} className={done ? "done" : part.next ? "next" : undefined}>
                           <span className="together-step" aria-hidden="true">
                             {step + 1}
                           </span>
                           <span
                             className="together-dot"
-                            style={{ background: item.color }}
+                            style={{ background: part.color }}
                             aria-hidden="true"
                           />
-                          {item.name}
+                          {part.name}
+                          {part.count > 1 ? (
+                            <em className="together-mult">
+                              {part.done > 0 && !done ? `${part.done}/${part.count}` : `×${part.count}`}
+                            </em>
+                          ) : null}
                           {done ? <b aria-label="added">✓</b> : null}
-                          {next ? <b className="together-next">Next</b> : null}
+                          {part.next ? <b className="together-next">Next</b> : null}
                         </li>
                       );
                     })}
                   </ol>
                   {wrong ? <p className="together-wrong" role="alert">Wrong ingredient! +{(penaltyMs / 1000).toFixed(1)} s</p> : null}
                   <p className="together-pick-label">Tap them in order.</p>
-                  <TogetherTileBar picks={myPicks} wrong={wrong} onPick={pick} className={wrong ? "shake" : undefined} />
-                  {serveFailed && myPicks.length >= 4 ? (
+                  <TogetherTileBar
+                    picks={myPicks}
+                    wrong={wrong}
+                    onPick={pick}
+                    counts={needed}
+                    className={wrong ? "shake" : undefined}
+                  />
+                  {serveFailed && targetTotal > 0 && myPicks.length >= targetTotal ? (
                     <button
                       type="button"
                       className="together-primary together-serve-retry"

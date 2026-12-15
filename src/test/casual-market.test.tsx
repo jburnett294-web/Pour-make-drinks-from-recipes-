@@ -11,6 +11,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -36,9 +37,11 @@ const ingredientTiles = () => {
 
 // The name of the next ingredient in the recipe card, without its step number.
 const nextIngredient = () => {
-  const row = document.querySelector(".together-recipe li.next")!.cloneNode(true) as HTMLElement;
-  row.querySelectorAll(".together-step, b").forEach((node) => node.remove());
-  return (row.textContent ?? "").trim();
+  const row = document.querySelector(".together-recipe li.next");
+  if (!row) return null;
+  const copy = row.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll(".together-step, b, .together-mult").forEach((node) => node.remove());
+  return (copy.textContent ?? "").trim();
 };
 
 const tap = (name: string) => {
@@ -50,21 +53,31 @@ const tap = (name: string) => {
   });
 };
 
+// Follow the ticket until the drink is served. The recipe can ask for the same
+// bottle more than once, so the loop reads the next line each time.
 const makeDrink = () => {
-  for (let step = 0; step < 4; step += 1) tap(nextIngredient());
+  let guard = 0;
+  while (!document.querySelector(".together-served") && guard < 20) {
+    const next = nextIngredient();
+    expect(next).toBeTruthy();
+    tap(next!);
+    guard += 1;
+  }
+  expect(document.querySelector(".together-served")).toBeTruthy();
 };
 
 describe("casual pour", () => {
-  it("comes first in the game menu and has no rival and no clock", () => {
+  it("comes first in the game menu, with room creation moved into Competitive Pour", () => {
     renderApp();
     openTogether();
 
     const casual = screen.getByRole("button", { name: "Play casual pour" });
-    const speed = screen.getByRole("button", { name: "Play Speed Pour" });
-    // The casual card comes first in the menu, right above Speed Pour.
-    expect(casual.compareDocumentPosition(speed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The robot race is gone from the menu.
-    expect(screen.queryByText(/robot/i)).toBeNull();
+    const competitive = screen.getByRole("button", { name: "Play Competitive Pour" });
+    // The casual card comes first in the menu, right above Competitive Pour.
+    expect(casual.compareDocumentPosition(competitive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Room creation is no longer on the main game menu.
+    expect(screen.queryByRole("button", { name: "Create a room" })).toBeNull();
+    expect(screen.queryByLabelText("Room code")).toBeNull();
 
     fireEvent.click(casual);
     expect(document.querySelector(".together-casual-screen")).toBeTruthy();
@@ -79,52 +92,75 @@ describe("casual pour", () => {
     expect(document.querySelectorAll(".together-glass-card").length).toBe(1);
   });
 
-  it("opens Speed Pour inside the app and quitting returns to the game selection screen", () => {
+  it("opens Competitive Pour with a robot mode and a live-player room mode", () => {
     renderApp();
     openTogether();
 
-    // The Speed Pour card sits beside Casual pour in the game selection menu.
-    fireEvent.click(screen.getByRole("button", { name: "Play Speed Pour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play Competitive Pour" }));
+    expect(screen.getByRole("heading", { name: "Competitive Pour" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Race a robot" })).toBeTruthy();
+    expect(screen.getByText("Race a live player")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
+    expect(screen.getByLabelText("Room code")).toBeTruthy();
+
+    // The robot mode is the renamed bar-rush game.
+    fireEvent.click(screen.getByRole("button", { name: "Race a robot" }));
     expect(screen.getByRole("button", { name: /Start the shift/ })).toBeTruthy();
-    // The standalone fallback still points at the game selection, not the landing page.
-    const introExit = screen.getByRole("link", { name: /Exit Speed Pour/ });
+    const introExit = screen.getByRole("link", { name: /Exit Competitive Pour/ });
     expect(introExit.getAttribute("href")).toBe("/?game=together");
     fireEvent.click(introExit);
     expect(screen.queryByRole("button", { name: /Start the shift/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Play Speed Pour" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Race a robot" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
 
-    // A live shift asks first; after the forfeit, Exit game lands on the menu again.
-    fireEvent.click(screen.getByRole("button", { name: "Play Speed Pour" }));
+    // A live shift asks first; after the forfeit, Exit game lands on Competitive Pour.
+    fireEvent.click(screen.getByRole("button", { name: "Race a robot" }));
     fireEvent.click(screen.getByRole("button", { name: /Start the shift/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Exit Speed Pour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exit Competitive Pour" }));
     expect(screen.getByRole("heading", { name: "Leave the shift?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /wins by default/ }));
     fireEvent.click(screen.getByRole("link", { name: /Exit game/ }));
-    expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Race a robot" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
   });
 
-  it("earns points for every finished drink, with a bonus for a clean pour", () => {
+  it("keeps serving random drinks until the player quits", () => {
     vi.useFakeTimers();
     renderApp();
     startCasual();
 
+    const first = document.querySelector(".together-race-head h2")?.textContent;
     makeDrink();
 
-    expect(screen.getByRole("heading", { name: /\w+ is ready!/ })).toBeTruthy();
-    // No wrong taps pays the bigger perfect pour reward.
+    expect(screen.getByText(/is ready!/)).toBeTruthy();
     expect(screen.getByText(new RegExp(`\\+${POINTS["casual-perfect"]} points`))).toBeTruthy();
-    expect(screen.getByText(/perfect pour!/)).toBeTruthy();
     expect(localStorage.getItem("pourPoints")).toBe(String(POINTS["casual-perfect"]));
     expect(localStorage.getItem("pourPointsGames")).toBe(String(POINTS["casual-perfect"]));
 
-    // Pour another starts a fresh, empty glass and keeps the session total.
-    fireEvent.click(screen.getByRole("button", { name: "Pour another" }));
+    // The next random drink starts by itself and keeps the session total.
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
+    expect(document.querySelector(".together-served")).toBeNull();
     expect(document.querySelector(".together-recipe")).toBeTruthy();
     expect(document.querySelectorAll(".together-recipe li.done").length).toBe(0);
+    expect(document.querySelector(".together-race-head h2")?.textContent).not.toBe(first);
     expect(document.querySelector(".together-casual-points strong")?.textContent).toBe(
       String(POINTS["casual-perfect"]),
     );
+
+    makeDrink();
+    expect(localStorage.getItem("pourPoints")).toBe(String(POINTS["casual-perfect"] * 2));
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
+    expect(document.querySelector(".together-casual-points strong")?.textContent).toBe(
+      String(POINTS["casual-perfect"] * 2),
+    );
+
+    // Quit is the only way the endless session ends.
+    fireEvent.click(screen.getByRole("button", { name: "Quit casual pour" }));
+    expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
   });
 
   it("shows the casual points in the Earnings section of the profile", () => {
@@ -133,8 +169,8 @@ describe("casual pour", () => {
     startCasual();
     makeDrink();
 
-    // Leave the table: result card, then the menu, then the Recipes book.
-    fireEvent.click(document.querySelector(".together-result-back") as HTMLElement);
+    // Leave the table: Quit, then the menu, then the Recipes book.
+    fireEvent.click(screen.getByRole("button", { name: "Quit casual pour" }));
     fireEvent.click(screen.getByRole("button", { name: "Back to the recipes" }));
     fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
 
@@ -152,7 +188,7 @@ describe("casual pour", () => {
     startCasual();
 
     const next = nextIngredient();
-    const wrongTile = ingredientTiles().find((button) => !(button.textContent ?? "").includes(next))!;
+    const wrongTile = ingredientTiles().find((button) => !(button.textContent ?? "").includes(next!))!;
     fireEvent.click(wrongTile);
     act(() => {
       vi.advanceTimersByTime(500);
@@ -165,5 +201,31 @@ describe("casual pour", () => {
     expect(screen.getByText(new RegExp(`\\+${POINTS.casual} points`))).toBeTruthy();
     expect(screen.queryByText(/perfect pour/i)).toBeNull();
     expect(localStorage.getItem("pourPoints")).toBe(String(POINTS.casual));
+  });
+
+  it("keeps a repeated bottle live until its second tap", () => {
+    vi.useFakeTimers();
+    // Whiskey Cherry is the fifth order book drink: two whiskeys and a cherry.
+    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    renderApp();
+    startCasual();
+
+    expect(screen.getByRole("heading", { name: "Whiskey Cherry" })).toBeTruthy();
+    const whiskey = () =>
+      ingredientTiles().find((button) => (button.textContent ?? "").includes("Whiskey"))!;
+    expect(whiskey().textContent).toContain("×2");
+
+    fireEvent.click(whiskey());
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(whiskey().hasAttribute("disabled")).toBe(false);
+    expect(whiskey().textContent).toContain("1/2");
+
+    fireEvent.click(whiskey());
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(whiskey().hasAttribute("disabled")).toBe(true);
   });
 });

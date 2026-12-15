@@ -122,11 +122,11 @@ export function Welcome({ onContinue, onSpeedPour }: { onContinue: () => void; o
             <em className="welcome-playtest-badge">New game test</em>
             {onSpeedPour ? (
               <button type="button" onClick={onSpeedPour}>
-                Speed Pour <i aria-hidden="true">→</i>
+                Competitive Pour <i aria-hidden="true">→</i>
               </button>
             ) : (
-              <a href="/?game=speed-pour">
-                Speed Pour <i aria-hidden="true">→</i>
+              <a href="/?game=competitive">
+                Competitive Pour <i aria-hidden="true">→</i>
               </a>
             )}
           </p>

@@ -9,10 +9,12 @@ import {
 } from "@/lib/points";
 import {
   nextTogetherStep,
+  randomTogetherTarget,
+  togetherCounts,
+  togetherRecipeParts,
   type TogetherIngredient,
   type TogetherTarget,
 } from "@/lib/together";
-import { botTarget } from "@/lib/togetherBot";
 import { BarBackdrop } from "../../../game/RivalScene";
 import { TogetherTileBar } from "./TogetherBar";
 import { LiveGlass } from "./TogetherGlass";
@@ -40,11 +42,15 @@ export function CasualIcon({ size = 26 }: { size?: number }) {
   );
 }
 
-type CasualReward = { kind: EarnKind; points: number; perfect: boolean };
+type CasualReward = { points: number; perfect: boolean; name: string };
+
+/** How long a served drink stays on screen before the next drink starts. */
+const NEXT_DRINK_MS = 1500;
 
 /**
- * Casual pour: make drinks at your own pace. No clock and no losing. Every
- * finished drink earns points for the wallet in the profile.
+ * Casual pour: endless random drinks at your own pace. No clock and no losing.
+ * Every finished drink earns points for the wallet in the profile, then the
+ * next random drink starts by itself until the player taps Quit.
  */
 export function TogetherCasual({
   onExit,
@@ -59,67 +65,91 @@ export function TogetherCasual({
   const [picks, setPicks] = useState<string[]>([]);
   const [wrongs, setWrongs] = useState(0);
   const [wrong, setWrong] = useState<string | null>(null);
-  const [reward, setReward] = useState<CasualReward | null>(null);
+  const [served, setServed] = useState<CasualReward | null>(null);
   const [sessionPoints, setSessionPoints] = useState(0);
   const [drinksMade, setDrinksMade] = useState(0);
 
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rewardId = useRef("");
 
   const colorOf = (name: string) =>
     target?.ingredients.find((item) => item.name === name)?.color ?? "#DCEFF7";
   const glassOf = (names: string[]) => names.map((name) => ({ name, color: colorOf(name) }));
   const nextStep = nextTogetherStep(target, picks);
+  const parts = togetherRecipeParts(target, picks);
+  const counts = togetherCounts(target);
+  const total = target?.ingredients.length ?? 0;
 
   function begin() {
-    const next = botTarget(target?.name);
-    setTarget(next);
+    if (nextTimer.current) {
+      clearTimeout(nextTimer.current);
+      nextTimer.current = null;
+    }
+    setTarget(randomTogetherTarget());
     setPicks([]);
     setWrongs(0);
     setWrong(null);
-    setReward(null);
+    setServed(null);
+    rewardId.current = newEventId("casual");
+  }
+
+  function loadNext(previousName: string) {
+    setTarget(randomTogetherTarget(previousName));
+    setPicks([]);
+    setWrongs(0);
+    setWrong(null);
+    setServed(null);
     rewardId.current = newEventId("casual");
   }
 
   useEffect(
     () => () => {
       if (wrongTimer.current) clearTimeout(wrongTimer.current);
+      if (nextTimer.current) clearTimeout(nextTimer.current);
     },
     [],
   );
 
   /* The recipe fixes the build order. A wrong tap only shakes the tile: there is
-     no clock and no penalty here. The fourth right tap finishes the drink. */
+     no clock and no penalty here. The last right tap serves the drink, pays the
+     points, and a new random drink starts by itself. */
   function pick(tile: TogetherIngredient) {
-    if (!target || reward) return;
-    const next = target.ingredients[picks.length];
-    if (next && next.name === tile.name) {
+    if (!target || served) return;
+    const next = nextTogetherStep(target, picks);
+    if (next && next === tile.name) {
       const nextPicks = [...picks, tile.name];
       setPicks(nextPicks);
-      if (nextPicks.length === target.ingredients.length) {
+      if (nextPicks.length >= target.ingredients.length) {
         const kind = casualKind(wrongs);
         const earned = pointsFor(kind);
-        setReward({ kind, points: earned, perfect: wrongs === 0 });
-        setSessionPoints((total) => total + earned);
-        setDrinksMade((total) => total + 1);
+        setServed({ points: earned, perfect: wrongs === 0, name: target.name });
+        setSessionPoints((totalPoints) => totalPoints + earned);
+        setDrinksMade((count) => count + 1);
         onEarnPoints?.(kind, rewardId.current);
+        const previousName = target.name;
+        if (nextTimer.current) clearTimeout(nextTimer.current);
+        nextTimer.current = setTimeout(() => {
+          nextTimer.current = null;
+          loadNext(previousName);
+        }, NEXT_DRINK_MS);
       }
       return;
     }
-    setWrongs((total) => total + 1);
+    setWrongs((count) => count + 1);
     setWrong(tile.name);
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
     wrongTimer.current = setTimeout(() => setWrong(null), 1100);
   }
 
-  // Pour the glass out and start the four picks again. Nothing is lost.
+  // Pour the glass out and start this drink again. Nothing is lost.
   function emptyGlass() {
-    if (reward) return;
+    if (served) return;
     setPicks([]);
     setWrong(null);
   }
 
-  // Back leaves the casual table for the Pour Together menu. Nothing is at stake.
+  // Back and Quit both leave the casual table for the Pour Together menu.
   if (backRef) {
     backRef.current = {
       step: onExit,
@@ -138,10 +168,18 @@ export function TogetherCasual({
           <p>Pour</p>
           <h1 id="together-casual-title">Pour Together</h1>
         </div>
-        <span className="together-live on" title="No clock and no rival">
+        <span className="together-live on" title="Endless casual pour">
           <i aria-hidden="true" />
           Casual
         </span>
+        <button
+          type="button"
+          className="together-leave together-quit"
+          onClick={onExit}
+          aria-label="Quit casual pour"
+        >
+          Quit
+        </button>
       </header>
 
       {!target ? (
@@ -154,23 +192,27 @@ export function TogetherCasual({
               <CasualIcon size={40} />
             </span>
             <h2>Casual pour</h2>
-            <p>Make drinks at your own pace. No clock, no pressure, no competition.</p>
+            <p>Endless random drinks. No clock, no pressure, no competition. Quit whenever you like.</p>
           </div>
           <button type="button" className="together-primary" onClick={begin}>
             Start pouring
           </button>
           <p className="together-note">
-            Every finished drink earns {POINTS.casual} points. No wrong taps adds{" "}
-            {POINTS["casual-perfect"] - POINTS.casual} bonus points. Spend points on community recipes.
+            Every finished drink earns {POINTS.casual} points, with a {POINTS["casual-perfect"] - POINTS.casual}{" "}
+            point bonus for a clean pour. A new drink starts by itself until you tap Quit.
           </p>
         </div>
       ) : (
         <>
           <div className="together-race-head">
             <div>
-              <p className="together-eyebrow">Make this drink</p>
+              <p className="together-eyebrow">
+                Make this drink{drinksMade > 0 ? ` · ${drinksMade} served` : ""}
+              </p>
               <h2>{target.name}</h2>
-              <span className="together-glass-name">{target.glass}</span>
+              <span className="together-glass-name">
+                {target.glass} · {total} {total === 1 ? "pour" : "pours"}
+              </span>
             </div>
             <div className="together-timer together-casual-points" aria-live="polite">
               <strong>{sessionPoints}</strong>
@@ -182,55 +224,47 @@ export function TogetherCasual({
             <LiveGlass
               glass={target.glass}
               picks={glassOf(picks)}
+              total={total}
               name="You"
-              note={picks.length === target.ingredients.length ? "Served" : `${picks.length} of ${target.ingredients.length}`}
+              note={picks.length >= total ? "Served" : `${picks.length} of ${total}`}
               active
-              onEmpty={!reward && picks.length > 0 ? emptyGlass : undefined}
+              onEmpty={!served && picks.length > 0 ? emptyGlass : undefined}
             />
           </div>
 
-          {reward ? (
-            <div className="together-result win together-casual-win" role="status">
-              <p className="together-eyebrow">Drink served</p>
-              <h2>{target.name} is ready!</h2>
-              <p className="together-times">
-                {reward.perfect
-                  ? "Clean pour: every tap was right."
-                  : `You made ${drinksMade} ${drinksMade === 1 ? "drink" : "drinks"} so far.`}
+          {served ? (
+            <div className="together-served" role="status" aria-live="polite">
+              <p className="together-served-title">
+                <span aria-hidden="true">✓</span> {served.name} is ready!
               </p>
-              <p className="together-points-earned">
-                +{reward.points} points
-                {reward.perfect ? <span> · perfect pour!</span> : null}
+              <p className="together-served-points">
+                +{served.points} points{served.perfect ? " · perfect pour!" : ""}
               </p>
-              <p className="together-note">
-                {sessionPoints} points earned this session. They are in the Earnings section of your profile.
-              </p>
-              <button type="button" className="together-primary" onClick={begin}>
-                Pour another
-              </button>
-              <button type="button" className="together-secondary together-result-back" onClick={onExit}>
-                Back to Pour Together
-              </button>
+              <p className="together-served-next">Next drink coming up…</p>
             </div>
           ) : (
             <>
               <ol className="together-recipe" aria-label="Build the drink in this order">
-                {target.ingredients.map((item, step) => {
-                  const done = picks[step] === item.name;
-                  const next = !done && item.name === nextStep;
+                {parts.map((part, step) => {
+                  const done = part.left === 0;
                   return (
-                    <li key={item.name} className={done ? "done" : next ? "next" : undefined}>
+                    <li key={part.name} className={done ? "done" : part.next ? "next" : undefined}>
                       <span className="together-step" aria-hidden="true">
                         {step + 1}
                       </span>
                       <span
                         className="together-dot"
-                        style={{ background: item.color }}
+                        style={{ background: part.color }}
                         aria-hidden="true"
                       />
-                      {item.name}
+                      {part.name}
+                      {part.count > 1 ? (
+                        <em className="together-mult">
+                          {part.done > 0 && !done ? `${part.done}/${part.count}` : `×${part.count}`}
+                        </em>
+                      ) : null}
                       {done ? <b aria-label="added">✓</b> : null}
-                      {next ? <b className="together-next">Next</b> : null}
+                      {part.next ? <b className="together-next">Next</b> : null}
                     </li>
                   );
                 })}
@@ -241,12 +275,18 @@ export function TogetherCasual({
                 </p>
               ) : null}
               <p className="together-pick-label">Tap them in order.</p>
-              <TogetherTileBar picks={picks} wrong={wrong} onPick={pick} className={wrong ? "shake" : undefined} />
             </>
           )}
+          <TogetherTileBar
+            picks={picks}
+            wrong={wrong}
+            onPick={pick}
+            counts={counts}
+            locked={Boolean(served)}
+            className={wrong ? "shake" : undefined}
+          />
         </>
       )}
     </section>
   );
 }
-
