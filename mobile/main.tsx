@@ -35,6 +35,23 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
 
 const params = new URLSearchParams(window.location.search);
 const search = cleanSearch(params.get("drink"), params.get("filter"));
+
+// A fresh start can ask for a game screen by name, such as when the standalone
+// Speed Pour page exits to the game selection screen. Read it once, then take
+// it out of the address so a reload returns to the normal start.
+type BootGame = "together" | "speed-pour";
+const gameParam = params.get("game");
+const bootGame: BootGame | null = gameParam === "together" || gameParam === "speed-pour" ? gameParam : null;
+if (bootGame) {
+  params.delete("game");
+  const query = params.toString();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+  );
+}
+
 const root = createRoot(document.getElementById("root")!);
 
 // The APK is already on the phone, so it goes straight to the app. The web build
@@ -45,13 +62,26 @@ const nativeApp = Boolean(
 );
 
 function AppRoot({ drink, filter }: { drink: string; filter: string }) {
-  const [browsing, setBrowsing] = useState(nativeApp);
-  if (!browsing) return <Welcome onContinue={() => setBrowsing(true)} />;
+  // A game link skips the landing page and goes straight to the account gate.
+  const [browsing, setBrowsing] = useState(nativeApp || Boolean(bootGame));
+  const [pendingGame, setPendingGame] = useState<BootGame | null>(null);
+  if (!browsing) {
+    return (
+      <Welcome
+        onContinue={() => setBrowsing(true)}
+        onSpeedPour={() => {
+          setPendingGame("speed-pour");
+          setBrowsing(true);
+        }}
+      />
+    );
+  }
   return (
     <AccountGate>
       <PourApp
         drinkId={drink}
         filter={filter}
+        initialGame={pendingGame ?? bootGame}
         onPick={(id) => go(id, filter)}
         onHome={() => go(PLAYGROUND_DRINK, filter)}
         onFilter={(next) => go(next === DEFAULT_FILTER ? PLAYGROUND_DRINK : drink, next)}

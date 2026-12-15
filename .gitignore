@@ -35,8 +35,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# The phone build's output and the Android toolchain's working files.
+# The phone build's output, the game test build and the Android toolchain's working files.
 mobile/www
+game-dist
 android/.gradle
 android/build
 android/app/build

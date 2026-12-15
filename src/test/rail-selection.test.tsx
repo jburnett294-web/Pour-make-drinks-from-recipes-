@@ -44,12 +44,7 @@ describe("rail selection", () => {
   it("marks only Community on its screen, and the playground is not left behind", () => {
     vi.useFakeTimers();
     renderApp();
-    // Community is a paid category: take the demo subscription so the click opens it.
-    fireEvent.click(railButton(/^Community$/));
-    fireEvent.click(screen.getAllByRole("button", { name: /^Subscribe for/i })[0]!);
-    act(() => {
-      vi.advanceTimersByTime(1300);
-    });
+    // Community is free: one tap opens it for a guest.
     fireEvent.click(railButton(/^Community$/));
     // The book fades out first, then Community fades in.
     act(() => {

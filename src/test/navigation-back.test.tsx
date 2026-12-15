@@ -180,8 +180,10 @@ describe("back-swipe navigation and sidebar transitions", () => {
   it("closes Pay modal and Mixology drawer step by step on back-swipe", async () => {
     renderApp();
 
-    // Tapping locked Community from Recipes opens Pay modal over Recipes.
-    fireEvent.click(railButton(/^Community$/));
+    // Tapping locked Boozy from Recipes opens the Pour Plus offer over Recipes.
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "Boozy" }),
+    );
     expect(document.querySelector(".modal.open")).toBeTruthy();
     expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
 

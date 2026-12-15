@@ -2,6 +2,8 @@
 // A signed-in person keeps their drinks on the server, so two phones see one bar.
 // Without an account the app still runs the old way: everything stays in this browser.
 
+import type { EarnKind, WalletInfo } from "./points";
+
 export type CloudUser = {
   id: string;
   name: string;
@@ -446,4 +448,30 @@ export async function refreshCommunity(): Promise<CloudDrink[]> {
   } catch {
     return cloudDrinksFromCache();
   }
+}
+
+/** The signed-in person's wallet: balance, bought recipes and earnings. */
+export async function fetchWallet(): Promise<WalletInfo> {
+  return request<WalletInfo>("/api/wallet");
+}
+
+/** Asks the server to bank one game reward. The server sets the amount by kind. */
+export async function claimPoints(
+  kind: EarnKind,
+  eventId: string,
+): Promise<{ wallet: WalletInfo; awarded: number }> {
+  return request<{ wallet: WalletInfo; awarded: number }>("/api/wallet/earn", {
+    method: "POST",
+    body: JSON.stringify({ kind, eventId }),
+  });
+}
+
+/** Buys one community recipe with points. The server pays its maker at once. */
+export async function buyMarketRecipe(
+  drinkId: string,
+): Promise<{ wallet: WalletInfo; creator: string; price: number }> {
+  return request<{ wallet: WalletInfo; creator: string; price: number }>("/api/market/buy", {
+    method: "POST",
+    body: JSON.stringify({ drinkId }),
+  });
 }

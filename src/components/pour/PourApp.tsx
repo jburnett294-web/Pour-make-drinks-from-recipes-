@@ -1,14 +1,15 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Hand, LogOut, Plus, Search } from "lucide-react";
+
+import { SpeedPour, type SpeedPourBackHandler } from "../../../game/SpeedPour";
 
 import {
   type Access,
-  SINGLE_RECIPE_PRICE,
   SUBSCRIPTION_PRICE,
   fillPercent,
   formatQty,
-  creatorEarnings,
   glassFor,
   isAlcoholic,
   isLocked,
@@ -43,14 +44,28 @@ import { ThemeSelect } from "@/components/pour/ThemeSelect";
 import { AdvancedAssistantError, requestAdvancedAnswer } from "@/lib/advanced-assistant";
 import { DEFAULT_FILTER, PLAYGROUND_DRINK, cleanSearch, showsPlayground } from "@/lib/pour-view";
 import {
+  buyMarketRecipe,
+  claimPoints,
   cloudDrinksFromCache,
   cloudUser,
+  fetchWallet,
   heartDrinkInCloud,
   recordDownloadInCloud,
   shareDrinkToCloud,
   signOut,
   type CloudDrink,
 } from "@/lib/cloud";
+import {
+  canAfford,
+  loadGuestWallet,
+  pointsShort,
+  RECIPE_PRICE,
+  saveGuestWallet,
+  walletAfterBuy,
+  walletAfterEarn,
+  type EarnKind,
+  type WalletInfo,
+} from "@/lib/points";
 import {
   CARBONATED,
   DIRTY_SODA_IDS,
@@ -62,6 +77,7 @@ import {
   type Recipe,
 } from "@/lib/recipes";
 import { CheersIcon, TogetherGame, type TogetherBackHandler } from "./Together";
+import { loadProfileIcon, PROFILE_ICONS, ProfileIcon, saveProfileIcon, type ProfileIconId } from "./ProfileIcons";
 
 // "paid" hides the chip from the book row; "locked" keeps it and asks for Pour Plus.
 type FilterOption = { id: string; label: string; paid: boolean; locked?: boolean; builtin?: boolean; sub?: string };
@@ -77,19 +93,17 @@ const FILTERS: FilterOption[] = [
   // A locked category needs Pour Plus, but it stays in the book's category row.
   { id: "boozy", label: "Boozy", paid: false, locked: true, builtin: true, sub: "With a kick" },
   { id: "seasonal", label: "Seasonal", paid: false, locked: true, builtin: true, sub: "Limited run" },
-  // It appears in the book only after the first community drink is bought.
-  { id: "purchased", label: "Purchased", paid: false, builtin: true, sub: "Recipes you bought" },
   { id: "alc", label: "Alcoholic", paid: true, builtin: true },
-  { id: "comm", label: "Community", paid: true, builtin: true },
+  // Community recipes are free: the screen opens for everyone, with no checkout.
+  { id: "comm", label: "Community", paid: false, builtin: true },
 ];
 // These are screens and the built-in drink categories, so they cannot be taken away.
-const LOCKED_FILTERS = new Set(["all", "comm", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal", "purchased"]);
+const LOCKED_FILTERS = new Set(["all", "comm", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal"]);
 // The sodas and the juices come with the free version, so they cannot be removed.
 const DEFAULT_RECIPE_IDS = FREE_DRINK_IDS;
 // A saved drink can go to these shelves, which come with Pour. Community,
-// Alcoholic, Purchased and Seasonal are screens or windows, not shelves.
+// Alcoholic and Seasonal are screens or windows, not shelves.
 const SAVE_BASE_CATEGORY_IDS = new Set(["healthy", "sweet", "sodas", "juices", "boozy"]);
-const money = (value: number) => `$${value.toFixed(2)}`;
 /** The drinks that come with Pour: the free book and each seasonal window. None can be removed. */
 const KEPT_RECIPE_IDS = new Set([
   ...Array.from(DEFAULT_RECIPE_IDS),
@@ -149,39 +163,6 @@ const unitFor = (unit: string): "oz" | "pinch" | "garnish" | "dash" | "piece" | 
   if (unit === "oz") return "oz";
   return "piece";
 };
-
-/**
- * A community recipe read with the builder's own bar list and rules: the same ounce
- * amounts, colours, glass and method the custom page would show for that drink.
- */
-function communityDrinkFromRecipe(recipe: Recipe): CommunityMadeDrink {
-  const ingredients = recipe.ing.map((item) => {
-    const bar = BAR_BY_LABEL.get(item.n);
-    const liquid = item.u === "ml";
-    const ounces = liquid ? Math.round((item.a / 29.5735) * 4) / 4 : 0;
-    return {
-      id: bar?.id ?? item.n.toLowerCase().replace(/\s+/g, "-"),
-      label: item.n,
-      color: item.c ?? bar?.color ?? "#E8D9B8",
-      ounces,
-      amount: liquid ? ounces : item.a,
-      unit: liquid ? ("oz" as const) : unitFor(item.u),
-    };
-  });
-  const totalOz = Math.round(ingredients.reduce((sum, item) => sum + item.ounces, 0) * 10) / 10;
-  const method = methodFor(
-    recipe.ing.map((item) => ({ category: BAR_BY_LABEL.get(item.n)?.category ?? "other" })),
-  );
-  return {
-    id: recipe.id,
-    name: recipe.name,
-    by: recipe.by ?? "the Pour team",
-    ingredients,
-    totalOz,
-    glass: glassFor(totalOz),
-    method,
-  };
-}
 
 function savedDrinkToRecipe(drink: CommunityMadeDrink): Recipe {
   const amounts = new Map<string, { label: string; color: string; ounces: number; amount: number; unit: "oz" | "pinch" | "garnish" | "dash" | "piece" | "cup" }>();
@@ -2034,7 +2015,7 @@ const BUBBLES = Array.from({ length: 16 }, (_, n) => {
   };
 });
 
-type PayMode = "sub" | "one";
+type PayMode = "sub";
 
 function HeartIcon({ filled }: { filled: boolean }) {
   return (
@@ -2056,15 +2037,6 @@ function ChevronUpIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 15l6-6 6 6" />
-    </svg>
-  );
-}
-
-function UserIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8.5" r="3.6" />
-      <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
     </svg>
   );
 }
@@ -2094,6 +2066,25 @@ function DownloadIcon() {
       <path d="M12 4v10" />
       <path d="m8 10 4 4 4-4" />
       <path d="M5 18h14" />
+    </svg>
+  );
+}
+
+/** A coin for the points wallet, the market price and the purchase receipt. */
+function CoinIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 7.4v9.2" />
+      <path d="M14.8 9.5c-.6-.8-1.7-1.2-2.9-1.2-1.6 0-2.8.8-2.8 2 0 2.7 5.8 1.2 5.8 3.9 0 1.2-1.3 2.1-3 2.1-1.3 0-2.4-.5-3-1.4" />
+    </svg>
+  );
+}
+
+function CheckIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m5 12.5 4.4 4.4L19 7.3" />
     </svg>
   );
 }
@@ -2290,8 +2281,6 @@ function Maker({
   recipe,
   oz,
   onToggleOz,
-  communityLocked = false,
-  onBuyCommunity,
   onRemove,
   liked = false,
   onToggleLike,
@@ -2300,8 +2289,6 @@ function Maker({
   recipe: Recipe;
   oz: boolean;
   onToggleOz: () => void;
-  communityLocked?: boolean;
-  onBuyCommunity?: () => void;
   // A saved drink can leave the book from this page.
   onRemove?: (() => void) | undefined;
   // A shared drink can be hearted, and its maker has a profile to open.
@@ -2498,21 +2485,6 @@ function Maker({
             </button>
           ) : null}
         </div>
-        {isCommunity && communityLocked ? (
-          <div className="community-recipe-lock">
-            <LockIcon size={30} />
-            <h3>Recipe locked</h3>
-            <p>
-              The steps and ingredients are hidden. Buy this community drink to see them and keep
-              it in your downloads.
-            </p>
-            <button type="button" className="buy" onClick={() => onBuyCommunity?.()}>
-              Buy &amp; download: {SINGLE_RECIPE_PRICE}
-            </button>
-            <p className="demo">This is a demo. No real payment is taken.</p>
-          </div>
-        ) : (
-          <>
         <h3>Steps</h3>
         <ul>
           {stepsHere.map((step, k) => {
@@ -2659,8 +2631,6 @@ function Maker({
             );
           })}
         </ul>
-          </>
-        )}
         {recipe.tag ? (
           <p className="advice">
             Wellness inspiration, not medical advice. Check with your doctor before changing your
@@ -2699,9 +2669,7 @@ function Maker({
 }
 
 function Locked({ recipe, onPay, onOpen }: { recipe: Recipe; onPay: (mode: PayMode) => void; onOpen: () => void }) {
-  const community = recipe.cat === "comm";
-  const subscriptionOnly = community;
-  // A drink marked free opens at once instead of asking for the one-off price.
+  // A drink marked free opens at once instead of asking for the subscription.
   if (recipe.free) {
     return (
       <>
@@ -2734,23 +2702,11 @@ function Locked({ recipe, onPay, onOpen }: { recipe: Recipe; onPay: (mode: PayMo
           </div>
           <div className="lockcard">
             <LockIcon />
-            <h3>{community ? "Community recipes are for members" : "Unlock this recipe"}</h3>
+            <h3>Unlock this recipe</h3>
             <button type="button" className="buy" onClick={() => onPay("sub")}>
               Subscribe: {SUBSCRIPTION_PRICE} a month
             </button>
-            <p className="opt">
-              {community
-                ? `Includes every alcoholic recipe too. Community downloads are ${SINGLE_RECIPE_PRICE} each. Cancel any time.`
-                : "All alcoholic recipes and the community board. Cancel any time."}
-            </p>
-            {subscriptionOnly ? null : (
-              <>
-                <button type="button" className="buy alt" onClick={() => onPay("one")}>
-                  Buy this recipe: {SINGLE_RECIPE_PRICE}
-                </button>
-                <p className="opt">Just {recipe.name}, yours to keep.</p>
-              </>
-            )}
+            <p className="opt">All recipes, including the full bar and Seasonal drinks. Cancel any time.</p>
             <p className="demo">This is a demo. No real payment is taken.</p>
           </div>
         </div>
@@ -2872,6 +2828,7 @@ export function PourApp({
   onHome,
   onFilter,
   onRecipes,
+  initialGame,
 }: {
   drinkId: string;
   filter: string;
@@ -2880,6 +2837,8 @@ export function PourApp({
   onFilter: (filter: string) => void;
   // One replace to the Recipes book's own address: no drink, the all filter.
   onRecipes?: () => void;
+  // Where a fresh start opens: the Pour Together game selection, or Speed Pour over it.
+  initialGame?: "together" | "speed-pour" | null | undefined;
 }) {
   // Categories you keep yourself, in this browser.
   const [customCategories, setCustomCategories] = useState<CustomCategory[]>([]);
@@ -2917,7 +2876,9 @@ export function PourApp({
   // A recipe pinned to the side menu, waiting for a yes before it comes off.
   const [recipeToUnpin, setRecipeToUnpin] = useState<{ id: string; name: string } | null>(null);
   const [communityOpen, setCommunityOpen] = useState(false);
-  const [togetherOpen, setTogetherOpen] = useState(false);
+  const [togetherOpen, setTogetherOpen] = useState(initialGame === "together" || initialGame === "speed-pour");
+  // Speed Pour runs inside the main app, over the game selection menu.
+  const [speedPourOpen, setSpeedPourOpen] = useState(initialGame === "speed-pour");
   // A drink opened from Community goes back there, not to the recipe book.
   const [openedFromCommunity, setOpenedFromCommunity] = useState(() => startsOnDrink && filter === "comm");
   // A drink opened from the recipe book goes back to the book.
@@ -2926,6 +2887,14 @@ export function PourApp({
   const [openedFromBookMenu, setOpenedFromBookMenu] = useState(false);
   // The profile sits on the Community screen, to the right of its heading.
   const [profileOpen, setProfileOpen] = useState(false);
+  // The community market: the recipe being bought, and the fun receipt after.
+  const [marketTargetId, setMarketTargetId] = useState<string | null>(null);
+  const [marketStage, setMarketStage] = useState<"confirm" | "buying" | "done">("confirm");
+  const [marketError, setMarketError] = useState<string | null>(null);
+  const [marketReceipt, setMarketReceipt] = useState<{ creator: string; points: number } | null>(null);
+  // Pour points. A guest keeps a wallet in this browser; a signed-in person's
+  // wallet lives on the server, so recipe sales reach the maker's wallet.
+  const [wallet, setWallet] = useState<WalletInfo>(() => loadGuestWallet());
   // A shared drink's maker has a small public profile of their own.
   const [creatorHandle, setCreatorHandle] = useState<string | null>(null);
   const creatorDialogRef = useRef<HTMLDivElement>(null);
@@ -2938,6 +2907,8 @@ export function PourApp({
     const user = cloudUser();
     return user?.name?.trim() || user?.handle || "Guest";
   });
+  // The profile picture is kept in this browser; Speed Pour reads the same saved pick.
+  const [profilePic, setProfilePic] = useState<ProfileIconId>(() => loadProfileIcon());
   const profilePageRef = useRef<HTMLDivElement>(null);
   const [ingredientsMenuOpen, setIngredientsMenuOpen] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -3053,26 +3024,6 @@ export function PourApp({
   const [pinSearch, setPinSearch] = useState("");
   const [min, setMin] = useState(true);
   const [access, setAccess] = useState<Access>({ unlocked: false, owned: [] });
-  // A community drink's steps and ingredients stay hidden until it is bought. Your own
-  // saved and shared mixes are not charged, and an existing download stays unlocked.
-  const communityDetailDrink = selectedMadeDrink
-    ? personalMadeDrinks.some((drink) => drink.id === selectedMadeDrink.id) ||
-      selectedMadeDrink.by === "You" ||
-      Boolean(cloudAccount && selectedMadeDrink.by === `@${cloudAccount.handle}`)
-      ? null
-      : selectedMadeDrink
-    : recipe.cat === "comm"
-      ? communityDrinkFromRecipe(recipe)
-      : null;
-  const communityDetailOwned = communityDetailDrink
-    ? access.owned.includes(communityDetailDrink.id) ||
-      downloadedDrinks.some((drink) => drink.id === communityDetailDrink.id)
-    : false;
-  const communityRecipeLocked = Boolean(communityDetailDrink && !communityDetailOwned);
-  // A community drink the reader has bought. It is theirs: it leaves the board, it
-  // opens without the membership wall, and it cannot be removed.
-  const isBoughtCommunityDrink = (id: string) =>
-    access.owned.includes(id) || downloadedDrinks.some((kept) => kept.id === id);
   // The Seasonal category follows the calendar. A resume checks the date again, so a
   // new window swaps the ten drinks without a restart.
   const [seasonalNow, setSeasonalNow] = useState(() => new Date());
@@ -3093,11 +3044,13 @@ export function PourApp({
     | { kind: "maker"; handle: string }
     | { kind: "profile" }
     | { kind: "pay"; mode: PayMode }
+    | { kind: "market"; drinkId: string }
     | { kind: "pinPicker" }
     | { kind: "unpinCustom"; drink: CommunityMadeDrink }
     | { kind: "unpinRecipe"; recipe: { id: string; name: string } }
     | { kind: "ingredientsMenu" }
-    | { kind: "saveDialog" };
+    | { kind: "saveDialog" }
+    | { kind: "speedPour" };
   type PourNavSnapshot = {
     sessionId: string;
     seq: number;
@@ -3122,7 +3075,9 @@ export function PourApp({
       : customOpen
         ? "playground"
         : "drink";
-  const currentOverlay: PourOverlay = creatorHandle
+  const currentOverlay: PourOverlay = speedPourOpen
+    ? { kind: "speedPour" }
+    : creatorHandle
     ? { kind: "maker", handle: creatorHandle }
     : customDrinkToUnpin
       ? { kind: "unpinCustom", drink: customDrinkToUnpin }
@@ -3132,13 +3087,15 @@ export function PourApp({
         ? { kind: "pinPicker" }
         : pay
           ? { kind: "pay", mode: pay }
-          : profileOpen
-            ? { kind: "profile" }
-            : saveDialogOpen
-              ? { kind: "saveDialog" }
-              : ingredientsMenuOpen
-                ? { kind: "ingredientsMenu" }
-                : null;
+          : marketTargetId
+            ? { kind: "market", drinkId: marketTargetId }
+            : profileOpen
+              ? { kind: "profile" }
+              : saveDialogOpen
+                ? { kind: "saveDialog" }
+                : ingredientsMenuOpen
+                  ? { kind: "ingredientsMenu" }
+                  : null;
 
   const currentDraftRef = useRef<PourNavDraft>({
     screen: currentScreen,
@@ -3408,6 +3365,36 @@ export function PourApp({
     popNavIfTop((top) => top.overlay?.kind === "pay");
   }, [popNavIfTop]);
 
+  const closeMarket = useCallback(() => {
+    setMarketTargetId(null);
+    setMarketStage("confirm");
+    setMarketError(null);
+    setMarketReceipt(null);
+    popNavIfTop((top) => top.overlay?.kind === "market");
+  }, [popNavIfTop]);
+
+  // Quitting Speed Pour closes the game layer and lands back on the game
+  // selection screen (Pour Together), never on the website's download page.
+  const exitSpeedPour = () => {
+    setSpeedPourOpen(false);
+    if (!popNavIfTop((top) => top.overlay?.kind === "speedPour")) {
+      // The boot entry has nothing under it: drop the overlay in place.
+      if (navStackRef.current[navSeqRef.current]?.overlay?.kind === "speedPour") {
+        replaceNav({ overlay: null });
+      }
+    }
+  };
+
+  const openSpeedPour = () => {
+    cancelBookGather();
+    setSideOpen(false);
+    setListOpen(false);
+    setPinPickerOpen(false);
+    setProfileOpen(false);
+    setSpeedPourOpen(true);
+    pushNav({ overlay: { kind: "speedPour" } });
+  };
+
   const closeIngredientsModal = useCallback((open: boolean) => {
     setIngredientsMenuOpen(open);
     if (open) {
@@ -3632,6 +3619,10 @@ export function PourApp({
         closeCreatorProfile();
         return;
       }
+      if (marketTargetId) {
+        closeMarket();
+        return;
+      }
       if (pay) {
         closePayModal();
         return;
@@ -3642,7 +3633,7 @@ export function PourApp({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [customDrinkToUnpin, recipeToUnpin, pinPickerOpen, creatorHandle, pay, profileOpen, closePinPickerPanel, closeCreatorProfile, closePayModal, closeProfilePanel, popNavIfTop]);
+  }, [customDrinkToUnpin, recipeToUnpin, pinPickerOpen, creatorHandle, marketTargetId, pay, profileOpen, closePinPickerPanel, closeCreatorProfile, closeMarket, closePayModal, closeProfilePanel, popNavIfTop]);
 
   useEffect(() => {
     if (!listOpen) return;
@@ -3841,18 +3832,6 @@ export function PourApp({
     });
   };
 
-  const removeDownloadedDrink = (id: string) => {
-    setDownloadedDrinks((current) => {
-      const next = current.filter((entry) => entry.id !== id);
-      try {
-        localStorage.setItem("pourDownloaded", JSON.stringify(next));
-      } catch {
-        // Nothing to persist if storage is unavailable.
-      }
-      return next;
-    });
-  };
-
   const savePersonalDrink = (drink: CommunityMadeDrink) => {
     setPersonalMadeDrinks((current) => {
       const next = [drink, ...current];
@@ -3892,6 +3871,52 @@ export function PourApp({
     });
   };
 
+  // The wallet follows the account: a signed-in person's wallet is on the
+  // server, a guest's wallet is in this browser. Opening the profile refreshes
+  // it, so recipe sales show up without a reload.
+  const refreshWallet = useCallback(async () => {
+    if (!cloudAccount) {
+      setWallet(loadGuestWallet());
+      return;
+    }
+    try {
+      setWallet(await fetchWallet());
+    } catch {
+      // Keep the last known balance when the server cannot answer.
+    }
+  }, [cloudAccount]);
+
+  useEffect(() => {
+    if (!cloudAccount) return;
+    void refreshWallet();
+  }, [cloudAccount, refreshWallet]);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    void refreshWallet();
+  }, [profileOpen, refreshWallet]);
+
+  // One game reward goes to the wallet. A guest banks it here at once; for a
+  // signed-in person the server adds it once per reward id.
+  const earnPoints = useCallback(
+    (kind: EarnKind, eventId: string) => {
+      if (!cloudAccount) {
+        setWallet((current) => {
+          const next = walletAfterEarn(current, kind);
+          saveGuestWallet(next);
+          return next;
+        });
+        return;
+      }
+      void claimPoints(kind, eventId)
+        .then(({ wallet: next }) => setWallet(next))
+        .catch(() => {
+          // A failed claim leaves the wallet as it was.
+        });
+    },
+    [cloudAccount],
+  );
+
   const openPay = (mode: PayMode) => {
     setProcessing(false);
     setPay(mode);
@@ -3899,24 +3924,12 @@ export function PourApp({
   };
 
   const confirmPay = () => {
-    const mode = pay;
-    // Simulated checkout: no billing provider, purchases are stored locally.
-    const communityPurchase = communityDetailDrink;
-    const id = communityPurchase?.id ?? recipe.id;
+    // Simulated checkout: no billing provider, the subscription is stored locally.
     setProcessing(true);
     payTimer.current = setTimeout(() => {
       payTimer.current = null;
-      setAccess((a) => {
-        if (mode === "sub") {
-          store("pourPlus", "1");
-          return { ...a, unlocked: true };
-        }
-        if (a.owned.includes(id)) return a;
-        const owned = [...a.owned, id];
-        store("pourOwned", JSON.stringify(owned));
-        return { ...a, owned };
-      });
-      if (mode !== "sub" && communityPurchase) downloadCommunityDrink(communityPurchase);
+      store("pourPlus", "1");
+      setAccess((a) => ({ ...a, unlocked: true }));
       setPay(null);
       setProcessing(false);
       popNavIfTop((top) => top.overlay?.kind === "pay");
@@ -4267,11 +4280,22 @@ export function PourApp({
     interceptHistoryBack: () => false,
     dismiss: () => {},
   });
+  // Speed Pour does the same for its own exit prompt.
+  const speedPourBackRef = useRef<SpeedPourBackHandler>({
+    step: () => {},
+    interceptHistoryBack: () => false,
+  });
   // One list of every layer above a category's first window, the top one first.
   // The back step closes the first open layer here. The Recipes reset clears all of
   // them. Add a new layer here once, and both paths know it.
   type Layer = { open: boolean; close: () => void; clear?: () => void };
   const layersAbove: Layer[] = [
+    {
+      // Speed Pour covers the games menu. A back step asks the game first.
+      open: speedPourOpen,
+      close: () => speedPourBackRef.current.step(),
+      clear: () => setSpeedPourOpen(false),
+    },
     {
       open: Boolean(customDrinkToUnpin || recipeToUnpin),
       close: () => {
@@ -4297,6 +4321,16 @@ export function PourApp({
       open: Boolean(pay),
       close: () => closePayModal(),
       clear: () => setPay(null),
+    },
+    {
+      open: Boolean(marketTargetId),
+      close: () => closeMarket(),
+      clear: () => {
+        setMarketTargetId(null);
+        setMarketStage("confirm");
+        setMarketError(null);
+        setMarketReceipt(null);
+      },
     },
     {
       open: saveDialogOpen,
@@ -4375,6 +4409,16 @@ export function PourApp({
       pendingBackStepsRef.current -= 1;
       return;
     }
+    // A live Speed Pour shift catches the browser back step, asks first, and puts
+    // its own history entry back, so the next step asks again.
+    if (speedPourOpen && speedPourBackRef.current.interceptHistoryBack()) {
+      const top = navStackRef.current[navSeqRef.current];
+      if (top && top.overlay?.kind === "speedPour") {
+        writeHistoryEntry("pushState", { ...top, seq: top.seq });
+        speedPourBackRef.current.step();
+        return;
+      }
+    }
     // A live room or race catches the browser back step, asks first, and puts its
     // own history entry back, so the next step asks again.
     if (togetherOpen && togetherBackRef.current.interceptHistoryBack()) {
@@ -4409,8 +4453,10 @@ export function PourApp({
     setRecipeToUnpin(incoming.overlay?.kind === "unpinRecipe" ? incoming.overlay.recipe : null);
     setPinPickerOpen(incoming.overlay?.kind === "pinPicker");
     setPay(incoming.overlay?.kind === "pay" ? incoming.overlay.mode : null);
+    setMarketTargetId(incoming.overlay?.kind === "market" ? incoming.overlay.drinkId : null);
     setCreatorHandle(incoming.overlay?.kind === "maker" ? incoming.overlay.handle : null);
     setProfileOpen(incoming.overlay?.kind === "profile");
+    setSpeedPourOpen(incoming.overlay?.kind === "speedPour");
     setSaveDialogOpen(incoming.overlay?.kind === "saveDialog");
     setIngredientsMenuOpen(incoming.overlay?.kind === "ingredientsMenu");
 
@@ -4525,8 +4571,8 @@ export function PourApp({
       return;
     }
     const selectedRecipe = RECIPES.find((item) => item.id === id);
-    // Community and Seasonal drinks ask for Pour Plus before the glass shows.
-    if (selectedRecipe && !access.unlocked && needsSubscription(selectedRecipe) && !isBoughtCommunityDrink(selectedRecipe.id)) {
+    // Seasonal drinks ask for Pour Plus before the glass shows. Community drinks are free.
+    if (selectedRecipe && !access.unlocked && needsSubscription(selectedRecipe)) {
       setListOpen(false);
       openPay("sub");
       return;
@@ -4608,7 +4654,6 @@ export function PourApp({
     .map((id) => RECIPES.find((entry) => entry.id === id))
     .filter((entry): entry is Recipe => Boolean(entry && inSeason(entry)));
 
-  const subscription = pay === "sub";
   const anyPurchase = access.unlocked || access.owned.length > 0;
   // Everything the community has to offer, in one ranked list. The named recipes start
   // with a score of their own so they rank above a fresh mix; a heart moves a drink up.
@@ -4621,8 +4666,7 @@ export function PourApp({
     base: Math.max(0, drink.likes - (likedDrinks.includes(drink.id) ? 1 : 0)),
     keptBy: drink.downloads,
     added: drink.addedAt,
-    locked: !access.unlocked,
-    open: () => openMadeDrink(drink),
+    open: () => openMadeDrink(drink, true),
   }));
   const communityEntries = [
     ...cloudCommunityEntries,
@@ -4635,8 +4679,7 @@ export function PourApp({
       keptBy: 0,
       // Ids are minted from Date.now(), so a shared mix sorts by when it arrived.
       added: Number(drink.id.split("-")[0]) || HOUSE_ADDED,
-      locked: !access.unlocked,
-      open: () => openMadeDrink(drink),
+      open: () => openMadeDrink(drink, true),
     })),
   ]
     .map((entry) => ({ ...entry, likes: entry.base + (likedDrinks.includes(entry.id) ? 1 : 0) }));
@@ -4644,6 +4687,88 @@ export function PourApp({
   // counts one more, so the number moves with your own shelf.
   const downloadsFor = (entry: { id: string; keptBy: number }) =>
     entry.keptBy + (downloadedDrinks.some((kept) => kept.id === entry.id) ? 1 : 0);
+
+  // The community market. A recipe is yours when you bought it, kept it from an
+  // older build, or shared it yourself. Every recipe costs the same in points.
+  const ownsMarketRecipe = (id: string) =>
+    wallet.bought.includes(id) ||
+    downloadedDrinks.some((kept) => kept.id === id) ||
+    mySharedDrinks.some((drink) => drink.id === id);
+  const marketEntry = marketTargetId
+    ? communityEntries.find((entry) => entry.id === marketTargetId) ?? null
+    : null;
+
+  const openMarket = (drinkId: string) => {
+    setMarketTargetId(drinkId);
+    setMarketStage("confirm");
+    setMarketError(null);
+    setMarketReceipt(null);
+    pushNav({ overlay: { kind: "market", drinkId } });
+  };
+
+  const confirmMarketBuy = async () => {
+    if (!marketEntry || marketStage === "buying") return;
+    const entry = marketEntry;
+    const creator = entry.by ?? "a guest";
+    if (ownsMarketRecipe(entry.id) || !canAfford(wallet.points)) return;
+    setMarketError(null);
+    if (cloudAccount && entry.id.startsWith("cloud-")) {
+      setMarketStage("buying");
+      try {
+        const answer = await buyMarketRecipe(entry.id);
+        setWallet(answer.wallet);
+        downloadCommunityDrink(entry);
+        setMarketReceipt({ creator: answer.creator, points: answer.price });
+        setMarketStage("done");
+      } catch (reason) {
+        setMarketStage("confirm");
+        setMarketError(
+          reason instanceof Error ? reason.message : "The purchase did not go through. Try again.",
+        );
+      }
+      return;
+    }
+    // A guest buys with the wallet in this browser.
+    const next = walletAfterBuy(wallet, entry.id);
+    if (!next) {
+      setMarketError(`You need ${pointsShort(wallet.points)} more points for this recipe.`);
+      return;
+    }
+    saveGuestWallet(next);
+    setWallet(next);
+    downloadCommunityDrink(entry);
+    setMarketReceipt({ creator, points: RECIPE_PRICE });
+    setMarketStage("done");
+  };
+
+  // From an empty wallet: close the market and open the games to earn points.
+  const goEarnPoints = () => {
+    closeMarket();
+    closeCommunity();
+    setProfileOpen(false);
+    cancelBookGather();
+    setSideOpen(false);
+    setListOpen(false);
+    setPinPickerOpen(false);
+    setTogetherOpen(true);
+    setAllDrinksOpen(false);
+    setBookListOpen(false);
+    setSelectedMadeDrink(null);
+    setOpenedFromCommunity(false);
+    setOpenedFromBook(false);
+    setOpenedFromBookMenu(false);
+    pushNav({
+      screen: "together",
+      filter: activeFilter,
+      bookListOpen: false,
+      drinkId: activeDrinkId,
+      selectedMadeDrink: null,
+      openedFromCommunity: false,
+      openedFromBook: false,
+      openedFromBookMenu: false,
+      overlay: null,
+    });
+  };
   // A public maker profile holds their shared drinks, the hearts those drinks have,
   // and the downloads they have earned. It is read-only.
   const creatorDrinks = creatorHandle
@@ -4677,9 +4802,8 @@ export function PourApp({
         : communitySort === "rising"
           ? communityRising
           : communityLoved;
-  // A drink you bought is yours, so it leaves the board: the board lists only what is
-  // still out there to get. A drink you shared yourself stays, since it was not bought.
-  const communityListed = communityOrdered.filter((entry) => !isBoughtCommunityDrink(entry.id));
+  // Every shared drink stays on the board, whether or not it is already in your downloads.
+  const communityListed = communityOrdered;
   // A search matches the drink's name or the handle of the person who shared it,
   // so a name finds a drink and a handle finds everything that person shared.
   const communityQuery = communitySearch.trim().toLowerCase();
@@ -4687,48 +4811,28 @@ export function PourApp({
     ? communityListed.filter((entry) => `${entry.name} ${entry.by ?? ""}`.toLowerCase().includes(communityQuery))
     : communityListed;
   const communityBoard = communityMatches.slice(0, communityShown);
-  // What other people did with the drinks you shared: how many bought each one,
-  // and what that earned. The count is the same crowd number the board shows.
-  const servedDrinks = communityEntries
+  // How many people downloaded the drinks you shared. Community drinks are free,
+  // so there are no sales to count.
+  const servedCount = communityEntries
     .filter((entry) => mySharedDrinks.some((drink) => drink.id === entry.id))
-    .map((entry) => ({
-      id: entry.id,
-      name: entry.name,
-      buyers: entry.keptBy,
-      earned: creatorEarnings(entry.keptBy),
-    }))
-    .sort((a, b) => b.buyers - a.buyers || a.name.localeCompare(b.name));
-  const servedCount = servedDrinks.reduce((sum, drink) => sum + drink.buyers, 0);
-  const servedEarned = servedDrinks.reduce((sum, drink) => sum + drink.earned, 0);
+    .reduce((sum, entry) => sum + entry.keptBy, 0);
   // The hearts other people gave the drinks you shared, as the board counts them.
   const receivedLikes = communityEntries
     .filter((entry) => mySharedDrinks.some((drink) => drink.id === entry.id))
     .reduce((sum, entry) => sum + entry.likes, 0);
 
-  // The community drinks you bought join the book, in their own category.
-  const purchasedBookRecipes = useMemo(
-    () => RECIPES.filter((drink) => drink.cat === "comm" && isBoughtCommunityDrink(drink.id)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [access.owned, downloadedDrinks],
-  );
-  // The book holds the drinks that come with Pour, the community drinks you bought,
-  // plus the drinks you save yourself.
+  // The book holds the drinks that come with Pour, plus the drinks you save yourself.
   const bookRecipes = useMemo(
     () => [
       ...RECIPES.filter((drink) => FREE_DRINK_IDS.has(drink.id)),
-      ...purchasedBookRecipes,
       ...personalMadeDrinks.map((drink) => savedDrinkToRecipe(drink)),
     ],
-    [personalMadeDrinks, purchasedBookRecipes],
+    [personalMadeDrinks],
   );
   // The free drinks lead, then anything else that cannot be removed, then your
   // removable drinks. Every book list uses this order.
   const bookDrinkRank = (item: Recipe) =>
-    DEFAULT_RECIPE_IDS.has(item.id)
-      ? 0
-      : KEPT_RECIPE_IDS.has(item.id) || isBoughtCommunityDrink(item.id)
-        ? 1
-        : 2;
+    DEFAULT_RECIPE_IDS.has(item.id) ? 0 : KEPT_RECIPE_IDS.has(item.id) ? 1 : 2;
   // What the drink picker lists: the book's drinks, narrowed by the search beside its heading.
   const pinQuery = pinSearch.trim().toLowerCase();
   const pickerRecipes = [...bookRecipes]
@@ -4774,14 +4878,13 @@ export function PourApp({
       const cocktails = RECIPES.filter((item) => ICONIC_COCKTAIL_IDS.has(item.id) && isVisible(item.id));
       return [...cocktails, ...bookRecipes.filter((item) => matchesFilter(item, "boozy") && isVisible(item.id))];
     }
-    if (bookFilter === "purchased") return purchasedBookRecipes;
     if (bookFilter === "all") return bookRecipes.filter((item) => isVisible(item.id));
     return bookRecipes.filter((item) => {
       if (!isVisible(item.id)) return false;
       const shelf = personalShelves.get(item.id);
       return shelf ? shelf === bookFilter : matchesFilter(item, bookFilter);
     });
-  }, [bookRecipes, customCategory, bookFilter, removedRecipeIds, seasonalNow, purchasedBookRecipes, personalShelves]);
+  }, [bookRecipes, customCategory, bookFilter, removedRecipeIds, seasonalNow, personalShelves]);
   // Healthy, Sweet and Boozy show the drinks the free app comes with first, then anything
   // else that belongs there.
   const CHARACTER_CATEGORIES = ["healthy", "sweet", "boozy"];
@@ -4821,10 +4924,8 @@ export function PourApp({
   const bookCategoryLabel = customCategory?.label ?? bookCategoryOption?.label ?? "All drinks";
   const bookCategorySub = customCategory ? "Yours" : bookCategoryOption?.sub ?? "Every recipe";
   // The book's honeycomb, split around the drink list that sits between Sweet and Sodas.
-  const bookBubbles = allFilters
-    .filter((f) => !f.paid)
-    // Purchased shows only once the reader has bought a community drink.
-    .filter((f) => f.id !== "purchased" || purchasedBookRecipes.length > 0);
+  // The book's honeycomb holds the drink shelves; Community and Alcoholic are screens of their own.
+  const bookBubbles = allFilters.filter((f) => !f.paid && f.id !== "comm");
   const renderBookBubble = (f: (typeof FILTERS)[number]) => {
     const mine = !f.builtin;
     const count = mine ? customCategories.find((c) => c.id === f.id)?.members.length ?? 0 : 0;
@@ -4939,18 +5040,13 @@ export function PourApp({
         }}
       >
         <div className="mbox">
-          <h2 id="pay-title">{subscription ? "Pour Plus" : communityDetailDrink?.name ?? recipe.name}</h2>
+          <h2 id="pay-title">Pour Plus</h2>
           <p className="price">
-            {subscription ? SUBSCRIPTION_PRICE : SINGLE_RECIPE_PRICE}{" "}
-            <small>{subscription ? "per month" : "one time"}</small>
+            {SUBSCRIPTION_PRICE} <small>per month</small>
           </p>
           <p className="mmsg">
-            {subscription
-              ? `Unlock every alcoholic recipe and the community board. Community downloads are ${SINGLE_RECIPE_PRICE} each. Cancel any time. `
-              : communityDetailDrink
-                ? "Buy this community drink once to see its steps and ingredients, and keep it in your downloads. "
-                : "Keep this recipe for good. "}
-            This is a demo checkout, so no real payment is taken.
+            Unlock every alcoholic and Seasonal recipe, the Boozy and Alcoholic sections, and the advanced
+            helper. Cancel any time. This is a demo checkout, so no real payment is taken.
           </p>
           <div className="mrow">
             <button type="button" className="chip" onClick={closePayModal}>
@@ -4963,15 +5059,110 @@ export function PourApp({
               disabled={processing}
               onClick={confirmPay}
             >
-              {processing
-                ? "Processing…"
-                : subscription
-                  ? `Subscribe for ${SUBSCRIPTION_PRICE}/mo (demo)`
-                  : `Buy for ${SINGLE_RECIPE_PRICE} (demo)`}
+              {processing ? "Processing…" : `Subscribe for ${SUBSCRIPTION_PRICE}/mo (demo)`}
             </button>
           </div>
         </div>
       </div>
+
+      {marketEntry ? (
+        <div
+          className="modal open market-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="market-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && marketStage !== "buying") closeMarket();
+          }}
+        >
+          <div className="mbox market-box">
+            {marketStage === "done" && marketReceipt ? (
+              <div className="market-win" role="status">
+                <p className="market-kicker">Community market</p>
+                <h2 id="market-title">Recipe unlocked!</h2>
+                <div className="market-burst" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <span className="market-coin">+{marketReceipt.points}</span>
+                </div>
+                <p className="market-win-name">{marketEntry.name} is now on your shelf.</p>
+                <p className="market-receipt">
+                  <CoinIcon /> {marketReceipt.points} points sent to {marketReceipt.creator}
+                </p>
+                <p className="mmsg">
+                  Every purchase pays the recipe's maker. Enjoy your pour, and thank {marketReceipt.creator} for sharing.
+                </p>
+                <div className="mrow">
+                  <button type="button" className="buy market-done" onClick={closeMarket}>
+                    Keep browsing
+                  </button>
+                </div>
+              </div>
+            ) : (
+              (() => {
+                const owned = ownsMarketRecipe(marketEntry.id);
+                const affordable = canAfford(wallet.points);
+                const madeBy = marketEntry.by ?? "a guest";
+                const short = pointsShort(wallet.points);
+                return (
+                  <>
+                    <p className="market-kicker">Community market</p>
+                    <h2 id="market-title">{marketEntry.name}</h2>
+                    <p className="market-by">by {madeBy}</p>
+                    <p className="market-price">
+                      <CoinIcon /> {RECIPE_PRICE} <small>points</small>
+                    </p>
+                    <p className="mmsg">
+                      {owned
+                        ? "This recipe is already yours."
+                        : `All ${RECIPE_PRICE} points go to ${madeBy}. You have ${wallet.points} points in your wallet.`}
+                    </p>
+                    {!owned && !affordable ? (
+                      <p className="market-error" role="alert">
+                        You need {short} more points. Play a game to earn points, then come back.
+                      </p>
+                    ) : null}
+                    {marketError ? (
+                      <p className="market-error" role="alert">
+                        {marketError}
+                      </p>
+                    ) : null}
+                    <div className="mrow">
+                      <button
+                        type="button"
+                        className="chip"
+                        onClick={closeMarket}
+                        disabled={marketStage === "buying"}
+                      >
+                        Keep browsing
+                      </button>
+                      {owned ? (
+                        <button type="button" className="buy" onClick={closeMarket}>
+                          Keep browsing
+                        </button>
+                      ) : affordable ? (
+                        <button
+                          type="button"
+                          className="buy"
+                          disabled={marketStage === "buying"}
+                          onClick={() => void confirmMarketBuy()}
+                        >
+                          {marketStage === "buying" ? "Sending points…" : `Buy for ${RECIPE_PRICE} points`}
+                        </button>
+                      ) : (
+                        <button type="button" className="buy market-earn" onClick={goEarnPoints}>
+                          Earn points
+                        </button>
+                      )}
+                    </div>
+                  </>
+                );
+              })()
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {creatorHandle ? (
         <div
@@ -5077,6 +5268,14 @@ export function PourApp({
               <p>Pour</p>
               <h1 id="community-title">Community recipes</h1>
               <span>Drinks shared by the community</span>
+              <p className="community-market-note">
+                Community market: every recipe costs {RECIPE_PRICE} points, and all {RECIPE_PRICE} go to its maker.
+              </p>
+              <div className="community-wallet" aria-label={`Your wallet: ${wallet.points} points`}>
+                <CoinIcon />
+                <strong>{wallet.points}</strong>
+                <span>points</span>
+              </div>
             </header>
             <section className="community-top-rated" aria-labelledby="community-top-title">
               <h2 id="community-top-title">
@@ -5166,10 +5365,7 @@ export function PourApp({
                 ) : null}
                 {communityBoard.map((entry, index) => {
                   const liked = likedDrinks.includes(entry.id);
-                  const downloaded = downloadedDrinks.some((kept) => kept.id === entry.id);
-                  const owned = downloaded || entry.by === "You" || access.owned.includes(entry.id);
-                  // A bought drink shows no download button, even if its row is shown.
-                  const bought = isBoughtCommunityDrink(entry.id);
+                  const owned = ownsMarketRecipe(entry.id);
                   const by = entry.by ?? "a guest";
                   return (
                     <div key={entry.id} className="community-made-row community-top-row">
@@ -5193,10 +5389,11 @@ export function PourApp({
                           >
                             {handleInitials(by)}
                           </span>
-                          {entry.locked ? <LockIcon /> : null}
                         </span>
                         <strong className="community-name">{entry.name}</strong>
-                        <span className="community-user">{by}</span>
+                        <span className="community-user">
+                          {by} · {downloadsFor(entry)} kept
+                        </span>
                       </button>
                       <div className="community-row-actions">
                         <button
@@ -5210,29 +5407,28 @@ export function PourApp({
                           <HeartIcon filled={liked} />
                           <span>{entry.likes}</span>
                         </button>
-                        {bought ? null : (
                         <button
                           type="button"
-                          className={downloaded ? "download-drink selected" : owned ? "download-drink" : "download-drink locked"}
-                          aria-pressed={downloaded}
-                          aria-label={
-                            downloaded
-                              ? `Remove ${entry.name} from downloaded drinks`
-                              : owned
-                                ? `Download ${entry.name}`
-                                : `Buy ${entry.name} for ${SINGLE_RECIPE_PRICE}`
+                          className={
+                            owned
+                              ? "market-buy owned"
+                              : canAfford(wallet.points)
+                                ? "market-buy"
+                                : "market-buy short"
                           }
-                          title={downloaded ? "On your shelf" : owned ? "Download to your shelf" : `Buy for ${SINGLE_RECIPE_PRICE} to download`}
-                          onClick={() => {
-                            if (downloaded) removeDownloadedDrink(entry.id);
-                            else if (owned) downloadCommunityDrink(entry);
-                            else entry.open();
-                          }}
+                          aria-pressed={owned}
+                          aria-label={
+                            owned
+                              ? `${entry.name} is in your recipes`
+                              : `Buy ${entry.name} for ${RECIPE_PRICE} points`
+                          }
+                          title={owned ? "In your recipes" : `Buy for ${RECIPE_PRICE} points`}
+                          disabled={owned}
+                          onClick={() => openMarket(entry.id)}
                         >
-                          {owned ? <DownloadIcon /> : <LockIcon />}
-                          <span>{downloadsFor(entry)}</span>
+                          {owned ? <CheckIcon /> : <CoinIcon />}
+                          <span>{owned ? "Owned" : RECIPE_PRICE}</span>
                         </button>
-                        )}
                       </div>
                     </div>
                   );
@@ -5391,8 +5587,8 @@ export function PourApp({
                               <RemoveIcon />
                             </button>
                           ) : null}
-                          {KEPT_RECIPE_IDS.has(r.id) || isBoughtCommunityDrink(r.id) ? (
-                            // It comes with Pour, with the open season, or it was bought: nothing to remove.
+                          {KEPT_RECIPE_IDS.has(r.id) ? (
+                            // It comes with Pour, with the open season: nothing to remove.
                             <span className="drink-kept" aria-hidden="true" />
                           ) : (
                             <button
@@ -5511,6 +5707,9 @@ export function PourApp({
         <TogetherGame
           userName={profileName}
           backRef={togetherBackRef}
+          onSpeedPour={openSpeedPour}
+          onEarnPoints={earnPoints}
+          onWalletRefresh={() => void refreshWallet()}
           onExit={() => {
             // Leaving the game always lands on the Recipes book, never on a second
             // screen. Replace the game's history entry, so a later back step cannot
@@ -5897,12 +6096,12 @@ export function PourApp({
             aria-label={profileOpen ? "Minimise your profile" : "Open your profile"}
             title={profileOpen ? "Minimise your profile" : "Your profile"}
           >
-            <UserIcon />
+            <ProfileIcon id={profilePic} size={30} className="profile-button-pic" />
           </button>
           {profileOpen ? (
             <div className="profile-page" id="profile-panel" role="region" aria-labelledby="profile-title" ref={profilePageRef}>
               <header className="profile-head">
-                <div className="profile-avatar" aria-hidden="true">{profileName.slice(0, 1).toUpperCase()}</div>
+                <div className="profile-avatar" aria-hidden="true"><ProfileIcon id={profilePic} size={62} /></div>
                 <div className="profile-head-copy">
                   <p>Your profile</p>
                   <h2 id="profile-title">{profileName}</h2>
@@ -5915,6 +6114,31 @@ export function PourApp({
                   </span>
                 </div>
               </header>
+
+              <section className="profile-section" aria-labelledby="profile-pic-title">
+                <h3 id="profile-pic-title">Profile picture</h3>
+                <div className="profile-pic-grid">
+                  {PROFILE_ICONS.map((icon) => {
+                    const picked = icon.id === profilePic;
+                    return (
+                      <button
+                        key={icon.id}
+                        type="button"
+                        className={picked ? "profile-pic-option picked" : "profile-pic-option"}
+                        aria-label={icon.name}
+                        aria-pressed={picked}
+                        title={icon.name}
+                        onClick={() => {
+                          setProfilePic(icon.id);
+                          saveProfileIcon(icon.id);
+                        }}
+                      >
+                        <ProfileIcon id={icon.id} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
 
               {cloudAccount ? (
                 <button
@@ -5929,10 +6153,35 @@ export function PourApp({
                 </button>
               ) : null}
 
+              <section className="profile-section" aria-labelledby="profile-earnings-title">
+                <h3 id="profile-earnings-title">Earnings</h3>
+                <div className="profile-wallet">
+                  <span className="profile-wallet-coin" aria-hidden="true">
+                    <CoinIcon size={22} />
+                  </span>
+                  <span className="profile-wallet-copy">
+                    <strong>{wallet.points}</strong>
+                    <small>points in your wallet</small>
+                  </span>
+                </div>
+                <dl className="profile-earnings-list">
+                  <div>
+                    <dt>From games</dt>
+                    <dd>{wallet.fromGames}</dd>
+                  </div>
+                  <div>
+                    <dt>From recipe sales</dt>
+                    <dd>{wallet.fromSales}</dd>
+                  </div>
+                </dl>
+                <p className="profile-earnings-note">
+                  Spend points on community recipes. Every purchase pays its maker.
+                </p>
+              </section>
+
               <section className="profile-section" aria-labelledby="profile-stats-title">
                 <h3 id="profile-stats-title">Pour stats</h3>
                 <dl className="profile-stats">
-                  <div className="profile-stats-wide"><dt>Earnings</dt><dd>{money(servedEarned)}</dd></div>
                   <div>
                     <dt className="profile-stats-served" aria-label="Drinks served"><GlassIcon glass="rocks" size={16} /></dt>
                     <dd>{servedCount}</dd>
@@ -5998,15 +6247,13 @@ export function PourApp({
             recipe={customRecipe}
             oz={oz}
             onToggleOz={() => setOz(!oz)}
-            communityLocked={communityRecipeLocked}
-            onBuyCommunity={() => openPay("one")}
             onRemove={selectedPersonalDrink ? removeOpenMadeDrink : undefined}
             liked={likedDrinks.includes(selectedMadeDrink?.id ?? customRecipe.id)}
             onToggleLike={() => toggleLikedDrink(selectedMadeDrink?.id ?? customRecipe.id)}
             onOpenCreator={openCreatorProfile}
           />
-        ) : isLocked(recipe, access) && !communityDetailOwned ? (
-          // A community drink you bought opens at once; only an unbought one asks for Plus.
+        ) : isLocked(recipe, access) ? (
+          // Community recipes are free. Seasonal and other paid recipes ask for Pour Plus.
           <Locked recipe={recipe} onPay={openPay} onOpen={() => keepFreeDrink(recipe.id)} />
         ) : (
           <Maker
@@ -6014,8 +6261,6 @@ export function PourApp({
             recipe={recipe}
             oz={oz}
             onToggleOz={() => setOz(!oz)}
-            communityLocked={communityRecipeLocked}
-            onBuyCommunity={() => openPay("one")}
             liked={likedDrinks.includes(recipe.id)}
             onToggleLike={() => toggleLikedDrink(recipe.id)}
             onOpenCreator={openCreatorProfile}
@@ -6024,6 +6269,17 @@ export function PourApp({
       </div>
         </>
       )}
+
+      {/* Speed Pour is a full-screen layer over the app, so its own dark theme
+          and full-height bar layout stay untouched by the app's frame. */}
+      {speedPourOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div className="speed-pour-layer">
+              <SpeedPour onExit={exitSpeedPour} backRef={speedPourBackRef} />
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

@@ -11,7 +11,7 @@ export type Recipe = {
   name: string;
   /** Non-alcoholic. */
   na: boolean;
-  /** Opens without the one-off price, for a drink meant to be for everyone. */
+  /** Opens without the subscription, for a drink meant to be for everyone. */
   free?: boolean;
   cat?: "comm";
   /** The seasonal window this drink belongs to. It shows only in that window. */

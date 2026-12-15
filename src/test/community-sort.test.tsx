@@ -10,17 +10,9 @@ beforeEach(() => {
 // Rendering a hundred drinks is slow, and slower still when the whole suite runs.
 const SLOW = { timeout: 90000 };
 
+// Community is free: one tap opens the board for a guest.
 const openCommunity = () => {
   fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
-  // The unlock is saved in the browser, so a later test starts with Community open.
-  const subscribe = screen.queryAllByRole("button", { name: /^Subscribe for/i })[0];
-  if (subscribe) {
-    fireEvent.click(subscribe);
-    act(() => {
-      vi.advanceTimersByTime(1300);
-    });
-    fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
-  }
   act(() => {
     vi.advanceTimersByTime(400);
   });
@@ -116,25 +108,24 @@ it("ranks most downloaded by how many people kept a drink", SLOW, () => {
   expect(downloaded.getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("heading", { name: "Most downloaded" })).toBeTruthy();
 
-  // Each row shows how many people kept it, and the counts run high to low.
+  // Each card shows how many people kept the drink, and the counts run high to low.
   const counts = within(board())
-    .getAllByRole("button", { name: /^Buy / })
-    .map((b) => Number(b.textContent ?? "0"));
+    .getAllByText(/ kept$/)
+    .map((el) => Number((el.textContent ?? "").match(/(\d+) kept/)?.[1] ?? "0"));
   expect(counts.length).toBe(10);
   expect([...counts].sort((a, b) => b - a)).toEqual(counts);
 });
 
-it("keeps a bought drink off the board, with no download button", SLOW, () => {
+it("keeps a drink bought in an older build on the board, priced in points", SLOW, () => {
   vi.useFakeTimers();
-  // Limeade is bought, so its row leaves the board.
+  // An old cash purchase gives nothing now: the recipe stays in the market for points.
   localStorage.setItem("pourOwned", JSON.stringify(["aloeveralimeade7"]));
   render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   openCommunity();
-  const board = screen.getByRole("heading", { name: /^(Most loved|Top rising|Most downloaded|Most recent)$/ }).closest("section")!;
-  expect(within(board).queryByRole("button", { name: /Limeade, shared by/ })).toBeNull();
-  expect(within(board).queryByRole("button", { name: /Limeade/ })).toBeNull();
-  // The rest of the board is still there.
-  expect(within(board).getAllByRole("button", { name: /, shared by/ })).toHaveLength(10);
+  showAll();
+  expect(within(board()).getByRole("button", { name: /Limeade, shared by/ })).toBeTruthy();
+  expect(within(board()).getByRole("button", { name: "Buy Limeade for 100 points" })).toBeTruthy();
+  expect(within(board()).queryByRole("button", { name: /^Download / })).toBeNull();
 });
 
 it("opens holding ten and adds twenty-five each time Show more is tapped", SLOW, () => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { newEventId, POINTS, type EarnKind } from "@/lib/points";
 import {
   formatRaceTime,
   nextTogetherStep,
@@ -47,9 +48,11 @@ export function RobotIcon({ size = 40 }: { size?: number }) {
 export function TogetherRobot({
   onExit,
   backRef,
+  onEarnPoints,
 }: {
   onExit: () => void;
   backRef?: { current: TogetherBackHandler } | undefined;
+  onEarnPoints?: ((kind: EarnKind, eventId: string) => void) | undefined;
 }) {
   const [target, setTarget] = useState<TogetherTarget | null>(null);
   const [plan, setPlan] = useState<BotPlan | null>(null);
@@ -67,6 +70,9 @@ export function TogetherRobot({
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shuffleOut = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shuffleIn = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // One reward id and one award per race, so a rerender never pays twice.
+  const raceId = useRef("");
+  const awardedRace = useRef("");
 
   const counting = Boolean(startAt && now < startAt);
   const elapsed = startAt ? Math.max(0, now - startAt) : 0;
@@ -101,7 +107,18 @@ export function TogetherRobot({
     setShuffling(false);
     setNow(Date.now());
     setStartAt(Date.now() + 1200);
+    raceId.current = newEventId("robot");
   }
+
+  // A finished race pays once: the win reward, or the finish reward when Roby
+  // serves first. Leaving early pays nothing.
+  useEffect(() => {
+    if (!startAt || !raceOver || !raceId.current) return;
+    if (awardedRace.current === raceId.current) return;
+    awardedRace.current = raceId.current;
+    if (won) onEarnPoints?.("robot-win", raceId.current);
+    else if (!forfeited) onEarnPoints?.("robot-loss", raceId.current);
+  }, [startAt, raceOver, won, forfeited, onEarnPoints]);
 
   // The screen clock ticks. Both times are read from this phone's clock.
   useEffect(() => {
@@ -289,6 +306,13 @@ export function TogetherRobot({
                   {won ? "You" : BOT_NAME}{" "}
                   <strong>{formatRaceTime(won ? myServed : plan?.finishMs ?? null)}</strong>
                   <span>·</span> finished first
+                </p>
+              )}
+              {forfeited ? (
+                <p className="together-points-earned none">No points for an early exit</p>
+              ) : (
+                <p className="together-points-earned">
+                  +{won ? POINTS["robot-win"] : POINTS["robot-loss"]} points
                 </p>
               )}
               <button type="button" className="together-primary" onClick={begin}>

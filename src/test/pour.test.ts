@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { creatorEarnings, fillPercent, formatQty, isAlcoholic, isLocked, liquidColor, matchesFilter, needsSubscription, seasonalPeriodAt, statusText } from "@/lib/pour";
+import { fillPercent, formatQty, isAlcoholic, isLocked, liquidColor, matchesFilter, needsSubscription, seasonalPeriodAt, statusText } from "@/lib/pour";
 import { DIRTY_SODA_IDS, RECIPES, SEASONAL_PERIODS, type Recipe } from "@/lib/recipes";
 
 function recipe(id: string): Recipe {
@@ -8,15 +8,6 @@ function recipe(id: string): Recipe {
   if (!found) throw new Error(`missing recipe ${id}`);
   return found;
 }
-
-describe("creator share", () => {
-  it("pays the maker a quarter of every 99-cent sale", () => {
-    expect(creatorEarnings(0)).toBe(0);
-    expect(creatorEarnings(1)).toBe(0.25);
-    expect(creatorEarnings(4)).toBe(1);
-    expect(creatorEarnings(85)).toBe(21.25);
-  });
-});
 
 describe("liquid colour", () => {
   it("never pours a clear liquid", () => {
@@ -59,10 +50,10 @@ describe("recipe locks", () => {
     expect(isLocked({ ...naBoozy, na: false }, none)).toBe(true);
   });
 
-  it("opens community recipes only with the subscription", () => {
-    expect(isLocked(recipe("hibiscusfizz"), { unlocked: false, owned: ["hibiscusfizz"] })).toBe(
-      true,
-    );
+  it("opens community recipes for everyone, with no checkout", () => {
+    expect(isLocked(recipe("hibiscusfizz"), none)).toBe(false);
+    expect(isLocked({ ...recipe("hibiscusfizz"), na: true, free: true }, none)).toBe(false);
+    expect(isLocked(recipe("hibiscusfizz"), { unlocked: false, owned: ["hibiscusfizz"] })).toBe(false);
     expect(isLocked(recipe("hibiscusfizz"), { unlocked: true, owned: [] })).toBe(false);
   });
 
@@ -74,7 +65,7 @@ describe("recipe locks", () => {
     };
     expect(needsSubscription(seasonal)).toBe(true);
     expect(isLocked(seasonal, none)).toBe(true);
-    // A one-off purchase does not open it; Seasonal goes with Pour Plus, like Community.
+    // The subscription is the only paywall: owning a drink does not open it.
     expect(isLocked(seasonal, { unlocked: false, owned: ["test-seasonal"] })).toBe(true);
     expect(isLocked(seasonal, { unlocked: true, owned: [] })).toBe(false);
   });
@@ -130,10 +121,11 @@ describe("one rule for alcoholic", () => {
     }
   });
 
-  it("locks every drink the Boozy filter shows", () => {
+  it("locks every drink the Boozy filter shows, even one bought in an older build", () => {
     for (const r of RECIPES) {
       if (!matchesFilter(r, "boozy") || r.cat === "comm") continue;
       expect(isLocked(r, { unlocked: false, owned: [] })).toBe(true);
+      expect(isLocked(r, { unlocked: false, owned: [r.id] })).toBe(true);
     }
   });
 

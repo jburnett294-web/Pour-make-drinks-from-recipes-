@@ -36,6 +36,10 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS together_rooms (code TEXT PRIMARY KEY, host_id TEXT NOT NULL, host_name TEXT NOT NULL, guest_id TEXT, guest_name TEXT, target TEXT, start_at INTEGER, host_ms REAL, guest_ms REAL, host_left INTEGER NOT NULL DEFAULT 0, guest_left INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS together_race (code TEXT NOT NULL, side TEXT NOT NULL, picks TEXT NOT NULL, wrongs INTEGER NOT NULL, PRIMARY KEY (code, side))",
+  "CREATE TABLE IF NOT EXISTS wallets (user_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS point_events (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, amount INTEGER NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS point_events_user ON point_events(user_id)",
+  "CREATE TABLE IF NOT EXISTS purchases (user_id TEXT NOT NULL, drink_id TEXT NOT NULL, price INTEGER NOT NULL, creator_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, drink_id))",
 ];
 
 const encoder = new TextEncoder();
@@ -797,6 +801,145 @@ async function keepDrink(request, user, env) {
   return json({ downloads: Number(row?.total) || 0 });
 }
 
+// Pour points. Keep these numbers in step with src/lib/points.ts.
+// Every community recipe costs the same, and the whole price goes to its maker.
+const RECIPE_PRICE = 100;
+const POINT_EARN = {
+  casual: 10,
+  "casual-perfect": 15,
+  "robot-win": 25,
+  "robot-loss": 5,
+};
+const ONLINE_WIN_POINTS = 50;
+const ONLINE_LOSS_POINTS = 15;
+
+/** One person's wallet: balance, bought recipes, and where the points came from. */
+async function walletFor(env, userId) {
+  const wallet = await env.DB.prepare("SELECT points FROM wallets WHERE user_id = ?")
+    .bind(userId)
+    .first();
+  const boughtRows = await env.DB.prepare(
+    "SELECT drink_id FROM purchases WHERE user_id = ? ORDER BY created_at DESC",
+  )
+    .bind(userId)
+    .all();
+  const eventRows = await env.DB.prepare(
+    "SELECT reason, SUM(amount) AS total FROM point_events WHERE user_id = ? GROUP BY reason",
+  )
+    .bind(userId)
+    .all();
+  let fromGames = 0;
+  let fromSales = 0;
+  for (const row of eventRows.results || []) {
+    const total = Number(row.total) || 0;
+    if (row.reason === "sale") fromSales += total;
+    else if (String(row.reason).startsWith("game:")) fromGames += total;
+  }
+  return {
+    points: Math.max(0, Number(wallet?.points) || 0),
+    bought: (boughtRows.results || []).map((row) => row.drink_id),
+    fromGames,
+    fromSales,
+  };
+}
+
+/** Adds points once for each event key, so a retry or a race rematch never pays twice. */
+async function awardPoints(env, userId, amount, reason, eventKey) {
+  if (!userId || !Number.isFinite(amount) || amount <= 0) return false;
+  const now = Date.now();
+  const inserted = await env.DB.prepare(
+    "INSERT OR IGNORE INTO point_events (id, user_id, amount, reason, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(eventKey, userId, amount, reason, now)
+    .run();
+  if (Number(inserted.meta?.changes) === 0) return false;
+  await env.DB.prepare(
+    "INSERT INTO wallets (user_id, points, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET points = wallets.points + excluded.points, updated_at = excluded.updated_at",
+  )
+    .bind(userId, amount, now)
+    .run();
+  return true;
+}
+
+// One finished casual drink or robot race. The kind picks the amount; the phone
+// sends a reward id so a retry banks the points only once.
+async function earnWallet(request, user, env) {
+  if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
+  const body = await readJson(request, 2048);
+  const kind = typeof body.kind === "string" ? body.kind : "";
+  const amount = Object.prototype.hasOwnProperty.call(POINT_EARN, kind) ? POINT_EARN[kind] : 0;
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new HttpError(400, "That game reward is not known.");
+  }
+  const eventId = typeof body.eventId === "string" ? body.eventId.trim().slice(0, 80) : "";
+  if (eventId.length < 4) throw new HttpError(400, "The game reward needs an id.");
+  if (!allow(`points-earn:${user.id}`, 180, 60 * 60 * 1000)) {
+    throw new HttpError(429, "Take a short break, then play again.");
+  }
+  const awarded = await awardPoints(env, user.id, amount, `game:${kind}`, `claim:${user.id}:${eventId}`);
+  return json({
+    awarded: awarded ? amount : 0,
+    wallet: await walletFor(env, user.id),
+  });
+}
+
+// Buys one community recipe with points. The buyer pays the price and the maker
+// gets every point of it, in one D1 batch. Buying also keeps the drink once.
+async function buyMarketRecipe(request, user, env) {
+  if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
+  const body = await readJson(request, 2048);
+  const drinkId = typeof body.drinkId === "string" ? body.drinkId.trim().slice(0, 80) : "";
+  if (!drinkId.startsWith("cloud-")) throw new HttpError(400, "That recipe is not in the market.");
+  const row = await env.DB.prepare(
+    "SELECT c.id, c.name, c.user_id, u.handle FROM community c JOIN users u ON u.id = c.user_id WHERE c.id = ?",
+  )
+    .bind(drinkId)
+    .first();
+  if (!row) throw new HttpError(404, "That recipe is not in the market.");
+  if (row.user_id === user.id) {
+    throw new HttpError(400, "That is your own recipe. Others can buy it from you.");
+  }
+  const already = await env.DB.prepare("SELECT 1 AS ok FROM purchases WHERE user_id = ? AND drink_id = ?")
+    .bind(user.id, drinkId)
+    .first();
+  if (already) throw new HttpError(409, "You already own this recipe.");
+  const wallet = await env.DB.prepare("SELECT points FROM wallets WHERE user_id = ?").bind(user.id).first();
+  const balance = Math.max(0, Number(wallet?.points) || 0);
+  if (balance < RECIPE_PRICE) {
+    throw new HttpError(400, `You need ${RECIPE_PRICE - balance} more points for this recipe.`);
+  }
+  const now = Date.now();
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO purchases (user_id, drink_id, price, creator_id, created_at) VALUES (?, ?, ?, ?, ?)",
+      ).bind(user.id, drinkId, RECIPE_PRICE, row.user_id, now),
+      env.DB.prepare(
+        "INSERT INTO downloads (user_id, drink_id, created_at) VALUES (?, ?, ?) ON CONFLICT(user_id, drink_id) DO NOTHING",
+      ).bind(user.id, drinkId, now),
+      env.DB.prepare(
+        "INSERT INTO point_events (id, user_id, amount, reason, created_at) VALUES (?, ?, ?, 'purchase', ?)",
+      ).bind(`buy:${user.id}:${drinkId}`, user.id, -RECIPE_PRICE, now),
+      env.DB.prepare(
+        "UPDATE wallets SET points = points - ?, updated_at = ? WHERE user_id = ? AND points >= ?",
+      ).bind(RECIPE_PRICE, now, user.id, RECIPE_PRICE),
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO point_events (id, user_id, amount, reason, created_at) VALUES (?, ?, ?, 'sale', ?)",
+      ).bind(`sale:${user.id}:${drinkId}`, row.user_id, RECIPE_PRICE, now),
+      env.DB.prepare(
+        "INSERT INTO wallets (user_id, points, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET points = wallets.points + excluded.points, updated_at = excluded.updated_at",
+      ).bind(row.user_id, RECIPE_PRICE, now),
+    ]);
+  } catch {
+    throw new HttpError(409, "That recipe was already bought with this account.");
+  }
+  return json({
+    wallet: await walletFor(env, user.id),
+    creator: `@${row.handle}`,
+    price: RECIPE_PRICE,
+  });
+}
+
 async function assistant(request, user, env) {
   if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
   if (!allow(`ai:${user.id}`, 12, 60 * 1000)) {
@@ -1248,7 +1391,18 @@ async function serveTogether(request, user, env) {
     .run();
   const after = await togetherRow(env, code);
   const room = togetherRoom(after, user.id, progress);
-  if (Number(written.meta?.changes) > 0) await togetherPublish(env, room);
+  if (Number(written.meta?.changes) > 0) {
+    // The first glass to serve wins the race points. A player who stayed to the
+    // end gets the smaller finish reward; a player who left gets nothing more.
+    const otherSide = side === "host" ? "guest" : "host";
+    const otherId = side === "host" ? row.guest_id : row.host_id;
+    const otherLeft = Number(side === "host" ? row.guest_left : row.host_left) === 1;
+    await awardPoints(env, user.id, ONLINE_WIN_POINTS, "game:online-win", `together:${code}:${startedAt}:win:${side}`);
+    if (otherId && !otherLeft) {
+      await awardPoints(env, otherId, ONLINE_LOSS_POINTS, "game:online-loss", `together:${code}:${startedAt}:loss:${otherSide}`);
+    }
+    await togetherPublish(env, room);
+  }
   return json({ room });
 }
 
@@ -1318,6 +1472,13 @@ async function leaveTogether(request, user, env) {
   if (!served) {
     const column = side === "host" ? "host_left" : "guest_left";
     await env.DB.prepare(`UPDATE together_rooms SET ${column} = 1 WHERE code = ?`).bind(code).run();
+    // Leaving a live race hands the win, and the win points, to the other player.
+    const otherSide = side === "host" ? "guest" : "host";
+    const otherId = side === "host" ? row.guest_id : row.host_id;
+    const otherLeft = Number(side === "host" ? row.guest_left : row.host_left) === 1;
+    if (otherId && !otherLeft) {
+      await awardPoints(env, otherId, ONLINE_WIN_POINTS, "game:online-win", `together:${code}:${Number(row.start_at)}:win:${otherSide}`);
+    }
   }
   const after = await togetherRow(env, code);
   if (!after) return json({ ok: true, room: null });
@@ -1400,6 +1561,18 @@ async function api(request, env, url) {
   if (path === "/api/assistant" && method === "POST") {
     if (!user) throw new HttpError(401, "Sign in to use the AI drink maker.");
     return assistant(request, user, env);
+  }
+  if (path === "/api/wallet" && method === "GET") {
+    if (!user) throw new HttpError(401, "Sign in to see your wallet.");
+    return json(await walletFor(env, user.id));
+  }
+  if (path === "/api/wallet/earn" && method === "POST") {
+    if (!user) throw new HttpError(401, "Sign in to keep your points.");
+    return earnWallet(request, user, env);
+  }
+  if (path === "/api/market/buy" && method === "POST") {
+    if (!user) throw new HttpError(401, "Sign in to buy a community recipe.");
+    return buyMarketRecipe(request, user, env);
   }
 
   if (path === "/api/together/create" && method === "POST") {

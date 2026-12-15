@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { POINTS, type EarnKind } from "@/lib/points";
 import { connectRealtime, type RealtimeMessage, type RealtimeStatus } from "@/lib/realtime";
 import {
   createTogetherRoom,
@@ -20,7 +21,29 @@ import {
   type TogetherRoom,
 } from "@/lib/together";
 import { LiveGlass } from "./TogetherGlass";
+import { CasualIcon, TogetherCasual } from "./TogetherCasual";
 import { TogetherRobot } from "./TogetherRobot";
+
+/** A speed-pour bottle with a pourer, for the Speed Pour card. */
+export function SpeedPourIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9.5 3h3.5v2.6l2 3.2V19a2 2 0 0 1-2 2h-3.5a2 2 0 0 1-2-2V8.8l2-3.2V3Z" />
+      <path d="M9.8 3.2h2.9" />
+      <path d="M8 12.5h7M8 16h7" />
+    </svg>
+  );
+}
 
 /** Two glasses, tilted together, for the Pour Together tab. */
 export function CheersIcon({ size = 23 }: { size?: number }) {
@@ -58,14 +81,22 @@ export type TogetherBackHandler = {
 export function TogetherGame({
   userName,
   onExit,
+  onSpeedPour,
   backRef,
+  onEarnPoints,
+  onWalletRefresh,
 }: {
   userName: string;
   onExit: () => void;
+  /** Opens Speed Pour inside the app. Leaving the game returns to this menu. */
+  onSpeedPour?: (() => void) | undefined;
   backRef?: { current: TogetherBackHandler } | undefined;
+  onEarnPoints?: ((kind: EarnKind, eventId: string) => void) | undefined;
+  onWalletRefresh?: (() => void) | undefined;
 }) {
   const [code, setCode] = useState<string | null>(null);
   const [solo, setSolo] = useState(false);
+  const [casual, setCasual] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [room, setRoom] = useState<TogetherRoom | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +119,7 @@ export function TogetherGame({
   const shuffleOut = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shuffleIn = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handledStart = useRef<number | null>(null);
+  const walletRefreshedRace = useRef<string | null>(null);
 
   const mySide = room?.you ?? "host";
   const theirSide = mySide === "host" ? "guest" : "host";
@@ -441,8 +473,33 @@ export function TogetherGame({
         ? "You win!"
         : `${winnerName ?? theirName} wins`;
 
-  // The robot race runs on this phone. It leaves the two-phone room untouched.
-  if (solo) return <TogetherRobot onExit={() => setSolo(false)} backRef={backRef} />;
+  // The online result shows the points the server banks for this race and
+  // refreshes the wallet once, so the profile shows them at once.
+  const onlinePoints =
+    raceOver && room?.guest
+      ? won
+        ? POINTS["online-win"]
+        : iLeft
+          ? 0
+          : theirServed !== null
+            ? POINTS["online-loss"]
+            : 0
+      : 0;
+  useEffect(() => {
+    if (!raceOver || !startAt || !code) return;
+    const key = `${code}:${startAt}`;
+    if (walletRefreshedRace.current === key) return;
+    walletRefreshedRace.current = key;
+    onWalletRefresh?.();
+  }, [raceOver, startAt, code, onWalletRefresh]);
+
+  // Casual and robot mode run on this phone. They leave the two-phone room untouched.
+  if (casual) {
+    return <TogetherCasual onExit={() => setCasual(false)} backRef={backRef} onEarnPoints={onEarnPoints} />;
+  }
+  if (solo) {
+    return <TogetherRobot onExit={() => setSolo(false)} backRef={backRef} onEarnPoints={onEarnPoints} />;
+  }
 
   return (
     <section className="together-screen" aria-labelledby="together-title">
@@ -469,6 +526,43 @@ export function TogetherGame({
             <h2>Race a friend or the robot</h2>
             <p>Make the same drink. The fastest glass wins.</p>
           </div>
+          <button
+            type="button"
+            className="together-casual-card"
+            aria-label="Play casual pour"
+            onClick={() => setCasual(true)}
+          >
+            <span className="together-casual-icon" aria-hidden="true">
+              <CasualIcon size={26} />
+            </span>
+            <span className="together-casual-copy">
+              <strong>Casual pour</strong>
+              <small>Make drinks at your own pace. No robot, no clock. Earn points for every drink.</small>
+            </span>
+            <span className="together-casual-go" aria-hidden="true">
+              Play
+            </span>
+          </button>
+          <button
+            type="button"
+            className="together-casual-card together-speed-card"
+            aria-label="Play Speed Pour"
+            onClick={() => onSpeedPour?.()}
+          >
+            <span className="together-casual-icon" aria-hidden="true">
+              <SpeedPourIcon size={24} />
+            </span>
+            <span className="together-casual-copy">
+              <strong>
+                Speed Pour <em className="together-new-tag">New</em>
+              </strong>
+              <small>Race your rival through five random orders. Tap the bottles, mixers and garnishes first.</small>
+            </span>
+            <span className="together-casual-go" aria-hidden="true">
+              Play
+            </span>
+          </button>
+          <div className="together-or"><span>or race the robot</span></div>
           <button type="button" className="together-primary" onClick={() => setSolo(true)}>
             Race the robot
           </button>
@@ -593,6 +687,11 @@ export function TogetherGame({
                       <span>·</span> finished first
                     </p>
                   )}
+                  {onlinePoints > 0 ? (
+                    <p className="together-points-earned">+{onlinePoints} points</p>
+                  ) : iLeft ? (
+                    <p className="together-points-earned none">No points for an early exit</p>
+                  ) : null}
                   {theyLeft || iLeft || !room?.guest ? (
                     <button type="button" className="together-primary" onClick={() => void quitRace()}>
                       Back to Pour Together

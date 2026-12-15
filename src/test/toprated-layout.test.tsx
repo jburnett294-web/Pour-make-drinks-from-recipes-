@@ -24,11 +24,6 @@ it("puts the ranked board in a scrolling strip of equal cards", () => {
   vi.useFakeTimers();
   render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
-  fireEvent.click(screen.getAllByRole("button", { name: /^Subscribe for/i })[0]!);
-  act(() => {
-    vi.advanceTimersByTime(1300);
-  });
-  fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
   act(() => {
     vi.advanceTimersByTime(400);
   });

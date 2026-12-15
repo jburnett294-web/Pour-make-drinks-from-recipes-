@@ -28,6 +28,19 @@ const mobileLab: Plugin = {
         res.end();
         return;
       }
+      // The Speed Pour playtest page is a built single file beside the app.
+      if (pathname === "/speed-pour.html") {
+        readFile(path.resolve(__dirname, "app-site/assets/speed-pour.html"), "utf8").then(
+          (html) => {
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.setHeader("Cache-Control", "no-store");
+            res.end(html);
+          },
+          // No built game yet: the app answers the link instead.
+          () => next(),
+        );
+        return;
+      }
       // Exact path only: any other request goes straight back to the app.
       if (pathname !== "/lab.html") return next();
       readFile(path.resolve(__dirname, "tools/lab.html"), "utf8").then(

@@ -82,7 +82,7 @@ function PhoneGlass() {
  * The first page on the web. The APK is not asked about its own app, so the phone
  * build skips this page at start-up.
  */
-export function Welcome({ onContinue }: { onContinue: () => void }) {
+export function Welcome({ onContinue, onSpeedPour }: { onContinue: () => void; onSpeedPour?: (() => void) | undefined }) {
   return (
     <main className="welcome">
       <div className="welcome-inner">
@@ -118,6 +118,18 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
             </button>
           </div>
           <p className="welcome-meta">Android 8.0 or newer · The browser is always up to date.</p>
+          <p className="welcome-playtest">
+            <em className="welcome-playtest-badge">New game test</em>
+            {onSpeedPour ? (
+              <button type="button" onClick={onSpeedPour}>
+                Speed Pour <i aria-hidden="true">→</i>
+              </button>
+            ) : (
+              <a href="/?game=speed-pour">
+                Speed Pour <i aria-hidden="true">→</i>
+              </a>
+            )}
+          </p>
         </section>
 
         <div className="welcome-art" aria-hidden="true">

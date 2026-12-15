@@ -1,11 +1,6 @@
 import { JUICE_IDS, SEASONAL_PERIODS, type Ingredient, type Recipe, type SeasonalPeriod } from "./recipes";
 
 export const SUBSCRIPTION_PRICE = "$3.99";
-export const SINGLE_RECIPE_PRICE = "$0.99";
-/** The maker's share of one sale: a quarter out of every 99-cent sale. */
-export const CREATOR_CUT_USD = 0.25;
-/** What the maker earns from a number of sales, in whole cents. */
-export const creatorEarnings = (sales: number) => Math.round(sales * CREATOR_CUT_USD * 100) / 100;
 export const MAX_SERVINGS = 12;
 /** Share of the glass height a complete drink fills. */
 const FULL_GLASS = 88;
@@ -25,19 +20,25 @@ export function seasonalPeriodAt(date: Date): SeasonalPeriod | null {
 }
 
 /**
- * Community and seasonal drinks need Pour Plus, whatever their price or alcohol level.
- * The Seasonal filter, the lock and the drink tap read this one rule.
+ * Seasonal drinks need Pour Plus. Community drinks are free for everyone, and
+ * the subscription is the only paywall. The Seasonal filter, the lock and the
+ * drink tap read these rules.
  */
 export function needsSubscription(recipe: Recipe): boolean {
-  return recipe.cat === "comm" || Boolean(recipe.seasonal);
+  return Boolean(recipe.seasonal);
 }
 
-/** Community and seasonal recipes need the subscription; alcoholic ones need it or a one-off purchase. */
+/**
+ * Community recipes are free. Seasonal and other paid recipes need Pour Plus, the
+ * only paywall. A free drink that pours alcohol opens once it has been kept;
+ * bought drinks from older builds get nothing extra.
+ */
 export function isLocked(recipe: Recipe, access: Access): boolean {
   if (access.unlocked) return false;
+  if (recipe.cat === "comm") return false;
   if (needsSubscription(recipe)) return true;
-  if (isAlcoholic(recipe) && !access.owned.includes(recipe.id)) return true;
-  return !recipe.free && !recipe.na && !access.owned.includes(recipe.id);
+  if (recipe.free) return isAlcoholic(recipe) && !access.owned.includes(recipe.id);
+  return !recipe.na;
 }
 
 /** What a drink is made of, read off the words in its own ingredient list. */

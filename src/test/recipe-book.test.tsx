@@ -122,23 +122,13 @@ describe("recipe book screen", () => {
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 
-  it("adds the Purchased category only after the first community drink is bought", () => {
-    localStorage.removeItem("pourOwned");
-    const first = renderApp();
-    expect(within(categories()).queryByRole("button", { name: "Purchased" })).toBeNull();
-    first.unmount();
-
-    // Limeade is a community drink, bought in this browser.
+  it("has no Purchased category: community drinks are never sold one by one", () => {
+    // A drink bought in an older build stays out of the book: the subscription is the only paywall.
     localStorage.setItem("pourOwned", JSON.stringify(["aloeveralimeade7"]));
     renderApp();
-    fireEvent.click(within(categories()).getByRole("button", { name: "Purchased" }));
-
-    // The bought drink sits in the book, and it cannot be taken out.
-    expect(screen.getByRole("heading", { name: "Purchased" })).toBeTruthy();
-    expect(document.querySelectorAll(".all-drink-entry")).toHaveLength(1);
-    const row = document.querySelector(".all-drink-entry") as HTMLElement;
-    expect(within(row).getByRole("button", { name: /^Limeade/ })).toBeTruthy();
-    expect(within(row).queryByRole("button", { name: /^Remove / })).toBeNull();
+    expect(within(categories()).queryByRole("button", { name: "Purchased" })).toBeNull();
+    openAllDrinks();
+    expect(screen.queryByRole("button", { name: /^Limeade/ })).toBeNull();
   });
 
   it("keeps the add-a-category box under the honeycomb", () => {

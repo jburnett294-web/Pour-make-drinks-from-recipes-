@@ -1,0 +1,16 @@
+/* Page-level resets for the standalone Speed Pour page only. The app imports
+   speed-pour.css alone, so these rules never touch the app's own page. */
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: #070d14;
+  color: #f4ead8;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}

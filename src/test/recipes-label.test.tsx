@@ -119,10 +119,10 @@ it("makes all 40 default drinks non-removable and locks Boozy and Seasonal", () 
   fireEvent.click(boozyChip);
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
 
-  // The community's own drinks need Pour Plus, and only Pour Plus.
+  // The community's own drinks are free for everyone.
   const shared = RECIPES.find((item) => item.cat === "comm")!;
-  expect(isLocked(shared, { unlocked: false, owned: [] })).toBe(true);
-  expect(isLocked({ ...shared, na: true, free: true }, { unlocked: false, owned: [] })).toBe(true);
+  expect(isLocked(shared, { unlocked: false, owned: [] })).toBe(false);
+  expect(isLocked({ ...shared, na: true, free: true }, { unlocked: false, owned: [] })).toBe(false);
   expect(isLocked(shared, { unlocked: true, owned: [] })).toBe(false);
 });
 

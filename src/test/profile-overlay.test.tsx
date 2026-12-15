@@ -21,11 +21,6 @@ it("still shows the board underneath when the profile is open", () => {
   vi.useFakeTimers();
   render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
-  fireEvent.click(screen.getAllByRole("button", { name: /^Subscribe for/i })[0]!);
-  act(() => {
-    vi.advanceTimersByTime(1300);
-  });
-  fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
   act(() => {
     vi.advanceTimersByTime(400);
   });
@@ -37,7 +32,7 @@ it("still shows the board underneath when the profile is open", () => {
 
 it("puts the profile away when the board is tapped", () => {
   vi.useFakeTimers();
-  // The first test already bought the subscription, so the board opens at once.
+  // Community is free, so the board opens at once.
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);

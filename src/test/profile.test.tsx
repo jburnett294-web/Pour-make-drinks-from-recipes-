@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { PourApp } from "@/components/pour/PourApp";
 
@@ -40,16 +40,35 @@ it("opens your profile, with no name to choose", () => {
   expect(screen.queryByText("Shared", { selector: "dt" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Choose your name" })).toBeNull();
   expect(screen.queryByLabelText("Display name")).toBeNull();
-  // Earned first, Drinks served second, then a heart for likes on your recipes.
+  // The Earnings section holds the points wallet and where points came from.
+  expect(screen.getByRole("heading", { name: "Earnings" })).toBeTruthy();
+  expect(screen.getByText("points in your wallet")).toBeTruthy();
+  expect(screen.getByText("From games")).toBeTruthy();
+  expect(screen.getByText("From recipe sales")).toBeTruthy();
+  // Drinks served first, then a heart for likes on your recipes.
   const stats = [...document.querySelectorAll(".profile-stats dt")].map(
     (dt) => dt.getAttribute("aria-label") ?? dt.textContent,
   );
-  expect(stats).toEqual(["Earnings", "Drinks served", "Likes on your recipes"]);
-  // Earnings takes the full row; the glass and heart share the row under it.
-  expect(document.querySelector(".profile-stats-wide dt")?.textContent).toBe("Earnings");
+  expect(stats).toEqual(["Drinks served", "Likes on your recipes"]);
 
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("region", { name: "Guest" })).toBeNull();
+});
+
+it("shows the points wallet and earnings in the profile", () => {
+  vi.useFakeTimers();
+  localStorage.setItem("pourPoints", "140");
+  localStorage.setItem("pourPointsGames", "240");
+  localStorage.setItem("pourPointsSales", "0");
+  renderApp();
+  fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
+
+  const page = screen.getByRole("region", { name: "Guest" });
+  const earnings = within(page).getByRole("heading", { name: "Earnings" }).closest("section")!;
+  expect(within(earnings).getByText("140")).toBeTruthy();
+  expect(within(earnings).getByText("240")).toBeTruthy();
+  expect(within(earnings).getByText("From games")).toBeTruthy();
+  expect(within(earnings).getByText("From recipe sales")).toBeTruthy();
 });
 
 // The same shortcut works on the other menus, not only on Community.
