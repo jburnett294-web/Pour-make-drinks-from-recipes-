@@ -12,7 +12,7 @@ it("opens the Mixology window over the page", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
 
   // The two field titles stay on the page.
   const labels = Array.from(document.querySelectorAll(".custom-controls .custom-name-label")).map(

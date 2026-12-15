@@ -6,7 +6,7 @@ import { PourApp } from "@/components/pour/PourApp";
 const openLab = () => {
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   fireEvent.click(screen.getByText("Liquors"));
 };
 

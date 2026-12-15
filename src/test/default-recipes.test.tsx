@@ -73,7 +73,7 @@ it("keeps a half-made drink when the app comes back after a long absence", () =>
       onRecipes={onRecipes}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   // A free pour, so no Pour Plus panel opens over the bench.
   fireEvent.click(screen.getAllByRole("button", { name: "Add Lime juice" })[0]!);
   const fillBefore = document.querySelector(".custom-fill")?.textContent ?? "";

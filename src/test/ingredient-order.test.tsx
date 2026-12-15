@@ -12,7 +12,7 @@ it("keeps the wines and vermouths with the other alcohol", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
 
   const groups = Array.from(
     document.querySelectorAll(".custom-splashes .custom-ingredient-group"),
@@ -76,7 +76,7 @@ it("shows the Alcohol heading white for a subscriber and grey while it is locked
         onFilter={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
     return document.querySelector<HTMLElement>(".custom-ingredient-section > summary span")!;
   };
 
@@ -100,7 +100,7 @@ it("finds an ingredient from the search above the groups", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   // Before typing, the list shows its groups and no search results.
   expect(document.querySelector(".custom-ingredient-section")).toBeTruthy();
 
@@ -135,7 +135,7 @@ it("keeps the whole alcohol section shut until Pour Plus is on", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
 
   const section = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
   expect(section.open).toBe(false);
@@ -159,7 +159,7 @@ it("keeps the whole alcohol section shut until Pour Plus is on", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   const shutSection = document.querySelector<HTMLDetailsElement>(".custom-ingredient-section")!;
   expect(shutSection.open).toBe(false);
   fireEvent.click(shutSection.querySelector<HTMLElement>("summary")!);
@@ -181,7 +181,7 @@ it("opens the ice list when the search names the ice group", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   fireEvent.click(screen.getByRole("button", { name: "Mixology" }));
   fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "ice" } });
 
@@ -207,7 +207,7 @@ it("takes the list to the ingredient's own group", () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   fireEvent.change(screen.getByLabelText("Search ingredients"), { target: { value: "amaretto" } });
 
   // Amaretto is a liqueur, so the list opens that group in its own place.

@@ -7,7 +7,7 @@ const openLab = () => {
   localStorage.setItem("pourPlus", "1");
   // Close the All drinks book to get to the playground behind it.
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
 };
 

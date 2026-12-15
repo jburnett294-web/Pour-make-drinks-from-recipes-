@@ -16,7 +16,7 @@ describe("pour playground and recipe book", () => {
     renderApp();
     expect(screen.getByRole("heading", { name: /recipes/i })).toBeTruthy();
     // The book has no back button of its own: the rail's round button leaves it.
-    fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
     expect(screen.getByRole("heading", { name: /build a custom drink/i })).toBeTruthy();
     expect(screen.queryAllByRole("button", { name: /browse drink recipes/i })).toHaveLength(0);
     // The playground pins itself to the phone frame.
@@ -25,7 +25,7 @@ describe("pour playground and recipe book", () => {
 
   it("opens the playground from the rail's round button", () => {
     renderApp();
-    fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
     expect(screen.getByRole("heading", { name: /build a custom drink/i })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /recipes/i })).toBeNull();
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { glassFor } from "@/lib/pour";
 
-// The Pour Playground measures a pour by its ingredient group: a measured pour adds
+// The Pour Creation measures a pour by its ingredient group: a measured pour adds
 // half an ounce to the glass, and seasonings, bitters and garnishes add a portion
 // without changing the fill. There are no marked lines to hit any more: a drink with
 // something in it can be mixed and served, and the glass follows the volume.

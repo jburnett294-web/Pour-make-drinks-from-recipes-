@@ -82,7 +82,7 @@ describe("recipe book screen", () => {
 
   it("goes back to the playground from the rail button", () => {
     renderApp();
-    fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
     expect(screen.getByRole("heading", { name: /build a custom drink/i })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /recipes/i })).toBeNull();
   });

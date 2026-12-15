@@ -13,7 +13,7 @@ const openLab = () => {
       onFilter={() => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
 };
 
 beforeEach(() => {

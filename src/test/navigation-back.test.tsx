@@ -76,7 +76,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
     fireEvent.click(railButton(/^Community$/));
     expect(railButton(/^Community$/)).toHaveAttribute("aria-pressed", "true");
     expect(railButton(/^All drinks$/)).toHaveAttribute("aria-pressed", "false");
-    expect(railButton("Pour Playground")).toHaveAttribute("aria-pressed", "false");
+    expect(railButton("Pour Creation")).toHaveAttribute("aria-pressed", "false");
     expect(document.querySelector(".community-screen")).toBeTruthy();
     expect(document.querySelector(".all-drinks-inline")).toBeNull();
     expect(document.querySelector(".custom-inline")).toBeNull();
@@ -85,7 +85,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
     fireEvent.click(railButton(/^All drinks$/));
     expect(railButton(/^All drinks$/)).toHaveAttribute("aria-pressed", "true");
     expect(railButton(/^Community$/)).toHaveAttribute("aria-pressed", "false");
-    expect(railButton("Pour Playground")).toHaveAttribute("aria-pressed", "false");
+    expect(railButton("Pour Creation")).toHaveAttribute("aria-pressed", "false");
     expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
     expect(document.querySelector(".community-screen")).toBeNull();
     expect(document.querySelector(".custom-inline")).toBeNull();
@@ -194,7 +194,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
     expect(document.querySelector(".all-drinks-inline")).toBeTruthy();
 
     // Going to Playground and opening Mixology pushes both steps cleanly.
-    fireEvent.click(railButton("Pour Playground"));
+    fireEvent.click(railButton("Pour Creation"));
     expect(screen.getByRole("heading", { name: /build a custom drink/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mixology" }));
     expect(document.querySelector(".custom-ingredients-window.open")).toBeTruthy();

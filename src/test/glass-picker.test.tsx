@@ -6,7 +6,7 @@ import { PourApp } from "@/components/pour/PourApp";
 const openLab = () => {
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   fireEvent.click(screen.getByText("Liquors"));
 };
 
@@ -104,7 +104,7 @@ it("picks any glass from the Mixology window and keeps the scaled drink", () => 
 it("scales every pour and shows the new amounts in each glass", () => {
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   fireEvent.click(screen.getByText("Liquors"));
   fireEvent.click(screen.getByRole("button", { name: "Add Gin" }));
   fireEvent.click(screen.getByText("Juices"));

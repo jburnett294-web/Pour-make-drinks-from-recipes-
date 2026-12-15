@@ -67,7 +67,7 @@ it("starts the board again at ten drinks after a trip to another screen", async 
   fireEvent.click(screen.getByRole("button", { name: "Show more" }));
   expect(rows()).toBe(35);
 
-  fireEvent.click(within(rail()).getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(within(rail()).getByRole("button", { name: "Pour Creation" }));
   await waitFor(() => expect(document.querySelector(".community-screen")).toBeNull());
   fireEvent.click(within(rail()).getByRole("button", { name: "Community" }));
   expect(rows()).toBe(10);

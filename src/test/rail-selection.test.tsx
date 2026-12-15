@@ -30,13 +30,13 @@ describe("rail selection", () => {
     renderApp();
     expect(railButton(/^All drinks$/)).toHaveAttribute("aria-pressed", "true");
     expect(railButton(/^Community$/)).toHaveAttribute("aria-pressed", "false");
-    expect(railButton("Pour Playground")).toHaveAttribute("aria-pressed", "false");
+    expect(railButton("Pour Creation")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("marks only the playground on its screen", () => {
     renderApp();
-    fireEvent.click(railButton("Pour Playground"));
-    expect(railButton("Pour Playground")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(railButton("Pour Creation"));
+    expect(railButton("Pour Creation")).toHaveAttribute("aria-pressed", "true");
     expect(railButton(/^All drinks$/)).toHaveAttribute("aria-pressed", "false");
     expect(railButton(/^Community$/)).toHaveAttribute("aria-pressed", "false");
   });
@@ -52,7 +52,7 @@ describe("rail selection", () => {
     });
     expect(railButton(/^Community$/)).toHaveAttribute("aria-pressed", "true");
     expect(railButton(/^All drinks$/)).toHaveAttribute("aria-pressed", "false");
-    expect(railButton("Pour Playground")).toHaveAttribute("aria-pressed", "false");
+    expect(railButton("Pour Creation")).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("heading", { name: /build a custom drink/i })).toBeNull();
   });
 });

@@ -26,7 +26,7 @@ afterEach(() => {
 const openLab = () => {
   // The book opens over the playground, so close it first.
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   expect(screen.getByRole("heading", { name: "Build a custom drink" })).toBeTruthy();
 };
 

@@ -4,7 +4,7 @@ import { RECIPES } from "./recipes";
 
 export const DEFAULT_FILTER = "all";
 
-/** No drink in the address bar: the Pour Playground, the app's home screen. */
+/** No drink in the address bar: the Pour Creation, the app's home screen. */
 export const PLAYGROUND_DRINK = "";
 
 export type PourSearch = { drink?: string; filter?: string };

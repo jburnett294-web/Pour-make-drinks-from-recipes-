@@ -5513,7 +5513,7 @@ export function PourApp({
               ) : null}
               {!customCategory && !recipeSearch.trim() && foundRecipes.length === 0 ? (
                 <p className="category-note">
-                  No drinks here yet. Make and save a drink in the Pour Playground, or add drinks later.
+                  No drinks here yet. Make and save a drink in Pour Creation, or add drinks later.
                 </p>
               ) : null}
               {recipeSearch.trim() ? (
@@ -5750,13 +5750,13 @@ export function PourApp({
         </div>
         <div className="tabs filters" role="group" aria-label="Drink navigation">
           {FILTERS.filter((f) => f.id === "all").map((f) => renderFilter(f, true))}
-          {/* Second in the rail: the drink builder, the Pour Playground. */}
+          {/* Second in the rail: the drink builder, Pour Creation. */}
           <button
             type="button"
             className={customOpen ? "custom-home active" : "custom-home"}
             aria-pressed={customOpen}
-            title="Pour Playground"
-            aria-label="Pour Playground"
+            title="Pour Creation"
+            aria-label="Pour Creation"
             onClick={() => {
               cancelBookGather();
               setSideOpen(false);

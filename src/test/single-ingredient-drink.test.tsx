@@ -6,7 +6,7 @@ const openLab = () => {
   // Pour Plus is on: a spirit cannot go in the glass without it.
   localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
 };
 
 const serve = () => screen.getByRole("button", { name: /^Serve$/ }) as HTMLButtonElement;

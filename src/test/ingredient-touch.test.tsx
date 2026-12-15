@@ -12,7 +12,7 @@ const openList = () => {
   render(
     <PourApp drinkId="__playground" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Pour Playground" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
   fireEvent.click(screen.getByRole("button", { name: "Mixology" }));
   return document.querySelector<HTMLElement>(".custom-splashes")!;
 };
