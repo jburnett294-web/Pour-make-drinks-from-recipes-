@@ -2891,6 +2891,8 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   .welcome-secondary svg { transition: none !important; }
 }
 /* ---- Pour Together: Speed Pour bar theme for every Pour Together mode ---- */
+/* The Pour Plus prompt sits above the full-screen games screen. */
+.pour:has(.together-screen) .modal { z-index: 200; }
 .pour .together-screen.together-bar {
   --foreground: #f4ead8;
   --background: #0b1620;

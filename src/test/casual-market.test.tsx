@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -99,6 +101,13 @@ describe("casual pour", () => {
     expect(ticket.compareDocumentPosition(recipe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(recipe.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("Tap them in order.")).toBeNull();
+  });
+
+  it("puts the Pour Plus prompt above the full-screen games screen", () => {
+    const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
+    const rule = css.match(/\.pour:has\(\.together-screen\) \.modal\s*\{\s*z-index:\s*(\d+);/);
+    expect(rule).toBeTruthy();
+    expect(Number(rule![1])).toBeGreaterThan(150);
   });
 
   it("keeps live-player rooms behind Pour Plus and leaves the robot race free", () => {
