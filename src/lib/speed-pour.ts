@@ -142,6 +142,12 @@ export const CUSTOMERS: Customer[] = [
   { name: "Ivy", look: 9 },
 ];
 
+/**
+ * The names the rival can take for a shift. They stay apart from the order
+ * customers, so the bar never has two people with the same name.
+ */
+export const RIVAL_NAMES = ["Dex", "Marla", "Otis", "Nell", "Vince", "Faye", "Gus", "Lena", "Hugo", "Tess"];
+
 /** One shift is five orders: one in each glass size, in random order. */
 export const SHIFT_ORDERS = 5;
 
@@ -203,6 +209,11 @@ function shuffle<T>(list: T[], random: () => number): T[] {
 
 function pickOne<T>(list: T[], random: () => number): T {
   return list[Math.min(list.length - 1, Math.max(0, Math.floor(random() * list.length)))]!;
+}
+
+/** Pick the rival's name for a new shift. */
+export function pickRivalName(random: () => number = Math.random): string {
+  return pickOne(RIVAL_NAMES, random);
 }
 
 /**

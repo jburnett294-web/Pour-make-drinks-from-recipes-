@@ -7,6 +7,7 @@ import {
   DRINKS,
   GAME_GLASSES,
   GLASS_KEYS,
+  RIVAL_NAMES,
   SHIFT_ORDERS,
   barItemsIn,
   botDifficulty,
@@ -19,6 +20,7 @@ import {
   makeShift,
   needsPour,
   orderPours,
+  pickRivalName,
   planBot,
   pouredCount,
   recipeChips,
@@ -340,6 +342,27 @@ describe("the rival", () => {
     const jugTotal = Array.from({ length: 20 }, (_, seed) => planBot(jug, seeded(seed + 500)).serveAt);
     const avg = (list: number[]) => list.reduce((sum, value) => sum + value, 0) / list.length;
     expect(avg(jugTotal)).toBeGreaterThan(avg(shotTotal) + 2500);
+  });
+});
+
+describe("the rival's name", () => {
+  it("uses short names that no order customer has", () => {
+    expect(RIVAL_NAMES.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(RIVAL_NAMES).size).toBe(RIVAL_NAMES.length);
+    const customerNames = new Set(CUSTOMERS.map((customer) => customer.name));
+    for (const name of RIVAL_NAMES) {
+      expect(name.length).toBeGreaterThan(1);
+      expect(name.length).toBeLessThanOrEqual(6);
+      expect(customerNames.has(name)).toBe(false);
+    }
+  });
+
+  it("picks the rival's name from the pool with the given random source", () => {
+    expect(pickRivalName(() => 0)).toBe(RIVAL_NAMES[0]);
+    expect(pickRivalName(() => 0.999999)).toBe(RIVAL_NAMES[RIVAL_NAMES.length - 1]);
+    const random = seeded(42);
+    const seen = new Set(Array.from({ length: 40 }, () => pickRivalName(random)));
+    expect(seen.size).toBeGreaterThan(1);
   });
 });
 

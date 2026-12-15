@@ -16,6 +16,7 @@ import {
   isComplete,
   makeShift,
   needsPour,
+  pickRivalName,
   planBot,
   recipeChips,
   totalPours,
@@ -227,6 +228,7 @@ export function SpeedPour({
   // The player's picture is picked in the Pour profile panel; both share one saved pick.
   const [profileIcon] = useState<ProfileIconId>(() => loadProfileIcon());
   const [rivalIcon, setRivalIcon] = useState<ProfileIconId>("landlady");
+  const [rivalName, setRivalName] = useState<string>(() => pickRivalName());
   const pulseCount = useRef(0);
 
   const play = state.play;
@@ -293,9 +295,10 @@ export function SpeedPour({
   function startShift() {
     const shift = makeShift();
     const at = Date.now();
-    // The rival takes a different profile icon for every new shift.
+    // The rival takes a different name and profile icon for every new shift.
     const pool = PROFILE_ICONS.filter((icon) => icon.id !== profileIcon);
     setRivalIcon(pool[Math.floor(Math.random() * pool.length)]?.id ?? "landlady");
+    setRivalName(pickRivalName());
     setNow(at);
     setPulse(null);
     dispatch({ type: "start", shift, plan: planBot(shift[0]!, Math.random, 1), now: at });
@@ -379,7 +382,14 @@ export function SpeedPour({
         ) : (
           <>
             <TopBar orderNo={play.index + 1} totalOrders={play.orders.length} elapsed={elapsed} onExit={askToExit} />
-            <RivalPanel order={order} plan={play.plan} elapsed={elapsed} rivalScore={play.rival} winner={play.winner} />
+            <RivalPanel
+              order={order}
+              plan={play.plan}
+              elapsed={elapsed}
+              rivalScore={play.rival}
+              rivalName={rivalName}
+              winner={play.winner}
+            />
             <ScoreBar
               you={play.you}
               rival={play.rival}
@@ -388,6 +398,7 @@ export function SpeedPour({
               totalOrders={play.orders.length}
               youIcon={profileIcon}
               rivalIcon={rivalIcon}
+              rivalName={rivalName}
             />
             <Ticket order={order} pours={play.youPours} dumping={play.dumping} />
             <Station
@@ -405,11 +416,13 @@ export function SpeedPour({
                 ms={play.winMs ?? 0}
                 orderNo={play.index + 1}
                 totalOrders={play.orders.length}
+                rivalName={rivalName}
               />
             ) : null}
             {state.phase === "over" ? (
               <ResultCard
                 play={play}
+                rivalName={rivalName}
                 onAgain={startShift}
                 onIntro={() => dispatch({ type: "intro" })}
                 onExitClick={onExitClick}
@@ -420,6 +433,7 @@ export function SpeedPour({
                 orderNo={play.index + 1}
                 totalOrders={play.orders.length}
                 elapsed={elapsed}
+                rivalName={rivalName}
                 onStay={stayInShift}
                 onLeave={leaveShift}
               />
@@ -546,19 +560,21 @@ function RivalPanel({
   plan,
   elapsed,
   rivalScore,
+  rivalName,
   winner,
 }: {
   order: ShiftOrder;
   plan: BotPlan;
   elapsed: number;
   rivalScore: number;
+  rivalName: string;
   winner: Winner | null;
 }) {
   const layers = botGlassAt(plan, elapsed).map((id) => BAR_BY_ID[id].color);
   const dumped = botJustDumped(plan, elapsed) && winner === null;
   const served = winner === "rival";
   return (
-    <section className={`sp-rival${served ? " is-served" : ""}`} aria-label="Your rival's bar across the room">
+    <section className={`sp-rival${served ? " is-served" : ""}`} aria-label={`${rivalName}'s bar across the room`}>
       <RivalScene
         glass={order.glass}
         layers={layers}
@@ -568,7 +584,7 @@ function RivalPanel({
       <div className="sp-rival-top">
         <span className="sp-rival-tag">
           <i aria-hidden="true" />
-          Rival <b>{rivalScore}</b>
+          {rivalName} <b>{rivalScore}</b>
         </span>
       </div>
       {served ? (
@@ -595,6 +611,7 @@ function ScoreBar({
   totalOrders,
   youIcon,
   rivalIcon,
+  rivalName,
 }: {
   you: number;
   rival: number;
@@ -603,11 +620,12 @@ function ScoreBar({
   totalOrders: number;
   youIcon: ProfileIconId;
   rivalIcon: ProfileIconId;
+  rivalName: string;
 }) {
   return (
-    <section className="sp-scorebar" aria-label={`Score: you ${you}, rival ${rival}. Order ${index + 1} of ${totalOrders}.`}>
+    <section className="sp-scorebar" aria-label={`Score: you ${you}, ${rivalName} ${rival}. Order ${index + 1} of ${totalOrders}.`}>
       <span className="sp-score you">
-        <ProfileIcon id={youIcon} size={20} className="sp-score-icon" />
+        <ProfileIcon id={youIcon} size={30} className="sp-score-icon" />
         You <b>{you}</b>
       </span>
       <span className="sp-pips" aria-hidden="true">
@@ -618,8 +636,8 @@ function ScoreBar({
         })}
       </span>
       <span className="sp-score rival">
-        <b>{rival}</b> Rival
-        <ProfileIcon id={rivalIcon} size={20} className="sp-score-icon" />
+        <b>{rival}</b> {rivalName}
+        <ProfileIcon id={rivalIcon} size={30} className="sp-score-icon" />
       </span>
     </section>
   );
@@ -792,11 +810,13 @@ function Callout({
   ms,
   orderNo,
   totalOrders,
+  rivalName,
 }: {
   winner: Winner;
   ms: number;
   orderNo: number;
   totalOrders: number;
+  rivalName: string;
 }) {
   const last = orderNo >= totalOrders;
   return (
@@ -804,7 +824,7 @@ function Callout({
       <p>
         Order {orderNo} of {totalOrders} · {formatSeconds(ms)}
       </p>
-      <strong>{winner === "you" ? "Served first! +1" : "Rival takes the order"}</strong>
+      <strong>{winner === "you" ? "Served first! +1" : `${rivalName} takes the order`}</strong>
       <small>{last ? "Tallying the shift…" : "Next order coming up…"}</small>
     </div>
   );
@@ -816,12 +836,14 @@ function ExitPrompt({
   orderNo,
   totalOrders,
   elapsed,
+  rivalName,
   onStay,
   onLeave,
 }: {
   orderNo: number;
   totalOrders: number;
   elapsed: number;
+  rivalName: string;
   onStay: () => void;
   onLeave: () => void;
 }) {
@@ -839,13 +861,13 @@ function ExitPrompt({
         </p>
         <h2 id="sp-exit-title">Leave the shift?</h2>
         <p id="sp-exit-text" className="sp-exit-text">
-          If you exit now, your rival <b>wins by default</b>. The clock waits while you decide.
+          If you exit now, {rivalName} <b>wins by default</b>. The clock waits while you decide.
         </p>
         <button type="button" className="sp-start" onClick={onStay} autoFocus>
           Keep playing <span aria-hidden="true">→</span>
         </button>
         <button type="button" className="sp-ghost sp-exit-leave" onClick={onLeave}>
-          Exit — rival wins by default
+          Exit — {rivalName} wins by default
         </button>
       </div>
     </div>
@@ -856,28 +878,42 @@ function ExitPrompt({
 
 function ResultCard({
   play,
+  rivalName,
   onAgain,
   onIntro,
   onExitClick,
 }: {
   play: Play;
+  rivalName: string;
   onAgain: () => void;
   onIntro: () => void;
   onExitClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const left = play.forfeit ? defaultWin(play.forfeit) : null;
   const youWon = left ? left.winner === "you" : play.you > play.rival;
+  const title = left
+    ? left.winner === "rival"
+      ? `${rivalName} wins by default`
+      : left.title
+    : youWon
+      ? "You win the shift!"
+      : `${rivalName} takes the shift`;
+  const note = left
+    ? left.winner === "rival"
+      ? `You left the shift, so ${rivalName} takes the win by default.`
+      : `${rivalName} left the shift, so you take the win by default.`
+    : null;
   return (
     <div className="sp-result" role="dialog" aria-modal="true" aria-labelledby="sp-result-title">
       <div className={`sp-result-card${youWon ? " you-win" : " rival-win"}`}>
         <p className="sp-result-eyebrow">
           {left ? `Shift ended early · order ${play.index + 1} of ${play.orders.length}` : "Shift complete"}
         </p>
-        <h2 id="sp-result-title">{left ? left.title : youWon ? "You win the shift!" : "Rival takes the shift"}</h2>
+        <h2 id="sp-result-title">{title}</h2>
         {left ? (
-          <p className="sp-result-note">{left.note}</p>
+          <p className="sp-result-note">{note}</p>
         ) : (
-          <div className="sp-result-score" aria-label={`Final score: you ${play.you}, rival ${play.rival}`}>
+          <div className="sp-result-score" aria-label={`Final score: you ${play.you}, ${rivalName} ${play.rival}`}>
             <span className="you">
               <small>You</small>
               <b>{play.you}</b>
@@ -885,7 +921,7 @@ function ResultCard({
             <em>–</em>
             <span className="rival">
               <b>{play.rival}</b>
-              <small>Rival</small>
+              <small>{rivalName}</small>
             </span>
           </div>
         )}
@@ -899,7 +935,7 @@ function ResultCard({
                   <small>{GAME_GLASSES[result.glass].name}</small>
                 </span>
                 <span className={`sp-result-win ${result.winner}`}>
-                  {result.winner === "you" ? "You" : "Rival"} · {formatSeconds(result.ms)}
+                  {result.winner === "you" ? "You" : rivalName} · {formatSeconds(result.ms)}
                 </span>
               </li>
             ))}

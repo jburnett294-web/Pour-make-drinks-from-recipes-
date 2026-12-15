@@ -348,7 +348,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 24px;
+  height: 36px;
   margin: 6px 6px 7px;
 }
 
@@ -1591,7 +1591,7 @@
   }
 
   .sp-scorebar {
-    height: 20px;
+    height: 30px;
     margin: 4px 6px 5px;
   }
 
@@ -1631,8 +1631,8 @@
   }
 
   .sp-score .sp-score-icon {
-    width: 18px;
-    height: 18px;
+    width: 26px;
+    height: 26px;
   }
 
   .sp-hero-bottles {

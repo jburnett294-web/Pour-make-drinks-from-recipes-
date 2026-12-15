@@ -97,7 +97,7 @@ describe("casual pour", () => {
     fireEvent.click(screen.getByRole("button", { name: /Start the shift/ }));
     fireEvent.click(screen.getByRole("button", { name: "Exit Speed Pour" }));
     expect(screen.getByRole("heading", { name: "Leave the shift?" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /rival wins by default/ }));
+    fireEvent.click(screen.getByRole("button", { name: /wins by default/ }));
     fireEvent.click(screen.getByRole("link", { name: /Exit game/ }));
     expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
   });
