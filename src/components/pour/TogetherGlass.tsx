@@ -2,6 +2,7 @@ import { useId } from "react";
 
 import { glassById, liquidClipPath, type GlassId } from "@/lib/glasses";
 import type { TogetherIngredient } from "@/lib/together";
+import { BarBackdrop } from "../../../game/RivalScene";
 import { GlassOutline, glassStyle } from "./GlassShape";
 
 function glassIdFor(name: string | undefined): GlassId {
@@ -10,7 +11,7 @@ function glassIdFor(name: string | undefined): GlassId {
   return "highball";
 }
 
-/** A small glass that fills as its player taps. */
+/** A small glass that fills as its player taps, set on the Speed Pour bar. */
 export function LiveGlass({
   glass,
   picks,
@@ -37,44 +38,59 @@ export function LiveGlass({
   const liquidClip = liquidClipPath(shape);
   return (
     <figure className={active ? "together-glass-card active" : "together-glass-card"}>
-      {onEmpty ? (
-        <button
-          type="button"
-          className="together-glass-empty"
-          onClick={onEmpty}
-          disabled={emptyDisabled}
-          title="Empty the glass and try again"
-          aria-label="Empty the glass and try again"
+      <div className="together-bar-stage">
+        <svg
+          className="together-bar-bg"
+          viewBox="0 0 360 126"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
         >
-          <span aria-hidden="true">↺</span> Empty
-        </button>
-      ) : null}
-      <div className="together-glass-box">
-        <div className="together-glass" style={{ aspectRatio: shape.aspect, ...glassStyle(shape) }}>
-          <svg className="together-liquid-clip" width="0" height="0" aria-hidden="true">
-            <defs>
-              <clipPath id={clipId} clipPathUnits="objectBoundingBox">
-                <path d={liquidClip} transform="scale(0.01)" />
-              </clipPath>
-            </defs>
-          </svg>
-          {/* The real bowl path clips the liquid, so its sides stay round. */}
-          <div
-            className="together-liquid"
-            style={{
-              top: `${shape.rim}%`,
-              height: `${shape.floor - shape.rim}%`,
-              clipPath: `url(#${clipId})`,
-            }}
+          <BarBackdrop />
+        </svg>
+        <span className="together-bar-who">
+          <i aria-hidden="true" />
+          {name}
+        </span>
+        <span className="together-bar-note">{note}</span>
+        {onEmpty ? (
+          <button
+            type="button"
+            className="together-glass-empty"
+            onClick={onEmpty}
+            disabled={emptyDisabled}
+            title="Empty the glass and try again"
+            aria-label="Empty the glass and try again"
           >
-            <div className="together-pour" style={{ height: `${fill}%` }}>
-              {/* The first pick is the bottom layer, so the glass builds in order. */}
-              {picks.map((pick, index) => (
-                <span key={`${pick.name}-${index}`} style={{ background: pick.color }} />
-              ))}
+            <span aria-hidden="true">↺</span> Empty
+          </button>
+        ) : null}
+        <div className="together-glass-box">
+          <div className="together-glass" style={{ aspectRatio: shape.aspect, ...glassStyle(shape) }}>
+            <svg className="together-liquid-clip" width="0" height="0" aria-hidden="true">
+              <defs>
+                <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+                  <path d={liquidClip} transform="scale(0.01)" />
+                </clipPath>
+              </defs>
+            </svg>
+            {/* The real bowl path clips the liquid, so its sides stay round. */}
+            <div
+              className="together-liquid"
+              style={{
+                top: `${shape.rim}%`,
+                height: `${shape.floor - shape.rim}%`,
+                clipPath: `url(#${clipId})`,
+              }}
+            >
+              <div className="together-pour" style={{ height: `${fill}%` }}>
+                {/* The first pick is the bottom layer, so the glass builds in order. */}
+                {picks.map((pick, index) => (
+                  <span key={`${pick.name}-${index}`} style={{ background: pick.color }} />
+                ))}
+              </div>
             </div>
+            <GlassOutline glass={id} part="line" className="together-outline" />
           </div>
-          <GlassOutline glass={id} part="line" className="together-outline" />
         </div>
       </div>
       <figcaption>

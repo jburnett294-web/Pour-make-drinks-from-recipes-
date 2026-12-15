@@ -14,6 +14,8 @@ import {
   type TogetherTarget,
 } from "@/lib/together";
 import { BOT_DISTRACTORS, botTarget } from "@/lib/togetherBot";
+import { BarBackdrop } from "../../../game/RivalScene";
+import { IngredientArt, ingredientKind } from "./TogetherBar";
 import { LiveGlass } from "./TogetherGlass";
 import type { TogetherBackHandler } from "./Together";
 
@@ -162,7 +164,7 @@ export function TogetherCasual({
   }
 
   return (
-    <section className="together-screen together-casual-screen" aria-labelledby="together-casual-title">
+    <section className="together-screen together-casual-screen together-bar" aria-labelledby="together-casual-title">
       <header className="together-heading">
         <button type="button" className="together-back" onClick={onExit} aria-label="Back to Pour Together">
           ←
@@ -180,6 +182,9 @@ export function TogetherCasual({
       {!target ? (
         <div className="together-enter">
           <div className="together-hero">
+            <svg className="together-bar-hero-bg" viewBox="0 0 360 126" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <BarBackdrop />
+            </svg>
             <span className="together-hero-icon">
               <CasualIcon size={40} />
             </span>
@@ -290,17 +295,13 @@ export function TogetherCasual({
                     <button
                       key={index}
                       type="button"
-                      className={
-                        done
-                          ? "together-tile done"
-                          : tile.name === wrong
-                            ? "together-tile bad"
-                            : "together-tile"
-                      }
+                      className={`together-tile together-tile-${ingredientKind(tile.name)}${done ? " done" : tile.name === wrong ? " bad" : ""}`}
                       onClick={() => pick(tile)}
                       disabled={done}
                     >
-                      <span style={{ background: tile.color }} aria-hidden="true" />
+                      <span className="together-tile-art" aria-hidden="true">
+                        <IngredientArt name={tile.name} color={tile.color} />
+                      </span>
                       {tile.name}
                       {done ? <b aria-hidden="true">✓</b> : null}
                     </button>

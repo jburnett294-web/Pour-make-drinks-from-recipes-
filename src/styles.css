@@ -2889,3 +2889,921 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   .welcome-secondary,
   .welcome-secondary svg { transition: none !important; }
 }
+/* ---- Pour Together: Speed Pour bar theme for every Pour Together mode ---- */
+.pour .together-screen.together-bar {
+  --foreground: #f4ead8;
+  --background: #0b1620;
+  --card: #122330;
+  --border: rgba(255, 255, 255, 0.12);
+  --primary: #52d6a8;
+  --primary-foreground: #06251c;
+  --muted-foreground: rgba(233, 223, 207, 0.62);
+  --tb-you: #52d6a8;
+  --tb-rival: #ff8762;
+  --tb-paper: linear-gradient(180deg, #f9f1df 0%, #f1e3c8 100%);
+  --tb-ink: #2a190f;
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #f4ead8;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  background:
+    radial-gradient(1100px 560px at 50% -8%, #1e3845 0%, #0d1923 46%, #060b11 100%);
+  animation: screen-fade 0.2s ease-out both;
+}
+.pour .together-screen.together-bar > * {
+  flex: none;
+  width: 100%;
+  max-width: 462px;
+  min-height: 0;
+}
+.pour .together-screen.together-bar > .together-tiles {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.together-bar > .together-enter,
+.together-bar > .together-lobby {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+/* Header */
+.together-bar .together-heading {
+  margin: 2px 0 10px;
+  gap: 10px;
+}
+.together-bar .together-heading p {
+  margin: 0 0 1px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: rgba(233, 223, 207, 0.55);
+  opacity: 1;
+}
+.together-bar .together-heading h1 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #f6ecda;
+}
+.together-bar .together-back {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4ead8;
+  font-size: 16px;
+}
+.together-bar .together-back:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+.together-bar .together-back:focus-visible {
+  outline: 2px solid var(--tb-you);
+  outline-offset: 2px;
+}
+.together-bar .together-live {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(233, 223, 207, 0.7);
+  opacity: 1;
+}
+.together-bar .together-live i {
+  background: #e7b65f;
+}
+.together-bar .together-live.on i {
+  background: var(--tb-you);
+  box-shadow: 0 0 0 3px rgba(82, 214, 168, 0.22);
+}
+
+/* Menu and intro hero: the Speed Pour bar room behind a cream icon badge */
+.together-bar .together-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 10px;
+  padding: 24px 18px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: #0d1a23;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  text-align: center;
+}
+.together-bar .together-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 14, 20, 0.34) 0%, rgba(7, 14, 20, 0.78) 100%);
+}
+.together-bar .together-bar-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.together-bar .together-hero > :not(.together-bar-hero-bg) {
+  position: relative;
+  z-index: 1;
+}
+.together-bar .together-hero-icon {
+  width: 62px;
+  height: 62px;
+  margin-bottom: 10px;
+  border: 0;
+  background: #f5ead4;
+  color: #2a190f;
+  box-shadow: 0 0 0 2px rgba(42, 25, 15, 0.3), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.together-bar .together-hero h2 {
+  margin: 0 0 5px;
+  font-size: clamp(22px, 5.6vw, 27px);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #f6ecda;
+}
+.together-bar .together-hero p {
+  max-width: 34ch;
+  margin: 0 auto;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(244, 234, 216, 0.8);
+  opacity: 1;
+}
+
+/* Buttons: Speed Pour green start button and quiet ghost button */
+.together-bar .together-primary {
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #63e3b5, #35b68a);
+  color: #06251c;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 22px rgba(53, 182, 138, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.together-bar .together-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.together-bar .together-primary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.995);
+}
+.together-bar .together-primary:focus-visible {
+  outline: 2px solid #f5ead4;
+  outline-offset: 3px;
+}
+.together-bar .together-primary:disabled {
+  opacity: 0.45;
+}
+.together-bar .together-secondary {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: transparent;
+  color: #f4ead8;
+  font-size: 13px;
+  font-weight: 600;
+}
+.together-bar .together-secondary:hover:not(:disabled),
+.together-bar .together-secondary:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.together-bar .together-secondary:focus-visible {
+  outline: 2px solid var(--tb-you);
+  outline-offset: 2px;
+}
+
+/* Menu cards: cream tickets */
+.together-bar .together-casual-card {
+  position: relative;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--tb-paper);
+  color: var(--tb-ink);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.together-bar .together-casual-card:hover {
+  border: 0;
+  transform: translateY(-1px);
+  filter: brightness(1.02);
+}
+.together-bar .together-speed-card {
+  margin-top: 8px;
+}
+.together-bar .together-casual-icon {
+  width: 40px;
+  height: 40px;
+  background: rgba(42, 25, 15, 0.09);
+  color: #8a4516;
+}
+.together-bar .together-speed-card .together-casual-icon {
+  background: rgba(231, 182, 95, 0.36);
+  color: #8a5a12;
+}
+.together-bar .together-casual-copy strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #2a190f;
+}
+.together-bar .together-casual-copy small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(42, 25, 15, 0.68);
+  opacity: 1;
+}
+.together-bar .together-casual-go {
+  padding: 7px 13px;
+  background: linear-gradient(180deg, #63e3b5, #35b68a);
+  color: #06251c;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 6px 14px rgba(53, 182, 138, 0.3);
+}
+.together-bar .together-new-tag {
+  background: #2a190f;
+  color: #f5ead4;
+}
+.together-bar .together-or {
+  margin: 13px 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(233, 223, 207, 0.5);
+  opacity: 1;
+}
+.together-bar .together-or::before,
+.together-bar .together-or::after {
+  background: rgba(255, 255, 255, 0.12);
+}
+.together-bar .together-note {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(233, 223, 207, 0.58);
+  opacity: 1;
+}
+.together-bar .together-error {
+  color: #ff9d84;
+}
+.together-bar .together-join input {
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4ead8;
+  font-size: 20px;
+  font-weight: 800;
+}
+.together-bar .together-join input::placeholder {
+  color: rgba(233, 223, 207, 0.35);
+}
+.together-bar .together-join input:focus-visible {
+  outline: 2px solid var(--tb-you);
+  outline-offset: 1px;
+}
+.together-bar .together-join button {
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #63e3b5, #35b68a);
+  color: #06251c;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(53, 182, 138, 0.35);
+}
+.together-bar .together-join button:disabled {
+  opacity: 0.45;
+}
+
+/* Online room and lobby */
+.together-bar .together-room-bar {
+  margin: 0 0 10px;
+}
+.together-bar .together-code-label {
+  color: rgba(233, 223, 207, 0.55);
+  opacity: 1;
+}
+.together-bar .together-code {
+  color: #f6ecda;
+  font-weight: 800;
+}
+.together-bar .together-leave {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4ead8;
+  font-weight: 700;
+}
+.together-bar .together-eyebrow {
+  color: rgba(233, 223, 207, 0.55);
+  opacity: 1;
+}
+.together-bar .together-lobby {
+  padding-top: 8px;
+}
+.together-bar .together-lobby h2 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #f6ecda;
+}
+.together-bar .together-sub {
+  font-size: 13px;
+  color: rgba(233, 223, 207, 0.65);
+  opacity: 1;
+}
+.together-bar .together-seat {
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+}
+.together-bar .together-seat.filled {
+  border-style: solid;
+  background: rgba(255, 255, 255, 0.06);
+}
+.together-bar .together-seat-dot {
+  background: rgba(255, 255, 255, 0.2);
+}
+.together-bar .together-seat.filled .together-seat-dot {
+  background: var(--tb-you);
+}
+.together-bar .together-seat strong {
+  color: #f4ead8;
+}
+.together-bar .together-seat small {
+  color: rgba(233, 223, 207, 0.55);
+  opacity: 1;
+}
+.together-bar .together-wait {
+  color: rgba(244, 234, 216, 0.82);
+}
+
+/* Order ticket: the cream paper card with dark ink */
+.together-bar .together-race-head {
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 9px 12px 10px;
+  border-radius: 16px;
+  color: var(--tb-ink);
+  background: var(--tb-paper);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.together-bar .together-race-head .together-eyebrow {
+  margin: 0 0 1px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: rgba(42, 25, 15, 0.6);
+}
+.together-bar .together-race-head h2 {
+  font-size: clamp(19px, 5.4vw, 23px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: #2a190f;
+}
+.together-bar .together-glass-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(42, 25, 15, 0.62);
+  opacity: 1;
+}
+.together-bar .together-timer {
+  color: var(--tb-ink);
+}
+.together-bar .together-timer strong {
+  font-size: 24px;
+  font-weight: 800;
+}
+.together-bar .together-timer small {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(42, 25, 15, 0.6);
+  opacity: 1;
+}
+.together-bar .together-timer.waiting strong {
+  opacity: 0.5;
+}
+.together-bar .together-casual-points strong {
+  color: #1f6b4f;
+}
+
+/* Glass cards: the Speed Pour bar stage with the player and rival tags */
+.together-bar .together-live-glasses {
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.together-bar .together-live-glasses.together-live-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.together-bar .together-glass-card {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  background: #0d1a23;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.together-bar .together-glass-card.active {
+  border-color: rgba(82, 214, 168, 0.45);
+}
+.together-bar .together-bar-stage {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+}
+.together-bar .together-bar-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.together-bar .together-bar-who,
+.together-bar .together-bar-note {
+  position: absolute;
+  top: 7px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 56%;
+  padding: 3px 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 999px;
+  background: rgba(6, 12, 17, 0.62);
+  color: #f6ecda;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(4px);
+}
+.together-bar .together-bar-who {
+  left: 7px;
+}
+.together-bar .together-bar-who i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tb-you);
+  box-shadow: 0 0 8px rgba(82, 214, 168, 0.6);
+}
+.together-bar .together-bar-note {
+  right: 7px;
+  color: var(--tb-you);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.together-bar .together-glass-card:not(.active) .together-bar-note {
+  color: var(--tb-rival);
+}
+.together-bar .together-glass-card:not(.active) .together-bar-who i {
+  background: var(--tb-rival);
+  box-shadow: 0 0 8px rgba(255, 135, 98, 0.6);
+}
+.together-bar .together-glass-box {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: auto;
+  padding: 0 0 14px;
+}
+.together-bar .together-glass {
+  height: 88px;
+  max-width: 76%;
+}
+.together-bar .glass-line {
+  stroke: rgba(238, 245, 248, 0.72);
+}
+.together-bar .glass-body {
+  fill: rgba(233, 243, 248, 0.08);
+}
+.together-bar .together-glass-empty {
+  top: auto;
+  right: 7px;
+  bottom: 7px;
+  z-index: 3;
+  gap: 3px;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(6, 12, 17, 0.62);
+  color: #f6ecda;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+.together-bar .together-glass-empty:hover,
+.together-bar .together-glass-empty:focus-visible {
+  border-color: var(--tb-you);
+  color: var(--tb-you);
+}
+.together-bar .together-glass-card figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Recipe ticket */
+.together-bar .together-recipe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: 0 0 7px;
+  padding: 8px 9px;
+  border-radius: 16px;
+  background: var(--tb-paper);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.together-bar .together-recipe li {
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 7px 3px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(42, 25, 15, 0.085);
+  color: #2a190f;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.together-bar .together-recipe li .together-step {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  background: #2a190f;
+  color: #f5ead4;
+  font-size: 9px;
+  font-weight: 800;
+}
+.together-bar .together-recipe li .together-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+}
+.together-bar .together-recipe li b {
+  margin-left: auto;
+  color: #1f6b4f;
+  font-size: 11px;
+}
+.together-bar .together-recipe li b.together-next {
+  color: #8a4516;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+.together-bar .together-recipe li.next {
+  background: rgba(231, 182, 95, 0.46);
+}
+.together-bar .together-recipe li.done {
+  opacity: 0.55;
+}
+.together-bar .together-ready {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(244, 234, 216, 0.82);
+}
+.together-bar .together-wrong {
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ff9d84;
+}
+.together-bar .together-pick-label {
+  margin: 0 0 3px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: rgba(233, 223, 207, 0.55);
+  opacity: 1;
+}
+
+/* Ingredient tiles: bottles and garnish bowls on the dark bar */
+.together-bar .together-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  align-content: space-evenly;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 2px 0 0;
+}
+.together-bar .together-tile {
+  --tb-art-h: 118px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 1px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #eadfcc;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition: opacity 0.17s ease, transform 0.17s ease, background 0.15s ease;
+}
+.together-bar .together-tile:focus-visible {
+  outline: 2px solid var(--tb-you);
+  outline-offset: -2px;
+}
+.together-bar .together-tile:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.together-bar .together-tile > .together-tile-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: var(--tb-art-h);
+  flex: none;
+  border-radius: 0;
+  pointer-events: none;
+}
+.together-bar .together-tile-spirit {
+  --tb-art-h: 148px;
+}
+.together-bar .together-tile-mixer {
+  --tb-art-h: 136px;
+}
+.together-bar .together-tile-garnish {
+  --tb-art-h: 90px;
+}
+.together-bar .together-tile-art svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+}
+.together-bar .together-tile b {
+  position: absolute;
+  top: auto;
+  right: 8px;
+  bottom: calc(var(--tb-art-h) + 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--tb-you);
+  color: #06251c;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.together-bar .together-tile.done {
+  opacity: 0.36;
+}
+.together-bar .together-tile.bad {
+  border: 0;
+  background: rgba(255, 99, 72, 0.16);
+}
+.together-bar .together-tiles.shuffling .together-tile.done {
+  opacity: 0.16;
+}
+
+/* Result cards */
+.together-bar .together-result {
+  margin-top: 8px;
+  padding: 20px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.055);
+  color: #f4ead8;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
+}
+.together-bar .together-result.win {
+  border-color: rgba(82, 214, 168, 0.4);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(82, 214, 168, 0.18), transparent 70%),
+    rgba(255, 255, 255, 0.055);
+}
+.together-bar .together-result h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #f6ecda;
+}
+.together-bar .together-result.win h2 {
+  color: var(--tb-you);
+}
+.together-bar .together-times {
+  color: rgba(244, 234, 216, 0.85);
+}
+.together-bar .together-times span {
+  opacity: 0.45;
+}
+.together-bar .together-points-earned {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--tb-you);
+}
+.together-bar .together-points-earned.none {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(233, 223, 207, 0.55);
+}
+.together-bar .together-points-earned span {
+  opacity: 0.78;
+}
+.together-bar .together-casual-win .together-note {
+  margin: 0 0 14px;
+  color: rgba(233, 223, 207, 0.6);
+}
+
+/* Confirm dialog: it is portaled to the page body, so these rules are global */
+.together-scrim {
+  z-index: 260;
+  background: rgba(3, 8, 12, 0.72);
+}
+.together-confirm {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0f1c26;
+  color: #f4ead8;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+.together-confirm h2 {
+  color: #f6ecda;
+  font-weight: 800;
+}
+.together-confirm p {
+  color: rgba(233, 223, 207, 0.72);
+  opacity: 1;
+}
+.together-confirm .together-primary {
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #63e3b5, #35b68a);
+  color: #06251c;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(53, 182, 138, 0.35);
+}
+.together-confirm .together-secondary {
+  margin-top: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: transparent;
+  color: #f4ead8;
+}
+
+@media (max-width: 820px) {
+  .pour .together-screen.together-bar {
+    padding: max(10px, env(safe-area-inset-top, 0px)) 12px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  .together-bar .together-heading {
+    margin: 0 0 8px;
+  }
+  .together-bar .together-hero {
+    margin-bottom: 9px;
+    padding: 20px 14px 18px;
+  }
+  .together-bar .together-race-head {
+    margin-bottom: 6px;
+    padding: 7px 10px 8px;
+  }
+  .together-bar .together-bar-stage {
+    height: 124px;
+  }
+  .together-bar .together-glass {
+    height: 72px;
+  }
+  .together-bar .together-tile-spirit {
+    --tb-art-h: 124px;
+  }
+  .together-bar .together-tile-mixer {
+    --tb-art-h: 114px;
+  }
+  .together-bar .together-tile-garnish {
+    --tb-art-h: 76px;
+  }
+  .together-bar .together-recipe li {
+    gap: 4px;
+    padding: 3px 6px 3px 4px;
+    font-size: 10.5px;
+  }
+  .together-bar .together-recipe li .together-step {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+    font-size: 8px;
+  }
+  .together-bar .together-tile {
+    padding: 1px 0 3px;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 820px) and (max-height: 740px) {
+  .together-bar .together-hero {
+    padding: 15px 12px 14px;
+    margin-bottom: 8px;
+  }
+  .together-bar .together-hero-icon {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 6px;
+  }
+  .together-bar .together-hero h2 {
+    font-size: 21px;
+  }
+  .together-bar .together-hero p {
+    font-size: 12px;
+  }
+  .together-bar .together-bar-stage {
+    height: 102px;
+  }
+  .together-bar .together-glass {
+    height: 58px;
+  }
+  .together-bar .together-glass-box {
+    padding-bottom: 8px;
+  }
+  .together-bar .together-tile-spirit {
+    --tb-art-h: 92px;
+  }
+  .together-bar .together-tile-mixer {
+    --tb-art-h: 84px;
+  }
+  .together-bar .together-tile-garnish {
+    --tb-art-h: 56px;
+  }
+  .together-bar .together-recipe {
+    gap: 4px;
+    margin-bottom: 5px;
+    padding: 6px 7px;
+  }
+  .together-bar .together-recipe li {
+    padding: 2px 6px 2px 3px;
+    font-size: 10px;
+    gap: 3px;
+  }
+  .together-bar .together-result {
+    margin-top: 6px;
+    padding: 14px 12px;
+  }
+  .together-bar .together-result h2 {
+    font-size: 22px;
+  }
+  .together-bar .together-pick-label {
+    margin-bottom: 1px;
+  }
+}
