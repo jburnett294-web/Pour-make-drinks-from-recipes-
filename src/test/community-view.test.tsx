@@ -124,7 +124,7 @@ it("opens the market card and shows the cost when the wallet is short", () => {
   expect(document.querySelector(".market-modal")).toBeNull();
   // The games open so points can be earned right away.
   expect(document.querySelector(".together-screen")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Play Casual Pour" })).toBeTruthy();
 });
 
 it("buys a community recipe with points and pays its maker", () => {

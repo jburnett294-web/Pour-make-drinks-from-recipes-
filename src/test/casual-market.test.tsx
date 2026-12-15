@@ -26,7 +26,7 @@ const openTogether = () => {
 
 const startCasual = () => {
   openTogether();
-  fireEvent.click(screen.getByRole("button", { name: "Play casual pour" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play Casual Pour" }));
   fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
 };
 
@@ -71,7 +71,7 @@ describe("casual pour", () => {
     renderApp();
     openTogether();
 
-    const casual = screen.getByRole("button", { name: "Play casual pour" });
+    const casual = screen.getByRole("button", { name: "Play Casual Pour" });
     const competitive = screen.getByRole("button", { name: "Play Competitive Pour" });
     // The casual card comes first in the menu, right above Competitive Pour.
     expect(casual.compareDocumentPosition(competitive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -81,7 +81,7 @@ describe("casual pour", () => {
 
     fireEvent.click(casual);
     expect(document.querySelector(".together-casual-screen")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Casual pour" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Casual Pour" })).toBeTruthy();
     expect(screen.getByText(/No clock, no pressure, no competition/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
@@ -159,8 +159,8 @@ describe("casual pour", () => {
     );
 
     // Quit is the only way the endless session ends.
-    fireEvent.click(screen.getByRole("button", { name: "Quit casual pour" }));
-    expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Quit Casual Pour" }));
+    expect(screen.getByRole("button", { name: "Play Casual Pour" })).toBeTruthy();
   });
 
   it("shows the casual points in the Earnings section of the profile", () => {
@@ -170,7 +170,7 @@ describe("casual pour", () => {
     makeDrink();
 
     // Leave the table: Quit, then the menu, then the Recipes book.
-    fireEvent.click(screen.getByRole("button", { name: "Quit casual pour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quit Casual Pour" }));
     fireEvent.click(screen.getByRole("button", { name: "Back to the recipes" }));
     fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
 

@@ -144,7 +144,7 @@ it("closes a live Pour Together game and shows the Recipes book after a long abs
   const onRecipes = vi.fn();
   renderApp(onRecipes);
   fireEvent.click(screen.getAllByRole("button", { name: "Pour Together" })[0]!);
-  fireEvent.click(screen.getByRole("button", { name: "Play casual pour" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play Casual Pour" }));
   fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
   expect(document.querySelector(".together-screen")).toBeTruthy();
 

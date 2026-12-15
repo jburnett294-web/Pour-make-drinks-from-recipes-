@@ -589,14 +589,14 @@ export function TogetherGame({
             <button
               type="button"
               className="together-casual-card"
-              aria-label="Play casual pour"
+              aria-label="Play Casual Pour"
               onClick={() => setCasual(true)}
             >
               <span className="together-casual-icon" aria-hidden="true">
                 <CasualIcon size={26} />
               </span>
               <span className="together-casual-copy">
-                <strong>Casual pour</strong>
+                <strong>Casual Pour</strong>
                 <small>Endless random drinks. No clock, no pressure. Earn points for every drink.</small>
               </span>
               <span className="together-casual-go" aria-hidden="true">

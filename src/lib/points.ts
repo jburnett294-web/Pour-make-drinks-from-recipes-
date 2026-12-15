@@ -21,8 +21,8 @@ export type EarnKind = keyof typeof POINTS;
 
 /** The plain name of each reward, for the wallet history and tests. */
 export const EARN_LABEL: Record<EarnKind, string> = {
-  casual: "Casual pour",
-  "casual-perfect": "Casual pour, perfect",
+  casual: "Casual Pour",
+  "casual-perfect": "Casual Pour, perfect",
   "robot-win": "Robot race win",
   "robot-loss": "Robot race finish",
   "online-win": "Online race win",

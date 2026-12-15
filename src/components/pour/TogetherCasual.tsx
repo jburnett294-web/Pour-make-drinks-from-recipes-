@@ -20,7 +20,7 @@ import { TogetherTileBar } from "./TogetherBar";
 import { LiveGlass } from "./TogetherGlass";
 import type { TogetherBackHandler } from "./Together";
 
-/** A tall glass with a sparkle, for the casual pour. */
+/** A tall glass with a sparkle, for the Casual Pour. */
 export function CasualIcon({ size = 26 }: { size?: number }) {
   return (
     <svg
@@ -48,7 +48,7 @@ type CasualReward = { points: number; perfect: boolean; name: string };
 const NEXT_DRINK_MS = 1500;
 
 /**
- * Casual pour: endless random drinks at your own pace. No clock and no losing.
+ * Casual Pour: endless random drinks at your own pace. No clock and no losing.
  * Every finished drink earns points for the wallet in the profile, then the
  * next random drink starts by itself until the player taps Quit.
  */
@@ -168,7 +168,7 @@ export function TogetherCasual({
           <p>Pour</p>
           <h1 id="together-casual-title">Pour Together</h1>
         </div>
-        <span className="together-live on" title="Endless casual pour">
+        <span className="together-live on" title="Endless Casual Pour">
           <i aria-hidden="true" />
           Casual
         </span>
@@ -176,7 +176,7 @@ export function TogetherCasual({
           type="button"
           className="together-leave together-quit"
           onClick={onExit}
-          aria-label="Quit casual pour"
+          aria-label="Quit Casual Pour"
         >
           Quit
         </button>
@@ -191,7 +191,7 @@ export function TogetherCasual({
             <span className="together-hero-icon">
               <CasualIcon size={40} />
             </span>
-            <h2>Casual pour</h2>
+            <h2>Casual Pour</h2>
             <p>Endless random drinks. No clock, no pressure, no competition. Quit whenever you like.</p>
           </div>
           <button type="button" className="together-primary" onClick={begin}>

@@ -391,7 +391,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
     renderApp();
 
     fireEvent.click(railButton(/^Pour Together$/));
-    fireEvent.click(screen.getByRole("button", { name: "Play casual pour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play Casual Pour" }));
     fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
     expect(document.querySelector(".together-recipe")).toBeTruthy();
 
@@ -402,7 +402,7 @@ describe("back-swipe navigation and sidebar transitions", () => {
       });
     // The first back step leaves the casual table for the game menu.
     stepBack();
-    expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Play Casual Pour" })).toBeTruthy();
     expect(document.querySelector(".together-screen")).toBeTruthy();
 
     // The next back step leaves the game for Recipes.

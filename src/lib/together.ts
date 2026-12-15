@@ -241,7 +241,7 @@ export function randomTogetherDrink(
   return list[Math.min(list.length - 1, Math.max(0, Math.floor(random() * list.length)))]!;
 }
 
-/** A random drink target for Casual pour and other single-drink modes. */
+/** A random drink target for Casual Pour and other single-drink modes. */
 export function randomTogetherTarget(
   previousName?: string,
   random: () => number = Math.random,
