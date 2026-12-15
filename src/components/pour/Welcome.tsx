@@ -117,7 +117,7 @@ export function Welcome({ onContinue }: { onContinue: () => void }) {
               <ArrowIcon />
             </button>
           </div>
-          <p className="welcome-meta">Android 8.0 or newer · 5.3 MB · The browser is always up to date.</p>
+          <p className="welcome-meta">Android 8.0 or newer · The browser is always up to date.</p>
         </section>
 
         <div className="welcome-art" aria-hidden="true">

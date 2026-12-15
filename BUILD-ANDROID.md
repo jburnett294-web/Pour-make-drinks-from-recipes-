@@ -60,7 +60,12 @@ so the same command works on every system.
 
 ## After any change to the app
 
-Run `npm run apk` again. It is the whole pipeline: web build, copy, compile.
+Run `npm run apk` again. It is the whole pipeline: web build, copy, compile,
+and publish the APK to both websites. The new file is copied to
+`app-site/assets/pour-alpha-1.0-polish.apk` (the landing page download) and
+`apk-site/pour-alpha-1.0-polish.apk` (the download page), and the size on the
+download page is updated. Run `npm run sync-apk` to copy the built APK again
+without a rebuild.
 
 ## Checking the phone build without Android
 

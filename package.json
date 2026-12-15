@@ -15,7 +15,8 @@
     "test:layout": "playwright test",
     "test:watch": "vitest",
     "build:mobile": "vite build --config vite.mobile.config.ts && node -e \"const fs=require('fs');fs.copyFileSync('mobile/www/mobile/index.html','mobile/www/index.html');fs.rmSync('mobile/www/mobile',{recursive:true,force:true})\" && cap sync android",
-    "apk": "npm run build:mobile && cd android && node -e \"require('child_process').execFileSync(process.platform === 'win32' ? 'gradlew.bat' : './gradlew', ['assembleDebug'], { stdio: 'inherit' })\""
+    "sync-apk": "node scripts/publish-apk.mjs",
+    "apk": "npm run build:mobile && cd android && node -e \"require('child_process').execFileSync(process.platform === 'win32' ? 'gradlew.bat' : './gradlew', ['assembleDebug'], { stdio: 'inherit' })\" && node ../scripts/publish-apk.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",
