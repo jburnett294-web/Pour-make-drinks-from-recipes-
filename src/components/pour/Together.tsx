@@ -24,7 +24,6 @@ import { BarBackdrop } from "../../../game/RivalScene";
 import { TogetherTileBar } from "./TogetherBar";
 import { LiveGlass } from "./TogetherGlass";
 import { CasualIcon, TogetherCasual } from "./TogetherCasual";
-import { TogetherRobot } from "./TogetherRobot";
 
 /** A speed-pour bottle with a pourer, for the Speed Pour card. */
 export function SpeedPourIcon({ size = 24 }: { size?: number }) {
@@ -97,7 +96,6 @@ export function TogetherGame({
   onWalletRefresh?: (() => void) | undefined;
 }) {
   const [code, setCode] = useState<string | null>(null);
-  const [solo, setSolo] = useState(false);
   const [casual, setCasual] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [room, setRoom] = useState<TogetherRoom | null>(null);
@@ -466,12 +464,9 @@ export function TogetherGame({
     onWalletRefresh?.();
   }, [raceOver, startAt, code, onWalletRefresh]);
 
-  // Casual and robot mode run on this phone. They leave the two-phone room untouched.
+  // Casual mode runs on this phone. It leaves the two-phone room untouched.
   if (casual) {
     return <TogetherCasual onExit={() => setCasual(false)} backRef={backRef} onEarnPoints={onEarnPoints} />;
-  }
-  if (solo) {
-    return <TogetherRobot onExit={() => setSolo(false)} backRef={backRef} onEarnPoints={onEarnPoints} />;
   }
 
   return (
@@ -499,8 +494,8 @@ export function TogetherGame({
               <BarBackdrop />
             </svg>
             <span className="together-hero-icon"><CheersIcon size={40} /></span>
-            <h2>Race a friend or the robot</h2>
-            <p>Make the same drink. The fastest glass wins.</p>
+            <h2>Play solo or race a friend</h2>
+            <p>Make a drink on your own, or race a friend glass for glass.</p>
           </div>
           <button
             type="button"
@@ -513,7 +508,7 @@ export function TogetherGame({
             </span>
             <span className="together-casual-copy">
               <strong>Casual pour</strong>
-              <small>Make drinks at your own pace. No robot, no clock. Earn points for every drink.</small>
+              <small>Make drinks at your own pace. No clock, no pressure. Earn points for every drink.</small>
             </span>
             <span className="together-casual-go" aria-hidden="true">
               Play
@@ -538,11 +533,6 @@ export function TogetherGame({
               Play
             </span>
           </button>
-          <div className="together-or"><span>or race the robot</span></div>
-          <button type="button" className="together-primary" onClick={() => setSolo(true)}>
-            Race the robot
-          </button>
-          <p className="together-note">The robot plays on this phone. It needs no second player and no signal.</p>
           <div className="together-or"><span>or race a friend</span></div>
           <button type="button" className="together-secondary" onClick={create} disabled={busy}>
             {busy ? "Making a room…" : "Create a room"}

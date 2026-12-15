@@ -55,19 +55,21 @@ const makeDrink = () => {
 };
 
 describe("casual pour", () => {
-  it("sits above the robot race and has no rival and no clock", () => {
+  it("comes first in the game menu and has no rival and no clock", () => {
     renderApp();
     openTogether();
 
     const casual = screen.getByRole("button", { name: "Play casual pour" });
-    const robot = screen.getByRole("button", { name: "Race the robot" });
-    // The casual card comes first in the menu, right above Race the robot.
-    expect(casual.compareDocumentPosition(robot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const speed = screen.getByRole("button", { name: "Play Speed Pour" });
+    // The casual card comes first in the menu, right above Speed Pour.
+    expect(casual.compareDocumentPosition(speed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The robot race is gone from the menu.
+    expect(screen.queryByText(/robot/i)).toBeNull();
 
     fireEvent.click(casual);
     expect(document.querySelector(".together-casual-screen")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Casual pour" })).toBeTruthy();
-    expect(screen.getByText(/No robot, no clock, no competition/)).toBeTruthy();
+    expect(screen.getByText(/No clock, no pressure, no competition/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
     expect(document.querySelector(".together-recipe")).toBeTruthy();

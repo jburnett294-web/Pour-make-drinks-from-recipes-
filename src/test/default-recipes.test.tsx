@@ -138,14 +138,14 @@ it("shows the Recipes book when the app comes back after a long absence", () => 
 });
 
 // A live game is a layer above the book too: the reset closes it without a confirm.
-it("closes a live Pour Together race and shows the Recipes book after a long absence", () => {
+it("closes a live Pour Together game and shows the Recipes book after a long absence", () => {
   vi.useFakeTimers();
   localStorage.setItem("pourPlus", "1");
   const onRecipes = vi.fn();
   renderApp(onRecipes);
   fireEvent.click(screen.getAllByRole("button", { name: "Pour Together" })[0]!);
-  fireEvent.click(screen.getByRole("button", { name: "Race the robot" }));
-  fireEvent.click(screen.getByRole("button", { name: "Start the race" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play casual pour" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
   expect(document.querySelector(".together-screen")).toBeTruthy();
 
   hideAndShow(6 * 60 * 1000);

@@ -380,36 +380,26 @@ describe("back-swipe navigation and sidebar transitions", () => {
     expect(screen.getByRole("heading", { name: "Recipes" })).toBeTruthy();
   });
 
-  it("asks before the phone back step leaves a live robot race and closes the confirm on the next step", async () => {
+  it("leaves casual pour on the phone back step, then leaves Pour Together", async () => {
     window.localStorage.setItem("pourPlus", "1");
     renderApp();
 
     fireEvent.click(railButton(/^Pour Together$/));
-    fireEvent.click(screen.getByRole("button", { name: "Race the robot" }));
-    fireEvent.click(screen.getByRole("button", { name: "Start the race" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play casual pour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
+    expect(document.querySelector(".together-recipe")).toBeTruthy();
 
     const back = (window as unknown as { __pourBack?: () => boolean }).__pourBack;
     const stepBack = () =>
       act(() => {
         expect(back?.()).toBe(true);
       });
-    // A live race asks first.
+    // The first back step leaves the casual table for the game menu.
     stepBack();
-    expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
-    // The next back step closes the confirm and keeps the race on screen.
-    stepBack();
-    expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Play casual pour" })).toBeTruthy();
     expect(document.querySelector(".together-screen")).toBeTruthy();
-    // Another back step asks again, and Back out ends the race.
-    stepBack();
-    expect(screen.getByRole("dialog", { name: "Back out?" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back out" }));
-    expect(screen.queryByRole("dialog", { name: "Back out?" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Race again" })).toBeTruthy();
 
-    // Back to the game menu, then out of the game to Recipes.
-    fireEvent.click(document.querySelector(".together-result-back") as HTMLElement);
-    expect(screen.getByRole("button", { name: "Race the robot" })).toBeTruthy();
+    // The next back step leaves the game for Recipes.
     stepBack();
     await waitFor(() => {
       expect(document.querySelector(".together-screen")).toBeNull();

@@ -43,8 +43,8 @@ export function CasualIcon({ size = 26 }: { size?: number }) {
 type CasualReward = { kind: EarnKind; points: number; perfect: boolean };
 
 /**
- * Casual pour: make drinks at your own pace. No clock, no robot and no
- * losing. Every finished drink earns points for the wallet in the profile.
+ * Casual pour: make drinks at your own pace. No clock and no losing. Every
+ * finished drink earns points for the wallet in the profile.
  */
 export function TogetherCasual({
   onExit,
@@ -154,7 +154,7 @@ export function TogetherCasual({
               <CasualIcon size={40} />
             </span>
             <h2>Casual pour</h2>
-            <p>Make drinks at your own pace. No robot, no clock, no competition.</p>
+            <p>Make drinks at your own pace. No clock, no pressure, no competition.</p>
           </div>
           <button type="button" className="together-primary" onClick={begin}>
             Start pouring
