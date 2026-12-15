@@ -5,12 +5,14 @@ import { seedCommunity } from "./community-fixture";
 
 beforeEach(() => {
   seedCommunity();
+  // Community is part of Pour Plus, so these tests start with the unlock saved.
+  localStorage.setItem("pourPlus", "1");
 });
 
 // Rendering a hundred drinks is slow, and slower still when the whole suite runs.
 const SLOW = { timeout: 90000 };
 
-// Community is free: one tap opens the board for a guest.
+// Community is part of Pour Plus, so one tap opens the board with the unlock saved.
 const openCommunity = () => {
   fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
   act(() => {

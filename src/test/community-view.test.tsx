@@ -7,10 +7,12 @@ import { seedCommunity } from "./community-fixture";
 
 beforeEach(() => {
   seedCommunity();
+  // Community is part of Pour Plus, so these tests start with the unlock saved.
+  localStorage.setItem("pourPlus", "1");
 });
 
-// Community drinks open for free. Buying one with points is the community market:
-// the buyer gets the recipe and its maker gets every point.
+// Community drinks open with Pour Plus. Buying one with points is the community
+// market: the buyer gets the recipe and its maker gets every point.
 
 function App() {
   const [drink, setDrink] = useState("");
@@ -55,10 +57,17 @@ afterEach(() => {
   localStorage.clear();
 });
 
+it("asks for Pour Plus before the community board opens", () => {
+  localStorage.removeItem("pourPlus");
+  render(<App />);
+  const rail = document.querySelector("#side") as HTMLElement;
+  fireEvent.click(within(rail).getByRole("button", { name: "Community" }));
+  expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Community recipes" })).toBeNull();
+});
+
 it("fills the glass of a community drink", () => {
   openCommunityDrink();
-  // No subscription: the board opens for a guest.
-  expect(localStorage.getItem("pourPlus")).toBeNull();
   // Every liquid in the recipe has a layer in the glass.
   expect(document.querySelectorAll(".layer").length).toBeGreaterThan(0);
   expect(document.querySelector(".status")?.textContent).toContain("Ready to serve");

@@ -1,6 +1,8 @@
 import { JUICE_IDS, SEASONAL_PERIODS, type Ingredient, type Recipe, type SeasonalPeriod } from "./recipes";
 
-export const SUBSCRIPTION_PRICE = "$3.99";
+export const SUBSCRIPTION_PRICE = "$1.99";
+export const SUBSCRIPTION_REASON =
+  "Every subscription keeps the bar open for home mixers. It pays the small makers who share their recipes, and helps us keep new drinks coming. Thank you for pouring with us.";
 export const MAX_SERVINGS = 12;
 /** Share of the glass height a complete drink fills. */
 const FULL_GLASS = 88;
@@ -20,22 +22,20 @@ export function seasonalPeriodAt(date: Date): SeasonalPeriod | null {
 }
 
 /**
- * Seasonal drinks need Pour Plus. Community drinks are free for everyone, and
- * the subscription is the only paywall. The Seasonal filter, the lock and the
- * drink tap read these rules.
+ * Seasonal and community drinks need Pour Plus. The subscription is the only
+ * paywall. The Seasonal filter, the lock and the drink tap read these rules.
  */
 export function needsSubscription(recipe: Recipe): boolean {
-  return Boolean(recipe.seasonal);
+  return Boolean(recipe.seasonal) || recipe.cat === "comm";
 }
 
 /**
- * Community recipes are free. Seasonal and other paid recipes need Pour Plus, the
- * only paywall. A free drink that pours alcohol opens once it has been kept;
- * bought drinks from older builds get nothing extra.
+ * Seasonal and community recipes need Pour Plus, the only paywall. A free drink
+ * that pours alcohol opens once it has been kept; bought drinks from older
+ * builds get nothing extra.
  */
 export function isLocked(recipe: Recipe, access: Access): boolean {
   if (access.unlocked) return false;
-  if (recipe.cat === "comm") return false;
   if (needsSubscription(recipe)) return true;
   if (recipe.free) return isAlcoholic(recipe) && !access.owned.includes(recipe.id);
   return !recipe.na;

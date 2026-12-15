@@ -87,6 +87,8 @@ export function TogetherGame({
   onSpeedPour,
   initialCompetitive,
   backRef,
+  isSubscriber,
+  onRequestSubscription,
   onEarnPoints,
   onWalletRefresh,
 }: {
@@ -97,6 +99,9 @@ export function TogetherGame({
   /** Opens straight on the Competitive Pour submenu. */
   initialCompetitive?: boolean | undefined;
   backRef?: { current: TogetherBackHandler } | undefined;
+  /** Live-player rooms are part of Pour Plus. */
+  isSubscriber: boolean;
+  onRequestSubscription: () => void;
   onEarnPoints?: ((kind: EarnKind, eventId: string) => void) | undefined;
   onWalletRefresh?: (() => void) | undefined;
 }) {
@@ -328,6 +333,10 @@ export function TogetherGame({
   }
 
   async function create() {
+    if (!isSubscriber) {
+      onRequestSubscription();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -341,6 +350,10 @@ export function TogetherGame({
   }
 
   async function join() {
+    if (!isSubscriber) {
+      onRequestSubscription();
+      return;
+    }
     const wanted = joinCode.trim().toUpperCase();
     if (wanted.length !== 4) {
       setError("Type the 4-letter room code.");
@@ -548,31 +561,42 @@ export function TogetherGame({
                   <small>Make a room, then share the code with a friend on another phone.</small>
                 </span>
               </div>
-              <button type="button" className="together-primary together-create-room" onClick={create} disabled={busy}>
-                {busy ? "Making a room…" : "Create a room"}
-              </button>
-              <div className="together-or"><span>or join with a code</span></div>
-              <div className="together-join">
-                <input
-                  type="text"
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={4}
-                  placeholder="CODE"
-                  aria-label="Room code"
-                  value={joinCode}
-                  onChange={(event) => setJoinCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") void join();
-                  }}
-                />
-                <button type="button" onClick={join} disabled={busy || joinCode.length !== 4}>
-                  Join
-                </button>
-              </div>
-              <p className="together-note">Both phones open this same site. One player makes a room, then reads the code to the other player.</p>
+              {isSubscriber ? (
+                <>
+                  <button type="button" className="together-primary together-create-room" onClick={create} disabled={busy}>
+                    {busy ? "Making a room…" : "Create a room"}
+                  </button>
+                  <div className="together-or"><span>or join with a code</span></div>
+                  <div className="together-join">
+                    <input
+                      type="text"
+                      inputMode="text"
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={4}
+                      placeholder="CODE"
+                      aria-label="Room code"
+                      value={joinCode}
+                      onChange={(event) => setJoinCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") void join();
+                      }}
+                    />
+                    <button type="button" onClick={join} disabled={busy || joinCode.length !== 4}>
+                      Join
+                    </button>
+                  </div>
+                  <p className="together-note">Both phones open this same site. One player makes a room, then reads the code to the other player.</p>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="together-primary together-create-room" onClick={onRequestSubscription}>
+                    Unlock live races with Pour Plus
+                  </button>
+                  <p className="together-note">Live-player rooms are part of Pour Plus. Casual Pour and the robot race stay free.</p>
+                </>
+              )}
               {error ? <p className="together-error" role="alert">{error}</p> : null}
             </section>
           </div>

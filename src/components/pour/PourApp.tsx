@@ -8,6 +8,7 @@ import { SpeedPour, type SpeedPourBackHandler } from "../../../game/SpeedPour";
 import {
   type Access,
   SUBSCRIPTION_PRICE,
+  SUBSCRIPTION_REASON,
   fillPercent,
   formatQty,
   glassFor,
@@ -94,8 +95,8 @@ const FILTERS: FilterOption[] = [
   { id: "boozy", label: "Boozy", paid: false, locked: true, builtin: true, sub: "With a kick" },
   { id: "seasonal", label: "Seasonal", paid: false, locked: true, builtin: true, sub: "Limited run" },
   { id: "alc", label: "Alcoholic", paid: true, builtin: true },
-  // Community recipes are free: the screen opens for everyone, with no checkout.
-  { id: "comm", label: "Community", paid: false, builtin: true },
+  // Community is a Pour Plus screen: the rail keeps its chip and asks for the subscription.
+  { id: "comm", label: "Community", paid: true, builtin: true },
 ];
 // These are screens and the built-in drink categories, so they cannot be taken away.
 const LOCKED_FILTERS = new Set(["all", "comm", "healthy", "sweet", "boozy", "sodas", "juices", "seasonal"]);
@@ -2706,7 +2707,8 @@ function Locked({ recipe, onPay, onOpen }: { recipe: Recipe; onPay: (mode: PayMo
             <button type="button" className="buy" onClick={() => onPay("sub")}>
               Subscribe: {SUBSCRIPTION_PRICE} a month
             </button>
-            <p className="opt">All recipes, including the full bar and Seasonal drinks. Cancel any time.</p>
+            <p className="opt">All recipes, Community, live races, the full bar and Seasonal drinks. Cancel any time.</p>
+            <p className="opt">{SUBSCRIPTION_REASON}</p>
             <p className="demo">This is a demo. No real payment is taken.</p>
           </div>
         </div>
@@ -3010,9 +3012,10 @@ export function PourApp({
   const selectedPersonalDrink = Boolean(
     selectedMadeDrink && personalMadeDrinks.some((drink) => drink.id === selectedMadeDrink.id),
   );
+  const [access, setAccess] = useState<Access>({ unlocked: false, owned: [] });
   // Exactly one screen shows at a time, and the rail marks that one: the playground,
   // the Recipes book, Community, or a drink inside them.
-  const showingCommunity = communityOpen && !togetherOpen;
+  const showingCommunity = communityOpen && !togetherOpen && access.unlocked;
   const showingBook = !communityOpen && !togetherOpen && allDrinksOpen;
   const customOpen = showsPlayground(activeDrinkId) && !selectedMadeDrink && !communityOpen && !allDrinksOpen && !togetherOpen;
   // A drink is open: the rail's recipes icon leads back to the book you picked it from.
@@ -3023,7 +3026,6 @@ export function PourApp({
   // The search beside the picker's heading, which narrows the drinks it lists.
   const [pinSearch, setPinSearch] = useState("");
   const [min, setMin] = useState(true);
-  const [access, setAccess] = useState<Access>({ unlocked: false, owned: [] });
   // The Seasonal category follows the calendar. A resume checks the date again, so a
   // new window swaps the ten drinks without a restart.
   const [seasonalNow, setSeasonalNow] = useState(() => new Date());
@@ -3943,6 +3945,11 @@ export function PourApp({
     setSelectedMadeDrink(null);
     setOwnFilter((current) => (current === "boozy" ? "all" : current));
     if (filter === "boozy") onFilter("all");
+    // Community and live rooms are Pour Plus, so ending the demo closes them too.
+    setCommunityOpen(false);
+    setTogetherOpen(false);
+    setSpeedPourOpen(false);
+    setProfileOpen(false);
     setSideOpen(false);
   };
 
@@ -5045,9 +5052,11 @@ export function PourApp({
             {SUBSCRIPTION_PRICE} <small>per month</small>
           </p>
           <p className="mmsg">
-            Unlock every alcoholic and Seasonal recipe, the Boozy and Alcoholic sections, and the advanced
-            helper. Cancel any time. This is a demo checkout, so no real payment is taken.
+            Unlock Community recipes and the recipe market, live-player races, every alcoholic and Seasonal
+            recipe, the Boozy and Alcoholic sections, and the advanced helper. Cancel any time. This is a demo
+            checkout, so no real payment is taken.
           </p>
+          <p className="mmsg support-reason">{SUBSCRIPTION_REASON}</p>
           <div className="mrow">
             <button type="button" className="chip" onClick={closePayModal}>
               Not now
@@ -5257,7 +5266,7 @@ export function PourApp({
         </div>
       ) : null}
 
-      {communityOpen && !togetherOpen ? (
+      {communityOpen && !togetherOpen && access.unlocked ? (
       <div
           className="community-screen"
           role="region"
@@ -5709,6 +5718,8 @@ export function PourApp({
           initialCompetitive={initialGame === "competitive"}
           backRef={togetherBackRef}
           onSpeedPour={openSpeedPour}
+          isSubscriber={access.unlocked}
+          onRequestSubscription={() => openPay("sub")}
           onEarnPoints={earnPoints}
           onWalletRefresh={() => void refreshWallet()}
           onExit={() => {

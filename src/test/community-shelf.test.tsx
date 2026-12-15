@@ -12,7 +12,7 @@ function renderApp() {
 
 const railButton = (name: string | RegExp) => screen.getAllByRole("button", { name })[0]!;
 
-// Community is free: one tap opens the board for a guest.
+// Community is part of Pour Plus, so these tests start with the unlock saved.
 const openCommunity = () => {
   fireEvent.click(railButton(/^Community$/));
   act(() => {
@@ -24,6 +24,7 @@ const openCommunity = () => {
 describe("community shelf", () => {
   beforeEach(() => {
     seedCommunity();
+    window.localStorage.setItem("pourPlus", "1");
   });
 
   afterEach(() => {

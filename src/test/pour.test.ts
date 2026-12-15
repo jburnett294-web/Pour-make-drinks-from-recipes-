@@ -50,10 +50,11 @@ describe("recipe locks", () => {
     expect(isLocked({ ...naBoozy, na: false }, none)).toBe(true);
   });
 
-  it("opens community recipes for everyone, with no checkout", () => {
-    expect(isLocked(recipe("hibiscusfizz"), none)).toBe(false);
-    expect(isLocked({ ...recipe("hibiscusfizz"), na: true, free: true }, none)).toBe(false);
-    expect(isLocked(recipe("hibiscusfizz"), { unlocked: false, owned: ["hibiscusfizz"] })).toBe(false);
+  it("locks community recipes without the subscription", () => {
+    expect(needsSubscription(recipe("hibiscusfizz"))).toBe(true);
+    expect(isLocked(recipe("hibiscusfizz"), none)).toBe(true);
+    expect(isLocked({ ...recipe("hibiscusfizz"), na: true, free: true }, none)).toBe(true);
+    expect(isLocked(recipe("hibiscusfizz"), { unlocked: false, owned: ["hibiscusfizz"] })).toBe(true);
     expect(isLocked(recipe("hibiscusfizz"), { unlocked: true, owned: [] })).toBe(false);
   });
 
@@ -123,7 +124,7 @@ describe("one rule for alcoholic", () => {
 
   it("locks every drink the Boozy filter shows, even one bought in an older build", () => {
     for (const r of RECIPES) {
-      if (!matchesFilter(r, "boozy") || r.cat === "comm") continue;
+      if (!matchesFilter(r, "boozy")) continue;
       expect(isLocked(r, { unlocked: false, owned: [] })).toBe(true);
       expect(isLocked(r, { unlocked: false, owned: [r.id] })).toBe(true);
     }

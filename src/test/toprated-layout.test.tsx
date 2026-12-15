@@ -5,6 +5,8 @@ import { seedCommunity } from "./community-fixture";
 
 beforeEach(() => {
   seedCommunity();
+  // Community is part of Pour Plus, so these tests start with the unlock saved.
+  localStorage.setItem("pourPlus", "1");
 });
 
 // The dock needs a box with a size; the test page has no layout.

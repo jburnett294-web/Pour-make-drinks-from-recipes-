@@ -101,7 +101,23 @@ describe("casual pour", () => {
     expect(screen.queryByText("Tap them in order.")).toBeNull();
   });
 
+  it("keeps live-player rooms behind Pour Plus and leaves the robot race free", () => {
+    renderApp();
+    openTogether();
+    fireEvent.click(screen.getByRole("button", { name: "Play Competitive Pour" }));
+
+    // The robot race is single-player, so it stays free.
+    expect(screen.getByRole("button", { name: "Race a robot" })).toBeTruthy();
+    // Live rooms ask for Pour Plus instead of showing room controls.
+    expect(screen.queryByRole("button", { name: "Create a room" })).toBeNull();
+    expect(screen.queryByLabelText("Room code")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Unlock live races with Pour Plus" }));
+    expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Subscribe for \$1\.99\/mo/ })).toBeTruthy();
+  });
+
   it("opens Competitive Pour with a robot mode and a live-player room mode", () => {
+    localStorage.setItem("pourPlus", "1");
     renderApp();
     openTogether();
 

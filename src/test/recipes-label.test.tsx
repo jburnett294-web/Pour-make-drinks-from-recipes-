@@ -112,6 +112,9 @@ it("makes all 40 default drinks non-removable and locks Boozy and Seasonal", () 
   expect(within(seasonalChip).getByRole("img", { name: "Locked" })).toBeTruthy();
   fireEvent.click(seasonalChip);
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
+  // The offer shows the new price and the warm reason to support it.
+  expect(screen.getByRole("button", { name: /Subscribe for \$1\.99\/mo/ })).toBeTruthy();
+  expect(screen.getByText(/keeps the bar open for home mixers/i)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 
   const boozyChip = within(screen.getByRole("group", { name: "Drink categories" })).getByRole("button", { name: "Boozy" });
@@ -119,10 +122,10 @@ it("makes all 40 default drinks non-removable and locks Boozy and Seasonal", () 
   fireEvent.click(boozyChip);
   expect(screen.getByRole("heading", { name: "Pour Plus" })).toBeTruthy();
 
-  // The community's own drinks are free for everyone.
+  // Community drinks need Pour Plus too.
   const shared = RECIPES.find((item) => item.cat === "comm")!;
-  expect(isLocked(shared, { unlocked: false, owned: [] })).toBe(false);
-  expect(isLocked({ ...shared, na: true, free: true }, { unlocked: false, owned: [] })).toBe(false);
+  expect(isLocked(shared, { unlocked: false, owned: [] })).toBe(true);
+  expect(isLocked({ ...shared, na: true, free: true }, { unlocked: false, owned: [] })).toBe(true);
   expect(isLocked(shared, { unlocked: true, owned: [] })).toBe(false);
 });
 

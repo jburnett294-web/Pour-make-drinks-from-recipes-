@@ -19,6 +19,7 @@ it("lays the profile over the board instead of pushing it down", () => {
 
 it("still shows the board underneath when the profile is open", () => {
   vi.useFakeTimers();
+  localStorage.setItem("pourPlus", "1");
   render(<PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />);
   fireEvent.click(screen.getAllByRole("button", { name: /^Community$/ })[0]!);
   act(() => {
