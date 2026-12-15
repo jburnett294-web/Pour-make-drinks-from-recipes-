@@ -42,9 +42,13 @@ const room: TogetherRoom = {
   ],
   picks: { host: ["Lime juice"], guest: [] },
   wrongs: { host: 1, guest: 0 },
-  penaltyMs: 1_500,
+  scores: { host: 15, guest: 10 },
+  drinks: { host: 1, guest: 1 },
+  penalties: { host: 3_000, guest: 0 },
+  penaltyMs: 3_000,
+  roundMs: 60_000,
+  roundIndex: 1,
   now: 2_000,
-  served: { host: null, guest: null },
   left: { host: false, guest: false },
   winner: null,
   you: "host",
@@ -66,16 +70,19 @@ function stubFetch(payload: unknown) {
 }
 
 it("serves without sending a time", async () => {
-  const fetch = stubFetch({ room });
-  await serveTogetherRace("ABCD");
+  const fetch = stubFetch({ room, served: true, penaltyMs: 0, mistakeKind: null });
+  const answer = await serveTogetherRace("ABCD");
+  expect(answer.served).toBe(true);
+  expect(answer.room.scores.host).toBe(15);
   const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
   expect(JSON.parse(String(call[1].body))).toEqual({ code: "ABCD" });
 });
 
-it("sends only the tapped ingredient name", async () => {
-  const fetch = stubFetch({ room, correct: false, penaltyMs: 1_500 });
+it("sends only the tapped ingredient name and reads the mistake kind", async () => {
+  const fetch = stubFetch({ room, correct: false, penaltyMs: 3_000, mistakeKind: "overpour" });
   const answer = await pickTogetherIngredient("ABCD", "Cola");
   expect(answer.correct).toBe(false);
+  expect(answer.mistakeKind).toBe("overpour");
   const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
   expect(JSON.parse(String(call[1].body))).toEqual({ code: "ABCD", ingredient: "Cola" });
 });

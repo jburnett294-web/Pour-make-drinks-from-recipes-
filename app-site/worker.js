@@ -34,8 +34,8 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS hearts (user_id TEXT NOT NULL, drink_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, drink_id))",
   "CREATE TABLE IF NOT EXISTS downloads (user_id TEXT NOT NULL, drink_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, drink_id))",
   "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-  "CREATE TABLE IF NOT EXISTS together_rooms (code TEXT PRIMARY KEY, host_id TEXT NOT NULL, host_name TEXT NOT NULL, guest_id TEXT, guest_name TEXT, target TEXT, start_at INTEGER, host_ms REAL, guest_ms REAL, host_left INTEGER NOT NULL DEFAULT 0, guest_left INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)",
-  "CREATE TABLE IF NOT EXISTS together_race (code TEXT NOT NULL, side TEXT NOT NULL, picks TEXT NOT NULL, wrongs INTEGER NOT NULL, PRIMARY KEY (code, side))",
+  "CREATE TABLE IF NOT EXISTS together_rooms (code TEXT PRIMARY KEY, host_id TEXT NOT NULL, host_name TEXT NOT NULL, guest_id TEXT, guest_name TEXT, target TEXT, start_at INTEGER, host_ms REAL, guest_ms REAL, host_left INTEGER NOT NULL DEFAULT 0, guest_left INTEGER NOT NULL DEFAULT 0, host_score INTEGER NOT NULL DEFAULT 0, guest_score INTEGER NOT NULL DEFAULT 0, host_drinks INTEGER NOT NULL DEFAULT 0, guest_drinks INTEGER NOT NULL DEFAULT 0, host_mistakes INTEGER NOT NULL DEFAULT 0, guest_mistakes INTEGER NOT NULL DEFAULT 0, round_index INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS together_race (code TEXT NOT NULL, side TEXT NOT NULL, picks TEXT NOT NULL, wrongs INTEGER NOT NULL, order_mistakes INTEGER NOT NULL DEFAULT 0, round_index INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (code, side))",
   "CREATE TABLE IF NOT EXISTS wallets (user_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS point_events (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, amount INTEGER NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS point_events_user ON point_events(user_id)",
@@ -301,7 +301,18 @@ let schemaReady = null;
 
 // Columns added after the first release. Each one is tried once, so an old
 // database gains them without an error and a new one already has them.
-const TOGETHER_LEFT_COLUMNS = ["host_left INTEGER NOT NULL DEFAULT 0", "guest_left INTEGER NOT NULL DEFAULT 0"];
+const TOGETHER_LEFT_COLUMNS = [
+  "host_left INTEGER NOT NULL DEFAULT 0",
+  "guest_left INTEGER NOT NULL DEFAULT 0",
+  "host_score INTEGER NOT NULL DEFAULT 0",
+  "guest_score INTEGER NOT NULL DEFAULT 0",
+  "host_drinks INTEGER NOT NULL DEFAULT 0",
+  "guest_drinks INTEGER NOT NULL DEFAULT 0",
+  "host_mistakes INTEGER NOT NULL DEFAULT 0",
+  "guest_mistakes INTEGER NOT NULL DEFAULT 0",
+  "round_index INTEGER NOT NULL DEFAULT 0",
+];
+const TOGETHER_RACE_COLUMNS = ["order_mistakes INTEGER NOT NULL DEFAULT 0", "round_index INTEGER NOT NULL DEFAULT 0"];
 
 function ensureSchema(env) {
   if (!schemaReady) {
@@ -312,6 +323,13 @@ function ensureSchema(env) {
       for (const column of TOGETHER_LEFT_COLUMNS) {
         try {
           await env.DB.prepare(`ALTER TABLE together_rooms ADD COLUMN ${column}`).run();
+        } catch {
+          // The column is already there.
+        }
+      }
+      for (const column of TOGETHER_RACE_COLUMNS) {
+        try {
+          await env.DB.prepare(`ALTER TABLE together_race ADD COLUMN ${column}`).run();
         } catch {
           // The column is already there.
         }
@@ -867,14 +885,24 @@ async function earnWallet(request, user, env) {
   if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
   const body = await readJson(request, 2048);
   const kind = typeof body.kind === "string" ? body.kind : "";
-  const amount = Object.prototype.hasOwnProperty.call(POINT_EARN, kind) ? POINT_EARN[kind] : 0;
-  if (!Number.isFinite(amount) || amount <= 0) {
+  // A one-minute round banks its final score. The phone sends the score, so
+  // keep it a whole number with a sane cap for a 60-second rush.
+  const scoreRound = kind === "score";
+  const amount = scoreRound
+    ? Math.min(500, Math.max(0, Math.floor(Number(body.amount) || 0)))
+    : Object.prototype.hasOwnProperty.call(POINT_EARN, kind)
+      ? POINT_EARN[kind]
+      : 0;
+  if (!Number.isFinite(amount) || (amount <= 0 && !scoreRound)) {
     throw new HttpError(400, "That game reward is not known.");
   }
   const eventId = typeof body.eventId === "string" ? body.eventId.trim().slice(0, 80) : "";
   if (eventId.length < 4) throw new HttpError(400, "The game reward needs an id.");
   if (!allow(`points-earn:${user.id}`, 180, 60 * 60 * 1000)) {
     throw new HttpError(429, "Take a short break, then play again.");
+  }
+  if (amount <= 0) {
+    return json({ awarded: 0, wallet: await walletFor(env, user.id) });
   }
   const awarded = await awardPoints(env, user.id, amount, `game:${kind}`, `claim:${user.id}:${eventId}`);
   return json({
@@ -1035,9 +1063,14 @@ const TOGETHER_TARGETS = [
   togetherDrink("Whiskey Jug", "Jug", [["Whiskey", 2], ["Cola", 3], ["Cherry", 1], ["Orange peel", 1]]),
   togetherDrink("Sunset Jug", "Jug", [["Vodka", 2], ["Orange", 2], ["Lime", 1], ["Tonic", 1], ["Mint", 1]]),
 ];
-// One wrong ingredient costs this much time. Only the server applies it.
-const TOGETHER_PENALTY_MS = 1500;
-const TOGETHER_RACE_MS = 180000;
+// One-minute live score rush. Keep these in step with src/lib/game-rules.ts.
+const TOGETHER_PENALTY_MS = 3000;
+const TOGETHER_RACE_MS = 60000;
+const TOGETHER_SCORE_PENALTY = 5;
+const TOGETHER_DRINK_POINTS = 10;
+const TOGETHER_PERFECT_BONUS = 5;
+const TOGETHER_RUN_TARGETS = 42;
+const TOGETHER_SCORE_CAP = 500;
 
 const TOGETHER_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -1056,22 +1089,42 @@ function togetherCode(body) {
   return togetherCheckCode(body.code);
 }
 
-function togetherWinner(row) {
-  const host = row.host_ms === null || row.host_ms === undefined ? null : Number(row.host_ms);
-  const guest = row.guest_ms === null || row.guest_ms === undefined ? null : Number(row.guest_ms);
-  // A served glass ends the race, so the first serve wins even if that player
-  // leaves the tab a moment later.
-  if (host !== null || guest !== null) {
-    if (host === null) return "guest";
-    if (guest === null) return "host";
-    return host <= guest ? "host" : "guest";
+function togetherTargets(row) {
+  if (!row.target) return [];
+  try {
+    const parsed = JSON.parse(row.target);
+    if (Array.isArray(parsed)) return parsed.filter((item) => item && Array.isArray(item.ingredients));
+    if (parsed && Array.isArray(parsed.ingredients)) return [parsed];
+  } catch {
+    // A broken target is no drink.
   }
-  // With no serve, a player who backed out gives the race to the other player.
+  return [];
+}
+
+function togetherCurrentTarget(row) {
+  const targets = togetherTargets(row);
+  if (!targets.length) return null;
+  const index = Math.max(0, Number(row.round_index) || 0);
+  return targets[index % targets.length];
+}
+
+function togetherRoundOver(row, now = Date.now()) {
+  if (row.start_at === null || row.start_at === undefined) return false;
+  if (Number(row.host_left) === 1 || Number(row.guest_left) === 1) return true;
+  return now >= Number(row.start_at) + TOGETHER_RACE_MS;
+}
+
+function togetherWinner(row, now = Date.now()) {
   const hostLeft = Number(row.host_left) === 1;
   const guestLeft = Number(row.guest_left) === 1;
   if (hostLeft && !guestLeft) return "guest";
   if (guestLeft && !hostLeft) return "host";
-  return null;
+  if (row.start_at === null || row.start_at === undefined) return null;
+  if (now < Number(row.start_at) + TOGETHER_RACE_MS) return null;
+  const hostScore = Math.max(0, Number(row.host_score) || 0);
+  const guestScore = Math.max(0, Number(row.guest_score) || 0);
+  if (hostScore === guestScore) return null;
+  return hostScore > guestScore ? "host" : "guest";
 }
 
 function togetherTiles() {
@@ -1079,19 +1132,16 @@ function togetherTiles() {
 }
 
 function togetherEmptyProgress() {
-  return { host: { picks: [], wrongs: 0 }, guest: { picks: [], wrongs: 0 } };
+  return {
+    host: { picks: [], wrongs: 0, orderMistakes: 0 },
+    guest: { picks: [], wrongs: 0, orderMistakes: 0 },
+  };
 }
 
 function togetherRoom(row, viewerId, progress) {
-  let target = null;
-  if (row.target) {
-    try {
-      target = JSON.parse(row.target);
-    } catch {
-      target = null;
-    }
-  }
+  const target = togetherCurrentTarget(row);
   const won = progress || togetherEmptyProgress();
+  const now = Date.now();
   return {
     code: row.code,
     host: { id: row.host_id, name: row.host_name },
@@ -1101,17 +1151,27 @@ function togetherRoom(row, viewerId, progress) {
     tiles: target ? togetherTiles() : [],
     picks: { host: [...won.host.picks], guest: [...won.guest.picks] },
     wrongs: { host: won.host.wrongs, guest: won.guest.wrongs },
-    penaltyMs: TOGETHER_PENALTY_MS,
-    now: Date.now(),
-    served: {
-      host: row.host_ms === null || row.host_ms === undefined ? null : Number(row.host_ms),
-      guest: row.guest_ms === null || row.guest_ms === undefined ? null : Number(row.guest_ms),
+    scores: {
+      host: Math.max(0, Number(row.host_score) || 0),
+      guest: Math.max(0, Number(row.guest_score) || 0),
     },
+    drinks: {
+      host: Math.max(0, Number(row.host_drinks) || 0),
+      guest: Math.max(0, Number(row.guest_drinks) || 0),
+    },
+    penalties: {
+      host: won.host.wrongs * TOGETHER_PENALTY_MS,
+      guest: won.guest.wrongs * TOGETHER_PENALTY_MS,
+    },
+    penaltyMs: TOGETHER_PENALTY_MS,
+    roundMs: TOGETHER_RACE_MS,
+    roundIndex: Math.max(0, Number(row.round_index) || 0),
+    now,
     left: {
       host: Number(row.host_left) === 1,
       guest: Number(row.guest_left) === 1,
     },
-    winner: togetherWinner(row),
+    winner: togetherWinner(row, now),
     you: row.host_id === viewerId ? "host" : "guest",
   };
 }
@@ -1121,7 +1181,9 @@ async function togetherRow(env, code) {
 }
 
 async function togetherProgress(env, code) {
-  const rows = await env.DB.prepare("SELECT side, picks, wrongs FROM together_race WHERE code = ?")
+  const rows = await env.DB.prepare(
+    "SELECT side, picks, wrongs, order_mistakes FROM together_race WHERE code = ?",
+  )
     .bind(code)
     .all();
   const progress = togetherEmptyProgress();
@@ -1136,8 +1198,72 @@ async function togetherProgress(env, code) {
       // A broken row is an empty glass.
     }
     progress[found.side].wrongs = Math.max(0, Number(found.wrongs) || 0);
+    progress[found.side].orderMistakes = Math.max(0, Number(found.order_mistakes) || 0);
   }
   return progress;
+}
+
+// Bank each player's final score once when a round ends. A player who left
+// early gets no points for that round.
+async function togetherAwardScores(env, row) {
+  if (row.start_at === null || row.start_at === undefined || !row.guest_id) return;
+  if (!togetherRoundOver(row)) return;
+  const start = Number(row.start_at);
+  const sides = ["host", "guest"];
+  for (const side of sides) {
+    const left = Number(side === "host" ? row.host_left : row.guest_left) === 1;
+    const userId = side === "host" ? row.host_id : row.guest_id;
+    const score = Math.min(
+      TOGETHER_SCORE_CAP,
+      Math.max(0, Math.floor(Number(side === "host" ? row.host_score : row.guest_score) || 0)),
+    );
+    if (!left && userId && score > 0) {
+      await awardPoints(
+        env,
+        userId,
+        score,
+        "game:online-score",
+        `together:${row.code}:${start}:score:${side}`,
+      );
+    }
+  }
+}
+
+// A wrong tap, overpour or underpour dumps the glass, costs points and adds time.
+async function togetherMistake(env, code, side, userId, progress, kind, roundIndex) {
+  const mine = progress[side];
+  mine.wrongs += 1;
+  mine.orderMistakes += 1;
+  mine.picks = [];
+  const saved = await saveTogetherProgress(
+    env,
+    code,
+    side,
+    mine.picks,
+    mine.wrongs,
+    mine.orderMistakes,
+    roundIndex,
+  );
+  // The other player served first, so this glass belongs to the old drink.
+  if (Number(saved.meta?.changes) === 0) {
+    const fresh = await togetherRow(env, code);
+    return {
+      room: togetherRoom(fresh, userId, await togetherProgress(env, code)),
+      penaltyMs: 0,
+      mistakeKind: null,
+    };
+  }
+  const scoreCol = side === "host" ? "host_score" : "guest_score";
+  const mistakeCol = side === "host" ? "host_mistakes" : "guest_mistakes";
+  await env.DB.prepare(
+    `UPDATE together_rooms SET ${scoreCol} = MAX(0, ${scoreCol} - ?), ${mistakeCol} = ${mistakeCol} + 1 WHERE code = ? AND round_index = ?`,
+  )
+    .bind(TOGETHER_SCORE_PENALTY, code, roundIndex)
+    .run();
+  const after = await togetherRow(env, code);
+  const room = togetherRoom(after, userId, progress);
+  await togetherPublish(env, room);
+  return { room, penaltyMs: TOGETHER_PENALTY_MS, mistakeKind: kind };
 }
 
 function togetherMember(row, user) {
@@ -1239,6 +1365,7 @@ async function getTogether(user, env, url) {
   const row = await togetherRow(env, code);
   if (!row) throw new HttpError(404, "That room does not exist.");
   togetherMember(row, user);
+  await togetherAwardScores(env, row);
   return json({ room: togetherRoom(row, user.id, await togetherProgress(env, code)) });
 }
 
@@ -1254,11 +1381,22 @@ async function startTogether(request, user, env) {
   if (!allow(`together-start:${user.id}`, 10, 60000)) {
     throw new HttpError(429, "Take a short break, then start again.");
   }
-  const target = TOGETHER_TARGETS[Math.floor(Math.random() * TOGETHER_TARGETS.length)];
+  await togetherAwardScores(env, row);
+  // Shuffle the order book for this round: 42 drinks are more than a minute
+  // can use, so neither player runs out of orders.
+  const pool = TOGETHER_TARGETS.map((drink) => drink);
+  for (let at = pool.length - 1; at > 0; at -= 1) {
+    const swap = Math.floor(Math.random() * (at + 1));
+    [pool[at], pool[swap]] = [pool[swap], pool[at]];
+  }
+  const targets = Array.from({ length: TOGETHER_RUN_TARGETS }, (_, index) => pool[index % pool.length]);
   await env.DB.prepare(
-    "UPDATE together_rooms SET target = ?, start_at = ?, host_ms = NULL, guest_ms = NULL, host_left = 0, guest_left = 0 WHERE code = ?",
+    `UPDATE together_rooms SET target = ?, start_at = ?, host_ms = NULL, guest_ms = NULL,
+       host_left = 0, guest_left = 0, host_score = 0, guest_score = 0,
+       host_drinks = 0, guest_drinks = 0, host_mistakes = 0, guest_mistakes = 0,
+       round_index = 0 WHERE code = ?`,
   )
-    .bind(JSON.stringify(target), Date.now() + 1200, code)
+    .bind(JSON.stringify(targets), Date.now() + 1200, code)
     .run();
   await env.DB.prepare("DELETE FROM together_race WHERE code = ?").bind(code).run();
   const after = await togetherRow(env, code);
@@ -1279,16 +1417,39 @@ function togetherTargetOf(row) {
   }
 }
 
-async function saveTogetherProgress(env, code, side, picks, wrongs) {
-  await env.DB.prepare(
-    "INSERT INTO together_race (code, side, picks, wrongs) VALUES (?, ?, ?, ?) ON CONFLICT(code, side) DO UPDATE SET picks = excluded.picks, wrongs = excluded.wrongs",
+async function saveTogetherProgress(env, code, side, picks, wrongs, orderMistakes, roundIndex) {
+  return env.DB.prepare(
+    `INSERT INTO together_race (code, side, picks, wrongs, order_mistakes, round_index)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(code, side) DO UPDATE SET picks = excluded.picks, wrongs = excluded.wrongs,
+       order_mistakes = excluded.order_mistakes
+     WHERE together_race.round_index = excluded.round_index`,
   )
-    .bind(code, side, JSON.stringify(picks), wrongs)
+    .bind(code, side, JSON.stringify(picks), wrongs, orderMistakes, roundIndex)
     .run();
 }
 
-// The phone sends only the name it tapped. The server decides if it is right
-// and adds the penalty, so a phone cannot send a time or skip a wrong tap.
+function togetherActive(row, user) {
+  togetherMember(row, user);
+  if (Number(row.host_left) === 1 || Number(row.guest_left) === 1) {
+    throw new HttpError(409, "The other player left the race.");
+  }
+  if (row.start_at === null || row.start_at === undefined) {
+    throw new HttpError(409, "The race has not started.");
+  }
+  const startedAt = Number(row.start_at);
+  const now = Date.now();
+  if (now < startedAt) throw new HttpError(409, "The race has not started.");
+  if (now >= startedAt + TOGETHER_RACE_MS) throw new HttpError(409, "That race is over.");
+  return startedAt;
+}
+
+function togetherSideHasTime(startedAt, wrongs) {
+  return Date.now() < startedAt + TOGETHER_RACE_MS - wrongs * TOGETHER_PENALTY_MS;
+}
+
+// The phone sends only the name it tapped. The server decides if it is right,
+// or if it is a wrong ingredient or overpour, and applies the penalty itself.
 async function pickTogether(request, user, env) {
   if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
   const body = await readJson(request, 2048);
@@ -1297,145 +1458,158 @@ async function pickTogether(request, user, env) {
   if (!ingredient) throw new HttpError(400, "Pick an ingredient.");
   const row = await togetherRow(env, code);
   if (!row) throw new HttpError(404, "That room does not exist.");
-  togetherMember(row, user);
-  if (Number(row.host_left) === 1 || Number(row.guest_left) === 1) {
-    throw new HttpError(409, "The other player left the race.");
-  }
-  if (row.start_at === null || row.start_at === undefined) {
-    throw new HttpError(409, "The race has not started.");
-  }
-  const startedAt = Number(row.start_at);
-  if (Date.now() < startedAt) throw new HttpError(409, "The race has not started.");
-  if (Date.now() - startedAt > TOGETHER_RACE_MS) throw new HttpError(409, "That race is over.");
-  if (!allow(`together-pick:${user.id}`, 90, 60000)) {
+  const startedAt = togetherActive(row, user);
+  if (!allow(`together-pick:${user.id}`, 240, 60000)) {
     throw new HttpError(429, "Take a short break, then tap again.");
   }
   const side = togetherSide(row, user);
-  // The first serve ends the race, so a tap after it changes nothing and costs
-  // no time. The phone reads the result from the room.
-  const served =
-    (row.host_ms !== null && row.host_ms !== undefined) ||
-    (row.guest_ms !== null && row.guest_ms !== undefined);
-  if (served) {
-    return json({
-      room: togetherRoom(row, user.id, await togetherProgress(env, code)),
-      correct: false,
-      penaltyMs: 0,
-    });
+  const progress = await togetherProgress(env, code);
+  const mine = progress[side];
+  if (!togetherSideHasTime(startedAt, mine.wrongs)) {
+    throw new HttpError(409, "Your time is up.");
   }
-  const target = togetherTargetOf(row);
+  const target = togetherCurrentTarget(row);
   if (!target) throw new HttpError(409, "The race has no drink.");
   const tiles = togetherTiles();
   if (!tiles.some((tile) => tile.name === ingredient)) {
     throw new HttpError(400, "That ingredient is not on the table.");
   }
-  const progress = await togetherProgress(env, code);
-  const mine = progress[side];
+  const roundIndex = Math.max(0, Number(row.round_index) || 0);
+  // The other player served first: ignore a tap meant for the old drink.
+  const expectedRound = Number.isInteger(body.roundIndex) ? Number(body.roundIndex) : null;
+  if (expectedRound !== null && expectedRound !== roundIndex) {
+    return json({
+      room: togetherRoom(row, user.id, progress),
+      correct: false,
+      penaltyMs: 0,
+      mistakeKind: null,
+    });
+  }
   // The build order is the recipe order: only the next missing pour counts.
   const next = target.ingredients[mine.picks.length];
-  const correct = Boolean(next && next.name === ingredient);
-  if (correct) {
+  if (next && next.name === ingredient) {
     mine.picks.push(ingredient);
-  } else {
-    mine.wrongs += 1;
+    const saved = await saveTogetherProgress(
+      env,
+      code,
+      side,
+      mine.picks,
+      mine.wrongs,
+      mine.orderMistakes,
+      roundIndex,
+    );
+    if (Number(saved.meta?.changes) === 0) {
+      const fresh = await togetherRow(env, code);
+      return json({
+        room: togetherRoom(fresh, user.id, await togetherProgress(env, code)),
+        correct: false,
+        penaltyMs: 0,
+        mistakeKind: null,
+      });
+    }
+    const room = togetherRoom(await togetherRow(env, code), user.id, progress);
+    await togetherPublish(env, room);
+    return json({ room, correct: true, penaltyMs: 0, mistakeKind: null });
   }
-  await saveTogetherProgress(env, code, side, mine.picks, mine.wrongs);
-  const room = togetherRoom(row, user.id, progress);
-  await togetherPublish(env, room);
-  return json({ room, correct, penaltyMs: TOGETHER_PENALTY_MS });
+  const required = target.ingredients.filter((item) => item.name === ingredient).length;
+  const poured = mine.picks.filter((pick) => pick === ingredient).length;
+  const kind = required > 0 && poured >= required ? "overpour" : "wrong";
+  const mistake = await togetherMistake(env, code, side, user.id, progress, kind, roundIndex);
+  return json({ ...mistake, correct: false });
 }
 
-// The server reads the shared start time on its own clock and adds one
-// penalty for each wrong tap. A time sent by the phone is ignored.
+// A full glass scores points and moves both players to the next drink. A glass
+// that is not full is an underpour and costs the player time and points.
 async function serveTogether(request, user, env) {
   if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
   const body = await readJson(request, 2048);
   const code = togetherCode(body);
   const row = await togetherRow(env, code);
   if (!row) throw new HttpError(404, "That room does not exist.");
-  togetherMember(row, user);
-  if (Number(row.host_left) === 1 || Number(row.guest_left) === 1) {
-    throw new HttpError(409, "The other player left the race.");
-  }
-  if (row.start_at === null || row.start_at === undefined) {
-    throw new HttpError(409, "The race has not started.");
-  }
-  const startedAt = Number(row.start_at);
-  if (Date.now() < startedAt) throw new HttpError(409, "Wait for the countdown.");
-  if (Date.now() - startedAt > TOGETHER_RACE_MS) throw new HttpError(409, "That race is over.");
-  if (!allow(`together-serve:${user.id}`, 10, 60000)) {
+  const startedAt = togetherActive(row, user);
+  if (!allow(`together-serve:${user.id}`, 60, 60000)) {
     throw new HttpError(429, "Take a short break, then race again.");
   }
   const side = togetherSide(row, user);
-  const column = side === "host" ? "host_ms" : "guest_ms";
   const progress = await togetherProgress(env, code);
   const mine = progress[side];
-  const already =
-    (row.host_ms !== null && row.host_ms !== undefined) ||
-    (row.guest_ms !== null && row.guest_ms !== undefined);
-  if (already) {
-    return json({ room: togetherRoom(row, user.id, progress) });
+  if (!togetherSideHasTime(startedAt, mine.wrongs)) {
+    throw new HttpError(409, "Your time is up.");
   }
-  const target = togetherTargetOf(row);
+  const target = togetherCurrentTarget(row);
   if (!target) throw new HttpError(409, "The race has no drink.");
+  const currentIndex = Math.max(0, Number(row.round_index) || 0);
+  // A request meant for the drink the other player just finished is ignored.
+  const expectedRound = Number.isInteger(body.roundIndex) ? Number(body.roundIndex) : null;
+  if (expectedRound !== null && expectedRound !== currentIndex) {
+    return json({ room: togetherRoom(row, user.id, progress), served: false, penaltyMs: 0, mistakeKind: null });
+  }
   // A full glass holds every pour in the recipe order.
   const full =
     mine.picks.length === target.ingredients.length &&
     target.ingredients.every((item, index) => mine.picks[index] === item.name);
-  if (!full) throw new HttpError(409, "Your glass is not full.");
-  const elapsed = Math.max(0, Date.now() - startedAt) + mine.wrongs * TOGETHER_PENALTY_MS;
-  const ms = Math.min(300000, Math.round(elapsed));
-  // The first serve wins: the update only lands while neither glass has served.
-  const written = await env.DB.prepare(
-    `UPDATE together_rooms SET ${column} = ? WHERE code = ? AND host_ms IS NULL AND guest_ms IS NULL`,
-  )
-    .bind(ms, code)
-    .run();
-  const after = await togetherRow(env, code);
-  const room = togetherRoom(after, user.id, progress);
-  if (Number(written.meta?.changes) > 0) {
-    // The first glass to serve wins the race points. A player who stayed to the
-    // end gets the smaller finish reward; a player who left gets nothing more.
-    const otherSide = side === "host" ? "guest" : "host";
-    const otherId = side === "host" ? row.guest_id : row.host_id;
-    const otherLeft = Number(side === "host" ? row.guest_left : row.host_left) === 1;
-    await awardPoints(env, user.id, ONLINE_WIN_POINTS, "game:online-win", `together:${code}:${startedAt}:win:${side}`);
-    if (otherId && !otherLeft) {
-      await awardPoints(env, otherId, ONLINE_LOSS_POINTS, "game:online-loss", `together:${code}:${startedAt}:loss:${otherSide}`);
+  if (!full) {
+    // An empty glass is never an underpour: the screen only calls serve early
+    // after at least one pour, and a stale auto-serve lands here after a reset.
+    if (mine.picks.length === 0) {
+      return json({ room: togetherRoom(row, user.id, progress), served: false, penaltyMs: 0, mistakeKind: null });
     }
-    await togetherPublish(env, room);
+    const mistake = await togetherMistake(
+      env,
+      code,
+      side,
+      user.id,
+      progress,
+      "underpour",
+      currentIndex,
+    );
+    return json({ ...mistake, served: false });
   }
-  return json({ room });
+  const earned = TOGETHER_DRINK_POINTS + (mine.orderMistakes === 0 ? TOGETHER_PERFECT_BONUS : 0);
+  const scoreCol = side === "host" ? "host_score" : "guest_score";
+  const drinksCol = side === "host" ? "host_drinks" : "guest_drinks";
+  // The update only lands if no other serve moved the drink on first.
+  const written = await env.DB.prepare(
+    `UPDATE together_rooms SET ${scoreCol} = ${scoreCol} + ?, ${drinksCol} = ${drinksCol} + 1,
+       round_index = round_index + 1
+     WHERE code = ? AND round_index = ? AND start_at = ? AND host_left = 0 AND guest_left = 0`,
+  )
+    .bind(earned, code, currentIndex, startedAt)
+    .run();
+  if (Number(written.meta?.changes) > 0) {
+    // The next drink starts empty for both players. Total mistakes stay.
+    await env.DB.prepare(
+      "UPDATE together_race SET picks = '[]', order_mistakes = 0, round_index = round_index + 1 WHERE code = ?",
+    )
+      .bind(code)
+      .run();
+  }
+  const after = await togetherRow(env, code);
+  const room = togetherRoom(after, user.id, await togetherProgress(env, code));
+  const served = Number(written.meta?.changes) > 0;
+  if (served) await togetherPublish(env, room);
+  return json({ room, served, penaltyMs: 0, mistakeKind: null });
 }
 
-// Pour the glass out and try the four picks again. The clock and the penalties stay.
+// Pouring out an unfinished glass is an underpour. Kept for old app versions;
+// the current screen calls serve early instead.
 async function emptyTogether(request, user, env) {
   if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
   const body = await readJson(request, 2048);
   const code = togetherCode(body);
   const row = await togetherRow(env, code);
   if (!row) throw new HttpError(404, "That room does not exist.");
-  togetherMember(row, user);
-  if (Number(row.host_left) === 1 || Number(row.guest_left) === 1) {
-    throw new HttpError(409, "The other player left the race.");
-  }
-  if (row.start_at === null || row.start_at === undefined) {
-    throw new HttpError(409, "The race has not started.");
-  }
-  const served =
-    (row.host_ms !== null && row.host_ms !== undefined) ||
-    (row.guest_ms !== null && row.guest_ms !== undefined);
-  if (served) throw new HttpError(409, "That race is over.");
+  const startedAt = togetherActive(row, user);
   const side = togetherSide(row, user);
-  await env.DB.prepare(
-    "INSERT INTO together_race (code, side, picks, wrongs) VALUES (?, ?, '[]', 0) ON CONFLICT(code, side) DO UPDATE SET picks = '[]'",
-  )
-    .bind(code, side)
-    .run();
   const progress = await togetherProgress(env, code);
-  const room = togetherRoom(row, user.id, progress);
-  await togetherPublish(env, room);
-  return json({ room });
+  const mine = progress[side];
+  if (!mine.picks.length) {
+    return json({ room: togetherRoom(row, user.id, progress) });
+  }
+  if (!togetherSideHasTime(startedAt, mine.wrongs)) throw new HttpError(409, "Your time is up.");
+  const roundIndex = Math.max(0, Number(row.round_index) || 0);
+  const mistake = await togetherMistake(env, code, side, user.id, progress, "underpour", roundIndex);
+  return json({ ...mistake, room: mistake.room });
 }
 
 // Back out of the room. In a live race the other player wins by default.
@@ -1467,23 +1641,15 @@ async function leaveTogether(request, user, env) {
     await env.DB.prepare("DELETE FROM together_rooms WHERE code = ?").bind(code).run();
     return json({ ok: true, room: null });
   }
-  // A served race is already decided, so a late exit does not change the winner.
-  const served =
-    (row.host_ms !== null && row.host_ms !== undefined) ||
-    (row.guest_ms !== null && row.guest_ms !== undefined);
-  if (!served) {
+  // A round that is already over is decided, so a late exit changes nothing.
+  if (!togetherRoundOver(row)) {
     const column = side === "host" ? "host_left" : "guest_left";
     await env.DB.prepare(`UPDATE together_rooms SET ${column} = 1 WHERE code = ?`).bind(code).run();
-    // Leaving a live race hands the win, and the win points, to the other player.
-    const otherSide = side === "host" ? "guest" : "host";
-    const otherId = side === "host" ? row.guest_id : row.host_id;
-    const otherLeft = Number(side === "host" ? row.guest_left : row.host_left) === 1;
-    if (otherId && !otherLeft) {
-      await awardPoints(env, otherId, ONLINE_WIN_POINTS, "game:online-win", `together:${code}:${Number(row.start_at)}:win:${otherSide}`);
-    }
   }
   const after = await togetherRow(env, code);
   if (!after) return json({ ok: true, room: null });
+  // Leaving early forfeits the leaver's score; the player who stayed banks theirs.
+  await togetherAwardScores(env, after);
   const room = togetherRoom(after, user.id, await togetherProgress(env, code));
   await togetherPublish(env, room);
   return json({ ok: true, room });

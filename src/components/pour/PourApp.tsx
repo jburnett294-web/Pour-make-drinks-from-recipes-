@@ -47,6 +47,7 @@ import { DEFAULT_FILTER, PLAYGROUND_DRINK, cleanSearch, showsPlayground } from "
 import {
   buyMarketRecipe,
   claimPoints,
+  claimScorePoints,
   cloudDrinksFromCache,
   cloudUser,
   fetchWallet,
@@ -64,6 +65,7 @@ import {
   saveGuestWallet,
   walletAfterBuy,
   walletAfterEarn,
+  walletAfterScore,
   type EarnKind,
   type WalletInfo,
 } from "@/lib/points";
@@ -3919,6 +3921,29 @@ export function PourApp({
     [cloudAccount],
   );
 
+  // Final score of a one-minute round goes to the wallet once. A guest banks
+  // it here; a signed-in player uses the server, which caps the amount.
+  const earnScore = useCallback(
+    (amount: number, eventId: string) => {
+      const points = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
+      if (points <= 0) return;
+      if (!cloudAccount) {
+        setWallet((current) => {
+          const next = walletAfterScore(current, points);
+          saveGuestWallet(next);
+          return next;
+        });
+        return;
+      }
+      void claimScorePoints(points, eventId)
+        .then(({ wallet: next }) => setWallet(next))
+        .catch(() => {
+          // A failed claim leaves the wallet as it was.
+        });
+    },
+    [cloudAccount],
+  );
+
   const openPay = (mode: PayMode) => {
     setProcessing(false);
     setPay(mode);
@@ -5720,7 +5745,7 @@ export function PourApp({
           onSpeedPour={openSpeedPour}
           isSubscriber={access.unlocked}
           onRequestSubscription={() => openPay("sub")}
-          onEarnPoints={earnPoints}
+          onEarnScore={earnScore}
           onWalletRefresh={() => void refreshWallet()}
           onExit={() => {
             // Leaving the game always lands on the Recipes book, never on a second
@@ -6287,7 +6312,7 @@ export function PourApp({
       {speedPourOpen && typeof document !== "undefined"
         ? createPortal(
             <div className="speed-pour-layer">
-              <SpeedPour onExit={exitSpeedPour} backRef={speedPourBackRef} />
+              <SpeedPour onExit={exitSpeedPour} backRef={speedPourBackRef} onEarnScore={earnScore} />
             </div>,
             document.body,
           )

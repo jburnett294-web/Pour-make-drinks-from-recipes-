@@ -14,6 +14,7 @@ import {
   saveGuestWallet,
   walletAfterBuy,
   walletAfterEarn,
+  walletAfterScore,
 } from "@/lib/points";
 
 beforeEach(() => {
@@ -66,6 +67,16 @@ describe("points economy", () => {
     expect(after.fromGames).toBe(35);
     expect(after.fromSales).toBe(0);
     // The old wallet is untouched.
+    expect(start.points).toBe(0);
+  });
+
+  it("adds a one-minute round score to the wallet, once", () => {
+    const start = emptyWallet();
+    const after = walletAfterScore(start, 47);
+    expect(after.points).toBe(47);
+    expect(after.fromGames).toBe(47);
+    expect(walletAfterScore(after, 0).points).toBe(47);
+    expect(walletAfterScore(after, -10).points).toBe(47);
     expect(start.points).toBe(0);
   });
 

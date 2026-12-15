@@ -1,7 +1,7 @@
-// Speed Pour: a bar-rush duel. Both players race the same random order with the
-// same four pourer bottles, four mixers and four garnishes. Every tap fills the
-// glass, a wrong tap is dumped, and the first full glass takes the order. All
-// five orders in a shift are played, so a win never stops the race.
+// Speed Pour: a 60-second bar-rush duel. Both players race the same random
+// order with the same four pourer bottles, four mixers and four garnishes.
+// Every finished drink earns points; wrong, over and under pours cost time and
+// points and dump the glass. The highest score after one minute wins.
 //
 // Everything here is pure data and rules, so the game can be tested without
 // drawing it. The screen lives in game/SpeedPour.tsx.
@@ -150,6 +150,8 @@ export const RIVAL_NAMES = ["Dex", "Marla", "Otis", "Nell", "Vince", "Faye", "Gu
 
 /** One shift is five orders: one in each glass size, in random order. */
 export const SHIFT_ORDERS = 5;
+/** A one-minute robot race uses a long run of random orders, never the same twice in a row. */
+export const RUN_ORDERS = 36;
 
 export function totalPours(drink: Drink): number {
   return drink.parts.reduce((sum, part) => sum + part.count, 0);
@@ -230,6 +232,30 @@ export function makeShift(random: () => number = Math.random): ShiftOrder[] {
     ...drink,
     customer: customers[index % customers.length]!,
   }));
+}
+
+/**
+ * A one-minute run of random orders. Every drink is a real order book drink,
+ * and the same drink never comes twice in a row.
+ */
+export function makeOrderRun(
+  random: () => number = Math.random,
+  count: number = RUN_ORDERS,
+): ShiftOrder[] {
+  const total = Math.max(1, Math.floor(count));
+  const out: ShiftOrder[] = [];
+  let previousName = "";
+  let previousCustomer = "";
+  for (let index = 0; index < total; index += 1) {
+    const pool = DRINKS.filter((drink) => drink.name !== previousName);
+    const drink = pool[Math.min(pool.length - 1, Math.max(0, Math.floor(random() * pool.length)))]!;
+    const people = CUSTOMERS.filter((person) => person.name !== previousCustomer);
+    const customer = people[Math.min(people.length - 1, Math.max(0, Math.floor(random() * people.length)))]!;
+    out.push({ ...drink, customer });
+    previousName = drink.name;
+    previousCustomer = customer.name;
+  }
+  return out;
 }
 
 /** A pour or a dump on the rival's side. Times are milliseconds after "go". */

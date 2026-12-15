@@ -115,7 +115,8 @@ const BAR_ROWS: { kind: IngredientKind; label: string }[] = [
 /**
  * The bar for every Pour Together mode: three rows of four, in Speed Pour
  * order. Four pourer bottles on top, four mixers in the middle and four
- * garnishes below. A done item dims and shows a check; a wrong tap flashes red.
+ * garnishes below. A done item dims and shows a check but stays tappable: a
+ * tap on a done item is an overpour. A wrong tap flashes red.
  */
 export function TogetherTileBar({
   picks,
@@ -150,7 +151,7 @@ export function TogetherTileBar({
                 type="button"
                 className={`together-tile together-tile-${row.kind}${state}`}
                 onClick={() => onPick(tile)}
-                disabled={done || locked}
+                disabled={locked}
               >
                 <span className="together-tile-art" aria-hidden="true">
                   <IngredientArt name={tile.name} color={tile.color} />

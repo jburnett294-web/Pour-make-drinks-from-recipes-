@@ -84,13 +84,14 @@ describe("casual pour", () => {
     fireEvent.click(casual);
     expect(document.querySelector(".together-casual-screen")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Casual Pour" })).toBeTruthy();
-    expect(screen.getByText(/No clock, no pressure, no competition/)).toBeTruthy();
+    expect(screen.getByText(/One minute\. Serve as many drinks/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Start pouring" }));
     expect(document.querySelector(".together-recipe")).toBeTruthy();
-    // No robot, no timer and no opponent glass on the casual table.
+    // No robot and no opponent glass on the casual table, but the 60-second clock is there.
     expect(screen.queryByText("Roby")).toBeNull();
-    expect(screen.queryByText("Your time")).toBeNull();
+    expect(document.querySelector(".together-casual-clock")?.textContent).toContain("1:00");
+    expect(screen.getByText("Time left")).toBeTruthy();
     expect(document.querySelectorAll(".together-glass-card").length).toBe(1);
     // Layout order: glass stage, then order ticket, then recipe card, then tiles.
     const glass = document.querySelector(".together-live-glasses")!;
@@ -158,7 +159,7 @@ describe("casual pour", () => {
     expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
   });
 
-  it("keeps serving random drinks until the player quits", () => {
+  it("serves random drinks for one minute, then banks the final score", () => {
     vi.useFakeTimers();
     renderApp();
     startCasual();
@@ -168,12 +169,12 @@ describe("casual pour", () => {
 
     expect(screen.getByText(/is ready!/)).toBeTruthy();
     expect(screen.getByText(new RegExp(`\\+${POINTS["casual-perfect"]} points`))).toBeTruthy();
-    expect(localStorage.getItem("pourPoints")).toBe(String(POINTS["casual-perfect"]));
-    expect(localStorage.getItem("pourPointsGames")).toBe(String(POINTS["casual-perfect"]));
+    // Points stay on the round score until the clock reaches zero.
+    expect(localStorage.getItem("pourPoints")).toBeNull();
 
-    // The next random drink starts by itself and keeps the session total.
+    // The next random drink starts by itself and keeps the round total.
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(1000);
     });
     expect(document.querySelector(".together-served")).toBeNull();
     expect(document.querySelector(".together-recipe")).toBeTruthy();
@@ -184,24 +185,36 @@ describe("casual pour", () => {
     );
 
     makeDrink();
-    expect(localStorage.getItem("pourPoints")).toBe(String(POINTS["casual-perfect"] * 2));
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(1000);
     });
     expect(document.querySelector(".together-casual-points strong")?.textContent).toBe(
       String(POINTS["casual-perfect"] * 2),
     );
 
-    // Quit is the only way the endless session ends.
-    fireEvent.click(screen.getByRole("button", { name: "Quit Casual Pour" }));
-    expect(screen.getByRole("button", { name: "Play Casual Pour" })).toBeTruthy();
+    // One minute ends the round and banks the score once.
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    expect(screen.getByText("Time's up")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: `${POINTS["casual-perfect"] * 2} points` })).toBeTruthy();
+    expect(localStorage.getItem("pourPoints")).toBe(String(POINTS["casual-perfect"] * 2));
+    expect(localStorage.getItem("pourPointsGames")).toBe(String(POINTS["casual-perfect"] * 2));
+
+    // Play again starts a fresh 60-second round at zero.
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    expect(document.querySelector(".together-casual-points strong")?.textContent).toBe("0");
+    expect(document.querySelector(".together-casual-clock")?.textContent).toContain("1:00");
   });
 
-  it("shows the casual points in the Earnings section of the profile", () => {
+  it("shows the casual round points in the Earnings section of the profile", () => {
     vi.useFakeTimers();
     renderApp();
     startCasual();
     makeDrink();
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
 
     // Leave the table: Quit, then the menu, then the Recipes book.
     fireEvent.click(screen.getByRole("button", { name: "Quit Casual Pour" }));
@@ -216,10 +229,21 @@ describe("casual pour", () => {
     expect(within(earnings).getByText("From recipe sales")).toBeTruthy();
   });
 
-  it("costs nothing for a wrong casual tap, but drops the perfect bonus", () => {
+  it("charges time and points for a wrong casual tap, and drops the perfect bonus", () => {
     vi.useFakeTimers();
+    // Whiskey Cherry is the fifth order book drink: two whiskeys and a cherry.
+    vi.spyOn(Math, "random").mockReturnValue(0.2);
     renderApp();
     startCasual();
+
+    // Build up a score first so the 5-point deduction is visible.
+    makeDrink();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(document.querySelector(".together-casual-points strong")?.textContent).toBe(
+      String(POINTS["casual-perfect"]),
+    );
 
     const next = nextIngredient();
     const wrongTile = ingredientTiles().find((button) => !(button.textContent ?? "").includes(next!))!;
@@ -227,14 +251,57 @@ describe("casual pour", () => {
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    expect(screen.getByText(/No penalty here/)).toBeTruthy();
-    // The glass is still empty.
+    expect(screen.getByText(/Wrong ingredient! -3 seconds and -5 points/)).toBeTruthy();
+    // The glass is dumped and the score loses 5 points.
     expect(document.querySelectorAll(".together-recipe li.done").length).toBe(0);
+    expect(document.querySelector(".together-casual-points strong")?.textContent).toBe(
+      String(POINTS["casual-perfect"] - 5),
+    );
 
     makeDrink();
     expect(screen.getByText(new RegExp(`\\+${POINTS.casual} points`))).toBeTruthy();
     expect(screen.queryByText(/perfect pour/i)).toBeNull();
-    expect(localStorage.getItem("pourPoints")).toBe(String(POINTS.casual));
+    expect(localStorage.getItem("pourPoints")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    expect(localStorage.getItem("pourPoints")).toBe(String(POINTS["casual-perfect"] - 5 + POINTS.casual));
+  });
+
+  it("counts an overpour as a mistake and dumps the glass", () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    renderApp();
+    startCasual();
+
+    const whiskey = () =>
+      ingredientTiles().find((button) => (button.textContent ?? "").includes("Whiskey"))!;
+    tap("Whiskey");
+    tap("Whiskey");
+    expect(whiskey().classList.contains("done")).toBe(true);
+    // Tapping the finished bottle again is an overpour, not a disabled tap.
+    expect(whiskey().hasAttribute("disabled")).toBe(false);
+    tap("Whiskey");
+    expect(screen.getByText(/Overpour! -3 seconds and -5 points/)).toBeTruthy();
+    expect(document.querySelectorAll(".together-recipe li.done").length).toBe(0);
+    expect(document.querySelector(".together-casual-clock")?.textContent).toContain("0:56");
+  });
+
+  it("counts serving early as an underpour mistake", () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    renderApp();
+    startCasual();
+
+    tap("Whiskey");
+    expect(document.querySelectorAll(".together-recipe li.done").length).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Serve early" }));
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.getByText(/Underpour! -3 seconds and -5 points/)).toBeTruthy();
+    expect(document.querySelectorAll(".together-recipe li.done").length).toBe(0);
+    expect(document.querySelector(".together-casual-clock")?.textContent).toContain("0:57");
   });
 
   it("keeps a repeated bottle live until its second tap", () => {
@@ -260,6 +327,8 @@ describe("casual pour", () => {
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    expect(whiskey().hasAttribute("disabled")).toBe(true);
+    // The bottle is done and dimmed, but still tappable for an overpour mistake.
+    expect(whiskey().classList.contains("done")).toBe(true);
+    expect(whiskey().hasAttribute("disabled")).toBe(false);
   });
 });

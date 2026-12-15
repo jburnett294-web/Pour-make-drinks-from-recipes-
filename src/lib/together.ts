@@ -1,6 +1,7 @@
-// Pour Together: a 1v1 speed race. The server owns the room, the target, the
-// picks, the penalties and the final time; this module only talks to it.
+// Pour Together: a 60-second 1v1 score rush. The server owns the room, the
+// targets, the scores, the penalties and the clock; this module only talks to it.
 
+import { GAME_DURATION_MS, MISTAKE_TIME_PENALTY_MS, type MistakeKind } from "./game-rules";
 import {
   BAR_BY_ID,
   BAR_ITEMS,
@@ -12,8 +13,10 @@ import {
 
 export type TogetherIngredient = { name: string; color: string };
 
-/** One wrong tap costs this much time. The server adds it in the online race. */
-export const TOGETHER_PENALTY_MS = 1500;
+/** One mistake costs this much time. The server adds it in the online race. */
+export const TOGETHER_PENALTY_MS = MISTAKE_TIME_PENALTY_MS;
+/** A live race lasts one minute. */
+export const TOGETHER_RACE_MS = GAME_DURATION_MS;
 
 /**
  * The Pour Together bar: the same twelve items as Speed Pour, in bar order.
@@ -54,17 +57,28 @@ export type TogetherRoom = {
   host: TogetherPlayer;
   guest: TogetherPlayer;
   startAt: number | null;
+  /** The drink both players are racing to serve right now. */
   target: TogetherTarget | null;
   /** The twelve bar items shown on the bar. */
   tiles: TogetherIngredient[];
-  /** The names each player has picked, in the recipe order. */
+  /** The names each player has picked for the current drink, in recipe order. */
   picks: { host: string[]; guest: string[] };
-  /** The wrong taps each player made. The server adds the penalty. */
+  /** Total mistakes each player made this round (wrong, overpour, underpour). */
   wrongs: { host: number; guest: number };
+  /** Current score for each player. Mistakes take points off, down to zero. */
+  scores: { host: number; guest: number };
+  /** Drinks each player served this round. */
+  drinks: { host: number; guest: number };
+  /** Time penalty in ms for each player, from their own mistakes. */
+  penalties: { host: number; guest: number };
+  /** Time one mistake costs. */
   penaltyMs: number;
+  /** Round length in ms. */
+  roundMs: number;
+  /** How many drinks have been served this round in total. */
+  roundIndex: number;
   /** The server clock when it built this room. */
   now: number;
-  served: { host: number | null; guest: number | null };
   /** A player who backed out. The other player wins by default. */
   left: { host: boolean; guest: boolean };
   winner: "host" | "guest" | null;
@@ -128,23 +142,41 @@ export async function startTogetherRace(code: string): Promise<TogetherRoom> {
  * Send one tap. The server says if it was right and counts the penalty.
  * A phone never sends a time.
  */
+export type TogetherPickAnswer = {
+  room: TogetherRoom;
+  correct: boolean;
+  penaltyMs: number;
+  mistakeKind?: MistakeKind | null;
+};
+
 export async function pickTogetherIngredient(
   code: string,
   ingredient: string,
-): Promise<{ room: TogetherRoom; correct: boolean; penaltyMs: number }> {
-  return request<{ room: TogetherRoom; correct: boolean; penaltyMs: number }>(
-    "/api/together/pick",
-    { method: "POST", body: JSON.stringify({ code, ingredient }) },
-  );
+  roundIndex?: number,
+): Promise<TogetherPickAnswer> {
+  const body: { code: string; ingredient: string; roundIndex?: number } = { code, ingredient };
+  if (typeof roundIndex === "number") body.roundIndex = roundIndex;
+  return request<TogetherPickAnswer>("/api/together/pick", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
-/** Ask the server to time this glass. The server reads its own clock. */
-export async function serveTogetherRace(code: string): Promise<TogetherRoom> {
-  const answer = await request<{ room: TogetherRoom }>("/api/together/serve", {
+export type TogetherServeAnswer = {
+  room: TogetherRoom;
+  served: boolean;
+  penaltyMs: number;
+  mistakeKind?: MistakeKind | null;
+};
+
+/** Ask the server to serve this glass. An incomplete glass is an underpour. */
+export async function serveTogetherRace(code: string, roundIndex?: number): Promise<TogetherServeAnswer> {
+  const body: { code: string; roundIndex?: number } = { code };
+  if (typeof roundIndex === "number") body.roundIndex = roundIndex;
+  return request<TogetherServeAnswer>("/api/together/serve", {
     method: "POST",
-    body: JSON.stringify({ code }),
+    body: JSON.stringify(body),
   });
-  return answer.room;
 }
 
 /** Pour the glass out and start the four picks again. The time keeps running. */

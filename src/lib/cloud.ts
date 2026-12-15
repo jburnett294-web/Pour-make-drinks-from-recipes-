@@ -466,6 +466,17 @@ export async function claimPoints(
   });
 }
 
+/** Banks the final score of one one-minute round. The server caps the amount. */
+export async function claimScorePoints(
+  amount: number,
+  eventId: string,
+): Promise<{ wallet: WalletInfo; awarded: number }> {
+  return request<{ wallet: WalletInfo; awarded: number }>("/api/wallet/earn", {
+    method: "POST",
+    body: JSON.stringify({ kind: "score", amount, eventId }),
+  });
+}
+
 /** Buys one community recipe with points. The server pays its maker at once. */
 export async function buyMarketRecipe(
   drinkId: string,

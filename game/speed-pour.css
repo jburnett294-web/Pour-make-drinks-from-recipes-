@@ -342,8 +342,21 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 24px;
+  min-height: 24px;
   margin: 5px 6px 6px;
+}
+
+.sp-rush-note {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(236, 226, 210, 0.62);
+  text-align: center;
+}
+
+.sp-rush-note b {
+  color: var(--sp-you);
+  font-weight: 800;
 }
 
 .sp-pips {
@@ -685,6 +698,29 @@
 .sp-stage-note.warn {
   color: #ff9d84;
   font-weight: 700;
+}
+
+.sp-early {
+  flex: none;
+  position: relative;
+  z-index: 3;
+  align-self: center;
+  margin: 2px 0 4px;
+  padding: 6px 14px;
+  border: 1px solid rgba(231, 182, 95, 0.55);
+  border-radius: 999px;
+  background: rgba(231, 182, 95, 0.12);
+  color: #f4d79d;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-early:hover,
+.sp-early:focus-visible {
+  border-color: var(--sp-gold);
+  background: rgba(231, 182, 95, 0.22);
 }
 
 .sp-bar {

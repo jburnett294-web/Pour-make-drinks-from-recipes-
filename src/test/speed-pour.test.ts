@@ -8,6 +8,7 @@ import {
   GAME_GLASSES,
   GLASS_KEYS,
   RIVAL_NAMES,
+  RUN_ORDERS,
   SHIFT_ORDERS,
   barItemsIn,
   botDifficulty,
@@ -17,6 +18,7 @@ import {
   botJustDumped,
   formatSeconds,
   isComplete,
+  makeOrderRun,
   makeShift,
   needsPour,
   orderPours,
@@ -176,6 +178,19 @@ describe("a shift", () => {
     }
     expect(glassOrder.size).toBeGreaterThan(1);
     expect(first).toHaveLength(SHIFT_ORDERS);
+  });
+
+  it("builds a one-minute run of random orders without the same drink twice in a row", () => {
+    const run = makeOrderRun(seeded(42));
+    expect(run).toHaveLength(RUN_ORDERS);
+    expect(RUN_ORDERS).toBeGreaterThanOrEqual(30);
+    for (let index = 0; index < run.length; index += 1) {
+      const order = run[index]!;
+      expect(DRINKS).toContainEqual({ id: order.id, name: order.name, glass: order.glass, parts: order.parts });
+      expect(CUSTOMERS).toContainEqual(order.customer);
+      if (index > 0) expect(order.name).not.toBe(run[index - 1]!.name);
+    }
+    expect(makeOrderRun(seeded(7), 3)).toHaveLength(3);
   });
 });
 

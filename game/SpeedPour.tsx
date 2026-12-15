@@ -6,6 +6,22 @@ import { useEffect, useReducer, useRef, useState, type MouseEvent } from "react"
 import "./speed-pour.css";
 
 import {
+  addMistakePenalty,
+  classifyPour,
+  DRINK_POINTS,
+  formatGameClock,
+  GAME_DURATION_MS,
+  MISTAKE_POINT_PENALTY,
+  MISTAKE_TIME_PENALTY_MS,
+  mistakeMessage,
+  PERFECT_DRINK_BONUS,
+  pointsForDrink,
+  scoreAfterMistake,
+  timeLeftMs,
+  type MistakeKind,
+} from "@/lib/game-rules";
+import { newEventId } from "@/lib/points";
+import {
   BAR_BY_ID,
   GAME_GLASSES,
   barItemsIn,
@@ -14,8 +30,8 @@ import {
   defaultWin,
   formatSeconds,
   isComplete,
-  makeShift,
-  needsPour,
+  makeOrderRun,
+  orderPours,
   pickRivalName,
   planBot,
   recipeChips,
@@ -48,19 +64,30 @@ type RoundResult = {
   glass: GlassKey;
   winner: Winner;
   ms: number;
+  points: number;
 };
 
 type Play = {
   orders: ShiftOrder[];
   index: number;
+  /** Player score in points (not drink count). */
   you: number;
+  /** Rival score in points. */
   rival: number;
   youPours: ItemId[];
   dumping: boolean;
   wrongItem: ItemId | null;
+  mistakeKind: MistakeKind | null;
   winner: Winner | null;
   winMs: number | null;
+  /** When the current drink started. */
   startedAt: number;
+  /** When the 60-second round started. */
+  roundStartedAt: number;
+  /** Time taken off this round by mistakes. */
+  roundPenaltyMs: number;
+  /** Mistakes on the current drink, for the clean-pour bonus. */
+  orderMistakes: number;
   plan: BotPlan;
   results: RoundResult[];
   /** Set when a player leaves early: the other side wins by default. */
@@ -75,9 +102,11 @@ type Action =
   | { type: "start"; shift: ShiftOrder[]; plan: BotPlan; now: number }
   | { type: "intro" }
   | { type: "pour"; item: ItemId; now: number }
+  | { type: "underpour"; now: number }
   | { type: "dumpDone" }
   | { type: "rivalWin" }
   | { type: "advance"; now: number; plan: BotPlan | null }
+  | { type: "timeUp"; now: number }
   | { type: "pause"; now: number }
   | { type: "resume"; now: number }
   | { type: "forfeit"; side: Side };
@@ -93,9 +122,13 @@ function newPlay(shift: ShiftOrder[], plan: BotPlan, now: number): Play {
     youPours: [],
     dumping: false,
     wrongItem: null,
+    mistakeKind: null,
     winner: null,
     winMs: null,
     startedAt: now,
+    roundStartedAt: now,
+    roundPenaltyMs: 0,
+    orderMistakes: 0,
     plan,
     results: [],
     forfeit: null,
@@ -104,13 +137,38 @@ function newPlay(shift: ShiftOrder[], plan: BotPlan, now: number): Play {
 }
 
 function finishedRound(play: Play, order: ShiftOrder, winner: Winner, ms: number): Play {
+  const youPoints = winner === "you" ? pointsForDrink(play.orderMistakes) : 0;
+  const rivalPoints = winner === "rival" ? DRINK_POINTS : 0;
   return {
     ...play,
     winner,
     winMs: ms,
-    you: play.you + (winner === "you" ? 1 : 0),
-    rival: play.rival + (winner === "rival" ? 1 : 0),
-    results: [...play.results, { orderId: order.id, name: order.name, glass: order.glass, winner, ms }],
+    you: play.you + youPoints,
+    rival: play.rival + rivalPoints,
+    results: [
+      ...play.results,
+      {
+        orderId: order.id,
+        name: order.name,
+        glass: order.glass,
+        winner,
+        ms,
+        points: winner === "you" ? youPoints : rivalPoints,
+      },
+    ],
+  };
+}
+
+/** Apply one mistake: lose points and time, keep the drink, dump the glass. */
+function applySpeedMistake(play: Play, kind: MistakeKind, wrongItem: ItemId | null): Play {
+  return {
+    ...play,
+    you: scoreAfterMistake(play.you),
+    roundPenaltyMs: addMistakePenalty(play.roundPenaltyMs),
+    orderMistakes: play.orderMistakes + 1,
+    dumping: true,
+    wrongItem,
+    mistakeKind: kind,
   };
 }
 
@@ -124,10 +182,10 @@ function reducer(state: State, action: Action): State {
 
   if (action.type === "forfeit") {
     if (state.phase !== "playing" || play.forfeit) return state;
-    // Leaving before the last order is decided gives the shift to the other side.
+    // Leaving before time is up gives the round to the other side.
     return {
       phase: "over",
-      play: { ...play, forfeit: action.side, pausedAt: null, dumping: false, wrongItem: null },
+      play: { ...play, forfeit: action.side, pausedAt: null, dumping: false, wrongItem: null, mistakeKind: null },
     };
   }
 
@@ -139,18 +197,43 @@ function reducer(state: State, action: Action): State {
   if (action.type === "resume") {
     if (state.phase !== "playing" || play.pausedAt === null) return state;
     const waited = Math.max(0, action.now - play.pausedAt);
-    // Push the start time forward by the wait so the clock and the rival carry on where they stopped.
-    return { ...state, play: { ...play, pausedAt: null, startedAt: play.startedAt + waited } };
+    // Push both start times forward by the wait so the clocks carry on where they stopped.
+    return {
+      ...state,
+      play: {
+        ...play,
+        pausedAt: null,
+        startedAt: play.startedAt + waited,
+        roundStartedAt: play.roundStartedAt + waited,
+      },
+    };
+  }
+
+  if (action.type === "timeUp") {
+    if (state.phase !== "playing" || play.pausedAt !== null) return state;
+    if (timeLeftMs(play.roundStartedAt + GAME_DURATION_MS, action.now, play.roundPenaltyMs) > 0) {
+      // A stale timer event never ends a live round.
+      return state;
+    }
+    return {
+      phase: "over",
+      play: { ...play, dumping: false, wrongItem: null, mistakeKind: null, pausedAt: null },
+    };
   }
 
   if (action.type === "pour") {
     if (state.phase !== "playing" || play.winner || play.dumping || play.pausedAt !== null) return state;
     const order = play.orders[play.index];
     if (!order) return state;
-    // A tap that does not belong in the recipe ruins the glass. It is shown and
-    // then dumped, so the player starts this order again.
-    if (!needsPour(order, play.youPours, action.item)) {
-      return { ...state, play: { ...play, youPours: [...play.youPours, action.item], dumping: true, wrongItem: action.item } };
+    const target = { ingredients: orderPours(order).map((id) => ({ name: id })) };
+    const outcome = classifyPour(target, play.youPours, action.item, false);
+    // A wrong item or an overpour ruins the glass and costs time and points.
+    if (outcome !== "correct") {
+      const next = applySpeedMistake(play, outcome === "overpour" ? "overpour" : "wrong", action.item);
+      return {
+        ...state,
+        play: { ...next, youPours: [...play.youPours, action.item] },
+      };
     }
     const nextPours = [...play.youPours, action.item];
     if (!isComplete(order, nextPours)) {
@@ -164,10 +247,19 @@ function reducer(state: State, action: Action): State {
     return { phase: "playing", play: finishedRound({ ...play, youPours: nextPours }, order, winner, ms) };
   }
 
+  if (action.type === "underpour") {
+    if (state.phase !== "playing" || play.winner || play.dumping || play.pausedAt !== null) return state;
+    if (play.youPours.length === 0) return state;
+    return { ...state, play: applySpeedMistake(play, "underpour", null) };
+  }
+
   if (action.type === "dumpDone") {
     if (!play.dumping || play.pausedAt !== null) return state;
-    if (play.winner) return { ...state, play: { ...play, dumping: false, wrongItem: null } };
-    return { ...state, play: { ...play, dumping: false, wrongItem: null, youPours: [] } };
+    if (play.winner) return { ...state, play: { ...play, dumping: false, wrongItem: null, mistakeKind: null } };
+    return {
+      ...state,
+      play: { ...play, dumping: false, wrongItem: null, mistakeKind: null, youPours: [] },
+    };
   }
 
   if (action.type === "rivalWin") {
@@ -177,12 +269,15 @@ function reducer(state: State, action: Action): State {
     return { phase: "playing", play: finishedRound(play, order, "rival", play.plan.serveAt) };
   }
 
-  // Advance to the next order. Every order is raced, even when one player is
-  // already ahead; only the last order moves the game to the result card.
-  if (!play.winner || play.pausedAt !== null) return state;
+  // Advance to the next order. If time ran out during the callout, the round ends.
+  if (action.type !== "advance") return state;
+  if (state.phase !== "playing" || !play.winner || play.pausedAt !== null) return state;
+  if (timeLeftMs(play.roundStartedAt + GAME_DURATION_MS, action.now, play.roundPenaltyMs) <= 0) {
+    return { phase: "over", play: { ...play, dumping: false, wrongItem: null, mistakeKind: null } };
+  }
   const nextIndex = play.index + 1;
   const nextOrder = play.orders[nextIndex];
-  if (!nextOrder || !action.plan) return { phase: "over", play };
+  if (!nextOrder || !action.plan) return { phase: "over", play: { ...play, dumping: false, wrongItem: null, mistakeKind: null } };
   return {
     phase: "playing",
     play: {
@@ -191,6 +286,8 @@ function reducer(state: State, action: Action): State {
       youPours: [],
       dumping: false,
       wrongItem: null,
+      mistakeKind: null,
+      orderMistakes: 0,
       winner: null,
       winMs: null,
       startedAt: action.now,
@@ -216,10 +313,13 @@ export type SpeedPourBackHandler = {
 export function SpeedPour({
   onExit,
   backRef,
+  onEarnScore,
 }: {
   /** Close the game inside the app. Without it, Exit opens the game selection screen. */
   onExit?: (() => void) | undefined;
   backRef?: { current: SpeedPourBackHandler } | undefined;
+  /** Banks the final round score in the wallet. */
+  onEarnScore?: ((amount: number, eventId: string) => void) | undefined;
 } = {}) {
   const [state, dispatch] = useReducer(reducer, INITIAL);
   const [now, setNow] = useState(() => Date.now());
@@ -230,28 +330,42 @@ export function SpeedPour({
   const [rivalIcon, setRivalIcon] = useState<ProfileIconId>("landlady");
   const [rivalName, setRivalName] = useState<string>(() => pickRivalName());
   const pulseCount = useRef(0);
+  const roundId = useRef("");
+  const awardedRound = useRef<string | null>(null);
 
   const play = state.play;
   const playing = state.phase === "playing";
   const hasWinner = Boolean(play && play.winner);
-  const roundIndex = play?.index ?? -1;
   const dumping = Boolean(play?.dumping);
   const winner = play?.winner ?? null;
   const nextOrder = play ? (play.orders[play.index + 1] ?? null) : null;
   const paused = Boolean(play && play.pausedAt !== null);
+  const remainingMs =
+    play && playing
+      ? timeLeftMs(play.roundStartedAt + GAME_DURATION_MS, now, play.roundPenaltyMs)
+      : 0;
 
-  // The race clock ticks while an order is live and stops when it is won or while the exit prompt is open.
+  // The round clock ticks while playing, including during a serve callout.
   useEffect(() => {
-    if (!playing || hasWinner || paused) return;
+    if (!playing || paused) return;
     const timer = window.setInterval(() => setNow(Date.now()), 66);
     return () => window.clearInterval(timer);
-  }, [playing, hasWinner, roundIndex, paused]);
+  }, [playing, paused]);
+
+  // Time up ends the round at once, even during a callout or a glass dump.
+  useEffect(() => {
+    if (!playing || !play || paused) return;
+    if (timeLeftMs(play.roundStartedAt + GAME_DURATION_MS, now, play.roundPenaltyMs) <= 0) {
+      dispatch({ type: "timeUp", now });
+    }
+  }, [now, playing, play, paused]);
 
   // The rival serves on its last pour if the player has not served first.
   useEffect(() => {
     if (!playing || !play || play.winner || paused) return;
+    if (remainingMs <= 0) return;
     if (now - play.startedAt >= play.plan.serveAt) dispatch({ type: "rivalWin" });
-  }, [now, playing, play, paused]);
+  }, [now, playing, play, paused, remainingMs]);
 
   // A ruined glass shakes, then empties.
   useEffect(() => {
@@ -263,13 +377,22 @@ export function SpeedPour({
   // Hold the callout for a beat, then bring in the next order (or the result).
   useEffect(() => {
     if (!playing || !play || !winner || paused) return;
-    // Each order the rival gets a level harder: order 1 is easy, order 5 is hard.
+    // Each order the rival gets a level harder: order 1 is easy, then hard at order 5.
     const nextRound = play.index + 2;
     const timer = window.setTimeout(() => {
       dispatch({ type: "advance", now: Date.now(), plan: nextOrder ? planBot(nextOrder, Math.random, nextRound) : null });
-    }, 1500);
+    }, 900);
     return () => window.clearTimeout(timer);
   }, [playing, winner, nextOrder, paused]);
+
+  // The final score banks once when a 60-second round ends naturally.
+  useEffect(() => {
+    if (state.phase !== "over" || !play || play.forfeit) return;
+    const id = roundId.current;
+    if (!id || awardedRound.current === id) return;
+    awardedRound.current = id;
+    onEarnScore?.(play.you, id);
+  }, [state.phase, play, onEarnScore]);
 
   // Escape closes the exit prompt and the order carries on.
   useEffect(() => {
@@ -293,22 +416,32 @@ export function SpeedPour({
   }, [pulse]);
 
   function startShift() {
-    const shift = makeShift();
+    const shift = makeOrderRun();
     const at = Date.now();
-    // The rival takes a different name and profile icon for every new shift.
+    // The rival takes a different name and profile icon for every new round.
     const pool = PROFILE_ICONS.filter((icon) => icon.id !== profileIcon);
     setRivalIcon(pool[Math.floor(Math.random() * pool.length)]?.id ?? "landlady");
     setRivalName(pickRivalName());
     setNow(at);
     setPulse(null);
+    roundId.current = newEventId("robot-round");
+    awardedRound.current = null;
     dispatch({ type: "start", shift, plan: planBot(shift[0]!, Math.random, 1), now: at });
   }
 
   function pour(item: ItemId) {
     if (state.phase !== "playing" || !play || play.winner || play.dumping || play.pausedAt !== null) return;
+    if (remainingMs <= 0) return;
     pulseCount.current += 1;
     setPulse({ item, id: pulseCount.current });
     dispatch({ type: "pour", item, now: Date.now() });
+  }
+
+  // Tap Serve before the glass is full: an underpour mistake.
+  function serveEarly() {
+    if (state.phase !== "playing" || !play || play.winner || play.dumping || play.pausedAt !== null) return;
+    if (remainingMs <= 0 || play.youPours.length === 0) return;
+    dispatch({ type: "underpour", now: Date.now() });
   }
 
   // The Exit pill during a live shift asks first: leaving gives the rival the win by default.
@@ -381,7 +514,7 @@ export function SpeedPour({
           <Intro onStart={startShift} onExitClick={onExitClick} />
         ) : (
           <>
-            <TopBar orderNo={play.index + 1} totalOrders={play.orders.length} elapsed={elapsed} onExit={askToExit} />
+            <TopBar remaining={remainingMs} onExit={askToExit} />
             <RivalPanel
               order={order}
               plan={play.plan}
@@ -391,32 +524,26 @@ export function SpeedPour({
               rivalIcon={rivalIcon}
               winner={play.winner}
             />
-            <ScoreBar
-              you={play.you}
-              rival={play.rival}
-              results={play.results}
-              index={play.index}
-              totalOrders={play.orders.length}
-              rivalName={rivalName}
-            />
+            <ScoreBar you={play.you} rival={play.rival} rivalName={rivalName} />
             <Ticket order={order} pours={play.youPours} dumping={play.dumping} />
             <Station
               order={order}
               pours={play.youPours}
               dumping={play.dumping}
+              mistakeKind={play.mistakeKind}
               winner={play.winner}
-              locked={play.winner !== null || play.dumping}
+              locked={play.winner !== null || play.dumping || remainingMs <= 0}
               pulse={pulse?.item ?? null}
               youScore={play.you}
               youIcon={profileIcon}
               onPour={pour}
+              onServeEarly={serveEarly}
             />
             {state.phase === "playing" && play.winner ? (
               <Callout
                 winner={play.winner}
                 ms={play.winMs ?? 0}
-                orderNo={play.index + 1}
-                totalOrders={play.orders.length}
+                points={play.results[play.results.length - 1]?.points ?? 0}
                 rivalName={rivalName}
               />
             ) : null}
@@ -431,9 +558,7 @@ export function SpeedPour({
             ) : null}
             {askExit && state.phase === "playing" ? (
               <ExitPrompt
-                orderNo={play.index + 1}
-                totalOrders={play.orders.length}
-                elapsed={elapsed}
+                remaining={remainingMs}
                 rivalName={rivalName}
                 onStay={stayInShift}
                 onLeave={leaveShift}
@@ -481,8 +606,8 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
           <span>Beat the robot.</span>
         </h1>
         <p>
-          Five random orders against a robot, from a two-pour shot to a seven-pour jug. Twelve things on the bar. The
-          fastest full glass takes the order.
+          A 60-second score rush against a robot. Serve as many random drinks as you can before time runs out. Every
+          finished drink scores points; every mistake costs time and points.
         </p>
       </div>
 
@@ -493,19 +618,19 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
         </li>
         <li>
           <b>2</b>
-          <span>Every tap fills the glass. A wrong tap ruins the drink: the glass is dumped and you start over.</span>
+          <span>A finished drink scores {DRINK_POINTS} points, or {DRINK_POINTS + PERFECT_DRINK_BONUS} points with no mistake on that drink.</span>
         </li>
         <li>
           <b>3</b>
-          <span>The first full glass takes the order and the point.</span>
+          <span>A wrong item or an overpour (tapping an item you already poured) dumps the glass: -{MISTAKE_TIME_PENALTY_MS / 1000} seconds and -{MISTAKE_POINT_PENALTY} points.</span>
         </li>
         <li>
           <b>4</b>
-          <span>All five orders are raced. A win never stops the shift. Most points at the end wins.</span>
+          <span>An underpour (tapping Serve early before the glass is full) also dumps the glass: -{MISTAKE_TIME_PENALTY_MS / 1000} seconds and -{MISTAKE_POINT_PENALTY} points.</span>
         </li>
         <li>
           <b>5</b>
-          <span>Your robot rival starts easy and gets faster each order. Leave the shift early and it wins by default.</span>
+          <span>Serve more points than the robot in 60 seconds. The robot gets faster each drink. Leave early and it wins by default.</span>
         </li>
       </ol>
 
@@ -513,7 +638,7 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
         Start the shift <span aria-hidden="true">→</span>
       </button>
       <p className="sp-intro-note">
-        Competitive Pour · Race a robot · 4 pourer bottles · 4 mixers · 4 garnishes
+        Competitive Pour · Race a robot · 60-second score rush · 4 pourer bottles · 4 mixers · 4 garnishes
       </p>
     </section>
   );
@@ -522,14 +647,10 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
 /* --------------------------------------------------------------------- top bar */
 
 function TopBar({
-  orderNo,
-  totalOrders,
-  elapsed,
+  remaining,
   onExit,
 }: {
-  orderNo: number;
-  totalOrders: number;
-  elapsed: number;
+  remaining: number;
   onExit: () => void;
 }) {
   return (
@@ -540,11 +661,9 @@ function TopBar({
         <em>robot race</em>
       </div>
       <div className="sp-top-meta">
-        <span className="sp-order-no">
-          Order {orderNo}/{totalOrders}
-        </span>
-        <span className="sp-clock" aria-label={`Order clock: ${formatSeconds(elapsed)}`}>
-          {formatSeconds(elapsed)}
+        <span className="sp-order-no">60-second rush</span>
+        <span className="sp-clock" aria-label={`Time left: ${formatGameClock(remaining)}`}>
+          {formatGameClock(remaining)}
         </span>
         <button type="button" className="sp-exit" onClick={onExit} aria-haspopup="dialog" aria-label="Exit Competitive Pour">
           <span aria-hidden="true">←</span> Exit
@@ -609,26 +728,17 @@ function RivalPanel({
 function ScoreBar({
   you,
   rival,
-  results,
-  index,
-  totalOrders,
   rivalName,
 }: {
   you: number;
   rival: number;
-  results: RoundResult[];
-  index: number;
-  totalOrders: number;
   rivalName: string;
 }) {
   return (
-    <section className="sp-scorebar" aria-label={`Score: you ${you}, ${rivalName} ${rival}. Order ${index + 1} of ${totalOrders}.`}>
-      <span className="sp-pips" aria-hidden="true">
-        {Array.from({ length: totalOrders }, (_, slot) => {
-          const result = results[slot];
-          const state = result ? result.winner : slot === index ? "now" : "todo";
-          return <i key={slot} className={`sp-pip ${state}`} />;
-        })}
+    <section className="sp-scorebar" aria-label={`Score: you ${you}, ${rivalName} ${rival}.`}>
+      <span className="sp-rush-note">
+        You <b>{you}</b> · {rivalName} <b>{rival}</b> · {DRINK_POINTS} points a drink, +{PERFECT_DRINK_BONUS} for a
+        clean drink
       </span>
     </section>
   );
@@ -686,22 +796,26 @@ function Station({
   order,
   pours,
   dumping,
+  mistakeKind,
   winner,
   locked,
   pulse,
   youScore,
   youIcon,
   onPour,
+  onServeEarly,
 }: {
   order: ShiftOrder;
   pours: ItemId[];
   dumping: boolean;
+  mistakeKind: MistakeKind | null;
   winner: Winner | null;
   locked: boolean;
   pulse: ItemId | null;
   youScore: number;
   youIcon: ProfileIconId;
   onPour: (item: ItemId) => void;
+  onServeEarly: () => void;
 }) {
   const glass = GAME_GLASSES[order.glass];
   const total = totalPours(order);
@@ -746,9 +860,23 @@ function Station({
           />
         </div>
         <p className={`sp-stage-note${dumping ? " warn" : ""}`} role="status">
-          {dumping ? "Wrong pour — glass dumped!" : winner ? "" : pours.length ? "Keep pouring" : "Tap an item to pour"}
+          {dumping
+            ? mistakeKind
+              ? mistakeMessage(mistakeKind)
+              : "Glass dumped!"
+            : winner
+              ? ""
+              : pours.length
+                ? "Keep pouring"
+                : "Tap an item to pour"}
         </p>
       </div>
+
+      {pours.length > 0 && !winner && !locked ? (
+        <button type="button" className="sp-early" onClick={onServeEarly}>
+          Serve early
+        </button>
+      ) : null}
 
       <div className="sp-bar">
         <div className="sp-row sp-row-spirit" role="group" aria-label="Spirit bottles with speed pourers">
@@ -811,24 +939,23 @@ function BarButton({
 function Callout({
   winner,
   ms,
-  orderNo,
-  totalOrders,
+  points,
   rivalName,
 }: {
   winner: Winner;
   ms: number;
-  orderNo: number;
-  totalOrders: number;
+  points: number;
   rivalName: string;
 }) {
-  const last = orderNo >= totalOrders;
   return (
     <div className={`sp-callout ${winner}`} role="status" aria-live="assertive">
-      <p>
-        Order {orderNo} of {totalOrders} · {formatSeconds(ms)}
-      </p>
-      <strong>{winner === "you" ? "Served first! +1" : `${rivalName} takes the order`}</strong>
-      <small>{last ? "Tallying the shift…" : "Next order coming up…"}</small>
+      <p>{formatSeconds(ms)}</p>
+      <strong>
+        {winner === "you"
+          ? `Served! +${points} points`
+          : `${rivalName} takes the drink`}
+      </strong>
+      <small>Next drink coming up…</small>
     </div>
   );
 }
@@ -836,16 +963,12 @@ function Callout({
 /* ----------------------------------------------------------------- exit prompt */
 
 function ExitPrompt({
-  orderNo,
-  totalOrders,
-  elapsed,
+  remaining,
   rivalName,
   onStay,
   onLeave,
 }: {
-  orderNo: number;
-  totalOrders: number;
-  elapsed: number;
+  remaining: number;
   rivalName: string;
   onStay: () => void;
   onLeave: () => void;
@@ -860,11 +983,11 @@ function ExitPrompt({
     >
       <div className="sp-exit-card">
         <p className="sp-result-eyebrow">
-          Order {orderNo} of {totalOrders} · {formatSeconds(elapsed)} paused
+          {formatGameClock(remaining)} left · paused
         </p>
         <h2 id="sp-exit-title">Leave the shift?</h2>
         <p id="sp-exit-text" className="sp-exit-text">
-          If you exit now, {rivalName} <b>wins by default</b>. The clock waits while you decide.
+          If you exit now, {rivalName} <b>wins by default</b> and you bank no points. The clock waits while you decide.
         </p>
         <button type="button" className="sp-start" onClick={onStay} autoFocus>
           Keep playing <span aria-hidden="true">→</span>
@@ -893,14 +1016,17 @@ function ResultCard({
   onExitClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const left = play.forfeit ? defaultWin(play.forfeit) : null;
+  const draw = !left && play.you === play.rival;
   const youWon = left ? left.winner === "you" : play.you > play.rival;
   const title = left
     ? left.winner === "rival"
       ? `${rivalName} wins by default`
       : left.title
-    : youWon
-      ? "You win the shift!"
-      : `${rivalName} takes the shift`;
+    : draw
+      ? "Draw!"
+      : youWon
+        ? "You win the race!"
+        : `${rivalName} wins the race`;
   const note = left
     ? left.winner === "rival"
       ? `You left the shift, so ${rivalName} takes the win by default.`
@@ -909,9 +1035,7 @@ function ResultCard({
   return (
     <div className="sp-result" role="dialog" aria-modal="true" aria-labelledby="sp-result-title">
       <div className={`sp-result-card${youWon ? " you-win" : " rival-win"}`}>
-        <p className="sp-result-eyebrow">
-          {left ? `Shift ended early · order ${play.index + 1} of ${play.orders.length}` : "Shift complete"}
-        </p>
+        <p className="sp-result-eyebrow">{left ? "Shift ended early" : "Time's up"}</p>
         <h2 id="sp-result-title">{title}</h2>
         {left ? (
           <p className="sp-result-note">{note}</p>
@@ -928,6 +1052,11 @@ function ResultCard({
             </span>
           </div>
         )}
+        {!left ? (
+          <p className="sp-result-note">
+            {DRINK_POINTS} points a drink · +{PERFECT_DRINK_BONUS} for a clean drink · -{MISTAKE_TIME_PENALTY_MS / 1000} s and -{MISTAKE_POINT_PENALTY} points a mistake
+          </p>
+        ) : null}
         {play.results.length > 0 ? (
           <ol className="sp-result-list">
             {play.results.map((result, slot) => (
@@ -938,14 +1067,14 @@ function ResultCard({
                   <small>{GAME_GLASSES[result.glass].name}</small>
                 </span>
                 <span className={`sp-result-win ${result.winner}`}>
-                  {result.winner === "you" ? "You" : rivalName} · {formatSeconds(result.ms)}
+                  {result.winner === "you" ? `You +${result.points}` : `${rivalName} +${result.points}`}
                 </span>
               </li>
             ))}
           </ol>
         ) : null}
         <button type="button" className="sp-start" onClick={onAgain} autoFocus>
-          Play another shift <span aria-hidden="true">→</span>
+          Play another minute <span aria-hidden="true">→</span>
         </button>
         <button type="button" className="sp-ghost" onClick={onIntro}>
           How to play

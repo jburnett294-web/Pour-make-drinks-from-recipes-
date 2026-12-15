@@ -65,10 +65,10 @@ export function LiveGlass({
             className="together-glass-empty"
             onClick={onEmpty}
             disabled={emptyDisabled}
-            title="Empty the glass and try again"
-            aria-label="Empty the glass and try again"
+            title="Serve early. An incomplete glass is an underpour and costs time and points."
+            aria-label="Serve early"
           >
-            <span aria-hidden="true">↺</span> Empty
+            <span aria-hidden="true">↺</span> Serve early
           </button>
         ) : null}
         <div className="together-glass-box">

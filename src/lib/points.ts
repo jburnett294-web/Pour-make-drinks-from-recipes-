@@ -71,6 +71,17 @@ export function walletAfterEarn(wallet: WalletInfo, kind: EarnKind): WalletInfo 
   };
 }
 
+/** Final points from a one-minute round go into the wallet as game earnings. */
+export function walletAfterScore(wallet: WalletInfo, points: number): WalletInfo {
+  const earned = Number.isFinite(points) ? Math.max(0, Math.floor(points)) : 0;
+  return {
+    points: wallet.points + earned,
+    bought: wallet.bought,
+    fromGames: wallet.fromGames + earned,
+    fromSales: wallet.fromSales,
+  };
+}
+
 /** One recipe bought with points. Null when it is already owned or costs too much. */
 export function walletAfterBuy(
   wallet: WalletInfo,

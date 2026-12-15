@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  casualKind,
-  newEventId,
-  POINTS,
-  pointsFor,
-  type EarnKind,
-} from "@/lib/points";
+  addMistakePenalty,
+  classifyPour,
+  classifyServe,
+  DRINK_POINTS,
+  formatGameClock,
+  GAME_DURATION_MS,
+  MISTAKE_POINT_PENALTY,
+  MISTAKE_TIME_PENALTY_MS,
+  mistakeLabel,
+  mistakeMessage,
+  PERFECT_DRINK_BONUS,
+  pointsForDrink,
+  scoreAfterMistake,
+  timeLeftMs,
+  type MistakeKind,
+} from "@/lib/game-rules";
+import { newEventId } from "@/lib/points";
 import {
   nextTogetherStep,
   randomTogetherTarget,
@@ -45,33 +56,39 @@ export function CasualIcon({ size = 26 }: { size?: number }) {
 type CasualReward = { points: number; perfect: boolean; name: string };
 
 /** How long a served drink stays on screen before the next drink starts. */
-const NEXT_DRINK_MS = 1500;
+const NEXT_DRINK_MS = 900;
 
 /**
- * Casual Pour: endless random drinks at your own pace. No clock and no losing.
- * Every finished drink earns points for the wallet in the profile, then the
- * next random drink starts by itself until the player taps Quit.
+ * Casual Pour: a 60-second score rush. Serve as many random drinks as you can.
+ * Every finished drink earns points; wrong, over and under pours take time and
+ * points off the round. The final score banks to the wallet when time is up.
  */
 export function TogetherCasual({
   onExit,
   backRef,
-  onEarnPoints,
+  onEarnScore,
 }: {
   onExit: () => void;
   backRef?: { current: TogetherBackHandler } | undefined;
-  onEarnPoints?: ((kind: EarnKind, eventId: string) => void) | undefined;
+  onEarnScore?: ((amount: number, eventId: string) => void) | undefined;
 }) {
   const [target, setTarget] = useState<TogetherTarget | null>(null);
   const [picks, setPicks] = useState<string[]>([]);
-  const [wrongs, setWrongs] = useState(0);
-  const [wrong, setWrong] = useState<string | null>(null);
+  const [drinkMistakes, setDrinkMistakes] = useState(0);
+  const [wrongTile, setWrongTile] = useState<string | null>(null);
+  const [mistake, setMistake] = useState<MistakeKind | null>(null);
   const [served, setServed] = useState<CasualReward | null>(null);
   const [sessionPoints, setSessionPoints] = useState(0);
   const [drinksMade, setDrinksMade] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const [penaltyMs, setPenaltyMs] = useState(0);
+  const [startAt, setStartAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [roundId, setRoundId] = useState("");
 
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const rewardId = useRef("");
+  const awardedRound = useRef<string | null>(null);
 
   const colorOf = (name: string) =>
     target?.ingredients.find((item) => item.name === name)?.color ?? "#DCEFF7";
@@ -81,72 +98,130 @@ export function TogetherCasual({
   const counts = togetherCounts(target);
   const total = target?.ingredients.length ?? 0;
 
-  function begin() {
+  const roundEndsAt = startAt === null ? null : startAt + GAME_DURATION_MS;
+  const remainingMs = roundEndsAt === null ? 0 : timeLeftMs(roundEndsAt, now, penaltyMs);
+  const started = Boolean(target && startAt !== null);
+  const finished = Boolean(started && remainingMs <= 0);
+  const racing = Boolean(started && !finished && !served);
+
+  function clearTimers() {
+    if (wrongTimer.current) {
+      clearTimeout(wrongTimer.current);
+      wrongTimer.current = null;
+    }
     if (nextTimer.current) {
       clearTimeout(nextTimer.current);
       nextTimer.current = null;
     }
+  }
+
+  function begin() {
+    clearTimers();
+    const at = Date.now();
     setTarget(randomTogetherTarget());
     setPicks([]);
-    setWrongs(0);
-    setWrong(null);
+    setDrinkMistakes(0);
+    setWrongTile(null);
+    setMistake(null);
     setServed(null);
-    rewardId.current = newEventId("casual");
+    setSessionPoints(0);
+    setDrinksMade(0);
+    setMistakes(0);
+    setPenaltyMs(0);
+    setStartAt(at);
+    setNow(at);
+    setRoundId(newEventId("casual-round"));
+    awardedRound.current = null;
   }
 
   function loadNext(previousName: string) {
     setTarget(randomTogetherTarget(previousName));
     setPicks([]);
-    setWrongs(0);
-    setWrong(null);
+    setDrinkMistakes(0);
+    setWrongTile(null);
+    setMistake(null);
     setServed(null);
-    rewardId.current = newEventId("casual");
   }
 
   useEffect(
     () => () => {
-      if (wrongTimer.current) clearTimeout(wrongTimer.current);
-      if (nextTimer.current) clearTimeout(nextTimer.current);
+      clearTimers();
     },
     [],
   );
 
-  /* The recipe fixes the build order. A wrong tap only shakes the tile: there is
-     no clock and no penalty here. The last right tap serves the drink, pays the
-     points, and a new random drink starts by itself. */
-  function pick(tile: TogetherIngredient) {
-    if (!target || served) return;
-    const next = nextTogetherStep(target, picks);
-    if (next && next === tile.name) {
-      const nextPicks = [...picks, tile.name];
-      setPicks(nextPicks);
-      if (nextPicks.length >= target.ingredients.length) {
-        const kind = casualKind(wrongs);
-        const earned = pointsFor(kind);
-        setServed({ points: earned, perfect: wrongs === 0, name: target.name });
-        setSessionPoints((totalPoints) => totalPoints + earned);
-        setDrinksMade((count) => count + 1);
-        onEarnPoints?.(kind, rewardId.current);
-        const previousName = target.name;
-        if (nextTimer.current) clearTimeout(nextTimer.current);
-        nextTimer.current = setTimeout(() => {
-          nextTimer.current = null;
-          loadNext(previousName);
-        }, NEXT_DRINK_MS);
-      }
-      return;
-    }
-    setWrongs((count) => count + 1);
-    setWrong(tile.name);
+  // Tick the 60-second clock while a round is live.
+  useEffect(() => {
+    if (!started || finished) return;
+    const timer = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(timer);
+  }, [started, finished]);
+
+  // The final score banks once when the clock hits zero.
+  useEffect(() => {
+    if (!finished || !roundId || awardedRound.current === roundId) return;
+    awardedRound.current = roundId;
+    clearTimers();
+    setServed(null);
+    setWrongTile(null);
+    setMistake(null);
+    onEarnScore?.(sessionPoints, roundId);
+  }, [finished, roundId, sessionPoints, onEarnScore]);
+
+  // A mistake costs points and time, dumps the glass, and keeps the same drink.
+  function applyMistake(kind: MistakeKind, tileName: string | null) {
+    if (!racing || !target) return;
+    setMistakes((count) => count + 1);
+    setDrinkMistakes((count) => count + 1);
+    setSessionPoints((score) => scoreAfterMistake(score));
+    setPenaltyMs((value) => addMistakePenalty(value));
+    setPicks([]);
+    setServed(null);
+    setMistake(kind);
+    setWrongTile(tileName);
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
-    wrongTimer.current = setTimeout(() => setWrong(null), 1100);
+    wrongTimer.current = setTimeout(() => {
+      wrongTimer.current = null;
+      setMistake(null);
+      setWrongTile(null);
+    }, 1300);
   }
 
-  // Pour the glass out and start this drink again. Nothing is lost.
-  function emptyGlass() {
-    if (served) return;
-    setPicks([]);
-    setWrong(null);
+  /* The recipe fixes the build order. Every finished drink pays base points,
+     plus a clean-pour bonus when this drink had no mistake. */
+  function pick(tile: TogetherIngredient) {
+    if (!racing || !target) return;
+    const outcome = classifyPour(target, picks, tile.name, true);
+    if (outcome !== "correct") {
+      applyMistake(outcome === "overpour" ? "overpour" : "wrong", tile.name);
+      return;
+    }
+    const nextPicks = [...picks, tile.name];
+    setPicks(nextPicks);
+    if (nextPicks.length >= target.ingredients.length) {
+      const earned = pointsForDrink(drinkMistakes);
+      setServed({ points: earned, perfect: drinkMistakes === 0, name: target.name });
+      setSessionPoints((score) => score + earned);
+      setDrinksMade((count) => count + 1);
+      setWrongTile(null);
+      setMistake(null);
+      const previousName = target.name;
+      if (nextTimer.current) clearTimeout(nextTimer.current);
+      nextTimer.current = setTimeout(() => {
+        nextTimer.current = null;
+        // The round clock decides whether another drink starts.
+        if (startAt !== null && timeLeftMs(startAt + GAME_DURATION_MS, Date.now(), penaltyMs) > 0) {
+          loadNext(previousName);
+        }
+      }, NEXT_DRINK_MS);
+    }
+  }
+
+  // Serving before the glass is full is an underpour.
+  function serveEarly() {
+    if (!racing || !target || picks.length === 0) return;
+    if (classifyServe(target, picks, true) === "complete") return;
+    applyMistake("underpour", null);
   }
 
   // Back and Quit both leave the casual table for the Pour Together menu.
@@ -168,7 +243,7 @@ export function TogetherCasual({
           <p>Pour</p>
           <h1 id="together-casual-title">Pour Together</h1>
         </div>
-        <span className="together-live on" title="Endless Casual Pour">
+        <span className="together-live on" title="1-minute Casual Pour">
           <i aria-hidden="true" />
           Casual
         </span>
@@ -182,7 +257,7 @@ export function TogetherCasual({
         </button>
       </header>
 
-      {!target ? (
+      {!target || startAt === null ? (
         <div className="together-enter">
           <div className="together-hero">
             <svg className="together-bar-hero-bg" viewBox="0 0 360 126" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -192,14 +267,15 @@ export function TogetherCasual({
               <CasualIcon size={40} />
             </span>
             <h2>Casual Pour</h2>
-            <p>Endless random drinks. No clock, no pressure, no competition. Quit whenever you like.</p>
+            <p>One minute. Serve as many drinks as you can and score as many points as you can.</p>
           </div>
           <button type="button" className="together-primary" onClick={begin}>
             Start pouring
           </button>
           <p className="together-note">
-            Every finished drink earns {POINTS.casual} points, with a {POINTS["casual-perfect"] - POINTS.casual}{" "}
-            point bonus for a clean pour. A new drink starts by itself until you tap Quit.
+            60-second score rush. Every finished drink earns {DRINK_POINTS} points, with a {PERFECT_DRINK_BONUS}{" "}
+            point bonus for a clean drink. Wrong ingredients, overpours and underpours cost{" "}
+            {MISTAKE_TIME_PENALTY_MS / 1000} seconds and {MISTAKE_POINT_PENALTY} points.
           </p>
         </div>
       ) : (
@@ -214,7 +290,7 @@ export function TogetherCasual({
               name="You"
               note={picks.length >= total ? "Served" : `${picks.length} of ${total}`}
               active
-              onEmpty={!served && picks.length > 0 ? emptyGlass : undefined}
+              onEmpty={racing && picks.length > 0 ? serveEarly : undefined}
             />
           </div>
 
@@ -228,64 +304,92 @@ export function TogetherCasual({
                 {target.glass} · {total} {total === 1 ? "pour" : "pours"}
               </span>
             </div>
-            <div className="together-timer together-casual-points" aria-live="polite">
-              <strong>{sessionPoints}</strong>
-              <small>Points this session</small>
+            <div className="together-casual-stats">
+              <div className="together-timer together-casual-clock" aria-live="polite">
+                <strong>{formatGameClock(remainingMs)}</strong>
+                <small>Time left</small>
+              </div>
+              <div className="together-timer together-casual-points" aria-live="polite">
+                <strong>{sessionPoints}</strong>
+                <small>Points</small>
+              </div>
             </div>
           </div>
 
-          {served ? (
-            <div className="together-served" role="status" aria-live="polite">
-              <p className="together-served-title">
-                <span aria-hidden="true">✓</span> {served.name} is ready!
+          {finished ? (
+            <div className="together-result win" role="status">
+              <p className="together-eyebrow">Time&apos;s up</p>
+              <h2>{sessionPoints} points</h2>
+              <p className="together-times">
+                {drinksMade} {drinksMade === 1 ? "drink" : "drinks"} served · {mistakes}{" "}
+                {mistakes === 1 ? "mistake" : "mistakes"}
               </p>
-              <p className="together-served-points">
-                +{served.points} points{served.perfect ? " · perfect pour!" : ""}
-              </p>
-              <p className="together-served-next">Next drink coming up…</p>
+              {sessionPoints > 0 ? (
+                <p className="together-points-earned">+{sessionPoints} points</p>
+              ) : null}
+              <button type="button" className="together-primary" onClick={begin}>
+                Play again
+              </button>
+              <button type="button" className="together-secondary" onClick={onExit}>
+                Back to Pour Together
+              </button>
             </div>
           ) : (
             <>
-              <ol className="together-recipe" aria-label="Build the drink in this order">
-                {parts.map((part, step) => {
-                  const done = part.left === 0;
-                  return (
-                    <li key={part.name} className={done ? "done" : part.next ? "next" : undefined}>
-                      <span className="together-step" aria-hidden="true">
-                        {step + 1}
-                      </span>
-                      <span
-                        className="together-dot"
-                        style={{ background: part.color }}
-                        aria-hidden="true"
-                      />
-                      {part.name}
-                      {part.count > 1 ? (
-                        <em className="together-mult">
-                          {part.done > 0 && !done ? `${part.done}/${part.count}` : `×${part.count}`}
-                        </em>
-                      ) : null}
-                      {done ? <b aria-label="added">✓</b> : null}
-                      {part.next ? <b className="together-next">Next</b> : null}
-                    </li>
-                  );
-                })}
-              </ol>
-              {wrong ? (
-                <p className="together-wrong" role="alert">
-                  Not that one. No penalty here: take your time.
-                </p>
-              ) : null}
+              {served ? (
+                <div className="together-served" role="status" aria-live="polite">
+                  <p className="together-served-title">
+                    <span aria-hidden="true">✓</span> {served.name} is ready!
+                  </p>
+                  <p className="together-served-points">
+                    +{served.points} points{served.perfect ? " · perfect pour!" : ""}
+                  </p>
+                  <p className="together-served-next">Next drink coming up…</p>
+                </div>
+              ) : (
+                <>
+                  <ol className="together-recipe" aria-label="Build the drink in this order">
+                    {parts.map((part, step) => {
+                      const done = part.left === 0;
+                      return (
+                        <li key={part.name} className={done ? "done" : part.next ? "next" : undefined}>
+                          <span className="together-step" aria-hidden="true">
+                            {step + 1}
+                          </span>
+                          <span
+                            className="together-dot"
+                            style={{ background: part.color }}
+                            aria-hidden="true"
+                          />
+                          {part.name}
+                          {part.count > 1 ? (
+                            <em className="together-mult">
+                              {part.done > 0 && !done ? `${part.done}/${part.count}` : `×${part.count}`}
+                            </em>
+                          ) : null}
+                          {done ? <b aria-label="added">✓</b> : null}
+                          {part.next ? <b className="together-next">Next</b> : null}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {mistake ? (
+                    <p className="together-wrong" role="alert">
+                      {mistakeMessage(mistake)}
+                    </p>
+                  ) : null}
+                </>
+              )}
+              <TogetherTileBar
+                picks={picks}
+                wrong={wrongTile}
+                onPick={pick}
+                counts={counts}
+                locked={Boolean(served) || !racing}
+                className={mistake ? "shake" : undefined}
+              />
             </>
           )}
-          <TogetherTileBar
-            picks={picks}
-            wrong={wrong}
-            onPick={pick}
-            counts={counts}
-            locked={Boolean(served)}
-            className={wrong ? "shake" : undefined}
-          />
         </>
       )}
     </section>

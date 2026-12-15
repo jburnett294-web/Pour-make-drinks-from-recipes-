@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { POINTS, type EarnKind } from "@/lib/points";
+import {
+  formatGameClock,
+  GAME_DURATION_MS,
+  MISTAKE_POINT_PENALTY,
+  MISTAKE_TIME_PENALTY_MS,
+  mistakeMessage,
+  timeLeftMs,
+  type MistakeKind,
+} from "@/lib/game-rules";
 import { connectRealtime, type RealtimeMessage, type RealtimeStatus } from "@/lib/realtime";
 import {
   createTogetherRoom,
-  emptyTogetherGlass,
   fetchTogetherRoom,
-  formatRaceTime,
   joinTogetherRoom,
   leaveTogetherRace,
   pickTogetherIngredient,
   serveTogetherRace,
   startTogetherRace,
   TogetherRequestError,
-  TOGETHER_PENALTY_MS,
   togetherColor,
   togetherCounts,
   togetherRecipeParts,
@@ -89,7 +94,7 @@ export function TogetherGame({
   backRef,
   isSubscriber,
   onRequestSubscription,
-  onEarnPoints,
+  onEarnScore,
   onWalletRefresh,
 }: {
   userName: string;
@@ -102,7 +107,7 @@ export function TogetherGame({
   /** Live-player rooms are part of Pour Plus. */
   isSubscriber: boolean;
   onRequestSubscription: () => void;
-  onEarnPoints?: ((kind: EarnKind, eventId: string) => void) | undefined;
+  onEarnScore?: ((amount: number, eventId: string) => void) | undefined;
   onWalletRefresh?: (() => void) | undefined;
 }) {
   const [code, setCode] = useState<string | null>(null);
@@ -114,6 +119,7 @@ export function TogetherGame({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
   const [wrong, setWrong] = useState<string | null>(null);
+  const [mistake, setMistake] = useState<MistakeKind | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [serving, setServing] = useState(false);
   const [serveFailed, setServeFailed] = useState(false);
@@ -130,26 +136,45 @@ export function TogetherGame({
 
   const mySide = room?.you ?? "host";
   const theirSide = mySide === "host" ? "guest" : "host";
-  const myServed = room ? (mySide === "host" ? room.served.host : room.served.guest) : null;
-  const theirServed = room ? (theirSide === "host" ? room.served.host : room.served.guest) : null;
   const theirName = room ? (theirSide === "host" ? room.host?.name : room.guest?.name) ?? "Player 2" : "Player 2";
   const target = room?.target ?? null;
   const startAt = room?.startAt ?? null;
-  const penaltyMs = room?.penaltyMs ?? TOGETHER_PENALTY_MS;
+  const roundMs = room?.roundMs ?? GAME_DURATION_MS;
+  const penaltyMs = room?.penaltyMs ?? MISTAKE_TIME_PENALTY_MS;
   const myPicks = room?.picks[mySide] ?? [];
   const theirPicks = room?.picks[theirSide] ?? [];
   const myWrongs = room?.wrongs[mySide] ?? 0;
+  const myScore = room?.scores[mySide] ?? 0;
+  const theirScore = room?.scores[theirSide] ?? 0;
+  const myDrinks = room?.drinks[mySide] ?? 0;
+  const myMistakes = myWrongs;
   const ready = Boolean(target && startAt);
   const theyLeft = Boolean(room?.left[theirSide]);
   const iLeft = Boolean(room?.left[mySide]);
-  // The first glass to finish ends the race, so one serve is enough to crown a winner.
-  const raceOver = Boolean(
-    ready && (room?.winner || myServed !== null || theirServed !== null || theyLeft || iLeft),
-  );
   const clock = now + offset;
   const counting = Boolean(ready && startAt && clock < startAt);
-  const elapsed = ready && startAt ? Math.max(0, clock - startAt) : 0;
-  const liveTime = elapsed + myWrongs * penaltyMs;
+  const roundEndsAt = startAt === null ? null : startAt + roundMs;
+  const myTimeLeft = roundEndsAt === null ? 0 : timeLeftMs(roundEndsAt, clock, myWrongs * penaltyMs);
+  const timeIsUp = Boolean(ready && roundEndsAt !== null && clock >= roundEndsAt);
+  // A round ends at 60 seconds or when one player leaves. The highest score
+  // takes the round. The server ends the round on the same clock.
+  const raceOver = Boolean(ready && (room?.winner || theyLeft || iLeft || timeIsUp));
+  const winnerSide: "host" | "guest" | null = room?.winner
+    ? room.winner
+    : !ready
+      ? null
+      : theyLeft
+        ? mySide
+        : iLeft
+          ? theirSide
+          : raceOver
+            ? myScore === theirScore
+              ? null
+              : myScore > theirScore
+                ? mySide
+                : theirSide
+            : null;
+  const draw = Boolean(raceOver && !theyLeft && !iLeft && winnerSide === null);
   const colorFor = (name: string) => togetherColor(name);
   const glassOf = (names: string[]) => names.map((name) => ({ name, color: colorFor(name) }));
   const targetTotal = target?.ingredients.length ?? 0;
@@ -247,33 +272,46 @@ export function TogetherGame({
     };
   }, [code]);
 
-  // A new race: a new glass, no penalty, no open back-out.
+  // A new round: a new drink, no penalty, no open back-out.
   useEffect(() => {
     if (!startAt || handledStart.current === startAt) return;
     handledStart.current = startAt;
     setWrong(null);
+    setMistake(null);
     setError(null);
     setConfirmLeave(false);
     setServing(false);
     setServeFailed(false);
   }, [startAt, room]);
 
-  /* The fourth right tap fills the glass, and a full glass serves itself. A
-     failed request is tried again, so the player is never stuck with a full glass. */
+  /* A full glass serves itself. Serving an incomplete glass is an underpour,
+     so the same request handles both and the server decides. A failed request
+     is tried again, so the player is never stuck with a full glass. */
   async function submitServe(activeCode: string) {
+    if (serving) return;
+    const expectedRound = room?.roundIndex;
     setServing(true);
     setServeFailed(false);
     for (let attempt = 0; attempt < 4; attempt += 1) {
       try {
-        applyRoom(await serveTogetherRace(activeCode));
+        const answer = await serveTogetherRace(activeCode, expectedRound);
+        applyRoom(answer.room);
+        if (!answer.served && answer.mistakeKind && answer.penaltyMs > 0) {
+          setWrong(null);
+          setMistake(answer.mistakeKind);
+          shake();
+        }
         setError(null);
         setServing(false);
         return;
-      } catch {
+      } catch (reason) {
+        if (reason instanceof TogetherRequestError && reason.status === 409) {
+          setError(reason.message);
+          setServing(false);
+          return;
+        }
         if (attempt === 3) {
-          setError(
-            "The glass is full, but the serve did not go through. Tap Serve the drink again.",
-          );
+          setError("The serve did not go through. Tap Serve early again.");
           setServeFailed(true);
           setServing(false);
           return;
@@ -283,7 +321,7 @@ export function TogetherGame({
     }
   }
   const fullGlass = Boolean(
-    ready && room && myServed === null && !raceOver && targetTotal > 0 && myPicks.length >= targetTotal,
+    ready && room && !raceOver && targetTotal > 0 && myPicks.length >= targetTotal,
   );
   useEffect(() => {
     if (!code || !fullGlass || serving || serveFailed) return;
@@ -291,7 +329,7 @@ export function TogetherGame({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, fullGlass, serving, serveFailed]);
 
-  const racing = ready && !myServed && !counting && !raceOver;
+  const racing = ready && !counting && !raceOver && myTimeLeft > 0;
 
   // The screen clock ticks; the final time still comes from the server.
   useEffect(() => {
@@ -306,30 +344,40 @@ export function TogetherGame({
 
   const shake = () => {
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
-    wrongTimer.current = setTimeout(() => setWrong(null), 1100);
+    wrongTimer.current = setTimeout(() => {
+      wrongTimer.current = null;
+      setWrong(null);
+      setMistake(null);
+    }, 1300);
   };
 
-  /* The recipe fixes the build order: only the next missing pour counts.
-     The last right tap fills the glass, and a full glass serves itself. */
+  /* The recipe fixes the build order: only the next missing pour counts. A tap
+     past the recipe count is an overpour; any other wrong tap is a wrong item.
+     Both cost time and points and dump the glass. A full glass serves itself. */
   function pick(tile: TogetherIngredient) {
-    if (!code || !room || !racing || myServed !== null) return;
+    if (!code || !room || !racing) return;
     const tappedCode = code;
+    const tappedRound = room.roundIndex;
     pickQueue.current = pickQueue.current.then(async () => {
       try {
-        const answer = await pickTogetherIngredient(tappedCode, tile.name);
+        const answer = await pickTogetherIngredient(tappedCode, tile.name, tappedRound);
         applyRoom(answer.room);
-        if (!answer.correct) {
-          // A tap after the other player served costs no time: that race is over.
-          if (answer.penaltyMs > 0) {
-            setWrong(tile.name);
-            shake();
-          }
-          return;
+        if (!answer.correct && answer.penaltyMs > 0) {
+          if (answer.mistakeKind !== "underpour") setWrong(tile.name);
+          else setWrong(null);
+          setMistake(answer.mistakeKind ?? "wrong");
+          shake();
         }
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : "Could not add that ingredient.");
       }
     });
+  }
+
+  // Tap the glass button before the glass is full: an underpour mistake.
+  function serveEarly() {
+    if (!code || !racing || serving || myPicks.length === 0) return;
+    void submitServe(code);
   }
 
   async function create() {
@@ -384,21 +432,6 @@ export function TogetherGame({
     }
   }
 
-  // Pour the glass out and pick again. The server keeps the clock and the penalties.
-  async function emptyGlass() {
-    if (!code || !room || myServed !== null) return;
-    setBusy(true);
-    setError(null);
-    try {
-      applyRoom(await emptyTogetherGlass(code));
-      setServeFailed(false);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not empty the glass.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function leave() {
     connectionRef.current?.close();
     connectionRef.current = null;
@@ -411,6 +444,7 @@ export function TogetherGame({
     setStatus("connecting");
     setServing(false);
     setServeFailed(false);
+    setMistake(null);
   }
 
   // Back out through the server, so the other phone learns about it at once.
@@ -459,29 +493,21 @@ export function TogetherGame({
     };
   }
 
-  const winnerName = room && room.winner ? (room.winner === "host" ? room.host?.name : room.guest?.name) : null;
-  const won = Boolean(room?.winner === mySide || (myServed !== null && room?.winner !== theirSide));
+  const won = winnerSide === mySide;
   const host = room?.you === "host";
   const resultTitle = iLeft
     ? `${theirName} wins`
     : theyLeft
       ? "You win by default!"
-      : won
-        ? "You win!"
-        : `${winnerName ?? theirName} wins`;
+      : draw
+        ? "Draw!"
+        : won
+          ? "You win!"
+          : `${theirName} wins`;
 
-  // The online result shows the points the server banks for this race and
-  // refreshes the wallet once, so the profile shows them at once.
-  const onlinePoints =
-    raceOver && room?.guest
-      ? won
-        ? POINTS["online-win"]
-        : iLeft
-          ? 0
-          : theirServed !== null
-            ? POINTS["online-loss"]
-            : 0
-      : 0;
+  // The server banks each player's final score (the leaver gets nothing). The
+  // result shows that score and refreshes the wallet once at the end.
+  const onlinePoints = raceOver && room?.guest && !iLeft ? myScore : 0;
   useEffect(() => {
     if (!raceOver || !startAt || !code) return;
     const key = `${code}:${startAt}`;
@@ -492,7 +518,7 @@ export function TogetherGame({
 
   // Casual mode runs on this phone. It leaves the two-phone room untouched.
   if (casual) {
-    return <TogetherCasual onExit={() => setCasual(false)} backRef={backRef} onEarnPoints={onEarnPoints} />;
+    return <TogetherCasual onExit={() => setCasual(false)} backRef={backRef} onEarnScore={onEarnScore} />;
   }
 
   return (
@@ -545,7 +571,7 @@ export function TogetherGame({
               </span>
               <span className="together-casual-copy">
                 <strong>Race a robot</strong>
-                <small>Five random orders against a rival bot. Tap the bottles, mixers and garnishes first.</small>
+                <small>60-second score rush against a rival bot. Serve the most drinks before time is up.</small>
               </span>
               <span className="together-casual-go" aria-hidden="true">
                 Play
@@ -558,7 +584,7 @@ export function TogetherGame({
                 </span>
                 <span className="together-casual-copy">
                   <strong id="together-live-title">Race a live player</strong>
-                  <small>Make a room, then share the code with a friend on another phone.</small>
+                  <small>A 60-second score rush. Make a room, then share the code with a friend on another phone.</small>
                 </span>
               </div>
               {isSubscriber ? (
@@ -608,7 +634,7 @@ export function TogetherGame({
               </svg>
               <span className="together-hero-icon"><CheersIcon size={40} /></span>
               <h2>Casual or Competitive Pour</h2>
-              <p>Make drinks at your own pace, or race a robot or a live player.</p>
+              <p>Every mode is a 60-second score rush. Serve as many drinks as you can before time runs out.</p>
             </div>
             <button
               type="button"
@@ -621,7 +647,7 @@ export function TogetherGame({
               </span>
               <span className="together-casual-copy">
                 <strong>Casual Pour</strong>
-                <small>Endless random drinks. No clock, no pressure. Earn points for every drink.</small>
+                <small>One minute. Serve as many random drinks as you can and score as many points as you can.</small>
               </span>
               <span className="together-casual-go" aria-hidden="true">
                 Play
@@ -641,7 +667,7 @@ export function TogetherGame({
               </span>
               <span className="together-casual-copy">
                 <strong>Competitive Pour</strong>
-                <small>Race a robot or a live player. Tap the bottles, mixers and garnishes first.</small>
+                <small>60-second score rush against a robot or a live player. Mistakes cost time and points.</small>
               </span>
               <span className="together-casual-go" aria-hidden="true">
                 Play
@@ -669,7 +695,7 @@ export function TogetherGame({
               <p className="together-eyebrow">Lobby</p>
               <h2>{room?.guest ? "Both players are here" : "Waiting for a friend"}</h2>
               <p className="together-sub">
-                {room?.guest ? "The host starts the race. Both glasses fill at the same moment." : "Read the room code to your friend. The race starts when they join."}
+                {room?.guest ? "The host starts the 60-second round. Both players see the same drink at the same moment." : "Read the room code to your friend. The race starts when they join."}
               </p>
               <div className="together-seats">
                 <div className="together-seat filled">
@@ -690,7 +716,11 @@ export function TogetherGame({
               ) : (
                 <p className="together-wait">The host will start the race.</p>
               )}
-              <p className="together-note">Recipe: one random drink from the order book. Tap each item the right number of times, in order.</p>
+              <p className="together-note">
+                60-second score rush: tap the recipe in order. The first to serve a drink scores it, then a new drink
+                starts for both. Wrong ingredients, overpours ({MISTAKE_TIME_PENALTY_MS / 1000} s and {MISTAKE_POINT_PENALTY}{" "}
+                points) and underpours (tap Serve early) cost you time and points. Highest score wins.
+              </p>
               {error ? <p className="together-error" role="alert">{error}</p> : null}
             </div>
           ) : (
@@ -704,10 +734,26 @@ export function TogetherGame({
                     {targetTotal > 0 ? ` · ${targetTotal} ${targetTotal === 1 ? "pour" : "pours"}` : ""}
                   </span>
                 </div>
-                <div className={counting ? "together-timer waiting" : "together-timer"} aria-live="polite">
-                  <strong>{myServed !== null ? formatRaceTime(myServed) : counting ? `${Math.ceil(((startAt ?? 0) - clock) / 1000)}` : raceOver ? "—" : formatRaceTime(liveTime)}</strong>
-                  <small>{counting ? "Get ready" : raceOver && myServed === null ? "Race over" : "Your time"}</small>
+                <div className={counting ? "together-timer waiting" : "together-timer together-live-clock"} aria-live="polite">
+                  <strong>
+                    {counting
+                      ? `${Math.ceil(((startAt ?? 0) - clock) / 1000)}`
+                      : raceOver
+                        ? "0:00"
+                        : formatGameClock(myTimeLeft)}
+                  </strong>
+                  <small>{counting ? "Get ready" : raceOver ? "Time up" : myTimeLeft > 0 ? "Your time" : "Your time is up"}</small>
                 </div>
+              </div>
+
+              <div
+                className="together-scoreline"
+                aria-label={`Score: you ${myScore}, ${theirName} ${theirScore}`}
+              >
+                <span>You <strong>{myScore}</strong></span>
+                <em>·</em>
+                <span>{theirName} <strong>{theirScore}</strong></span>
+                <small>{myDrinks} {myDrinks === 1 ? "drink" : "drinks"} served</small>
               </div>
 
               <div className="together-live-glasses">
@@ -716,24 +762,24 @@ export function TogetherGame({
                   picks={glassOf(myPicks)}
                   total={targetTotal || 4}
                   name="You"
-                  note={myServed !== null ? `Served · ${formatRaceTime(myServed)}` : `${myPicks.length} of ${targetTotal || 4}`}
+                  note={`${myPicks.length} of ${targetTotal || 4} · ${myScore} pts`}
                   active
-                  onEmpty={racing && myPicks.length > 0 ? () => void emptyGlass() : undefined}
-                  emptyDisabled={busy}
+                  onEmpty={racing && myPicks.length > 0 ? serveEarly : undefined}
+                  emptyDisabled={busy || serving}
                 />
                 <LiveGlass
                   glass={target?.glass ?? "Highball glass"}
                   picks={glassOf(theirPicks)}
                   total={targetTotal || 4}
                   name={theirName}
-                  note={theirServed !== null ? `Served · ${formatRaceTime(theirServed)}` : room?.guest ? `${theirPicks.length} of ${targetTotal || 4}` : "Not in the room"}
+                  note={room?.guest ? `${theirPicks.length} of ${targetTotal || 4} · ${theirScore} pts` : "Not in the room"}
                   active={false}
                 />
               </div>
 
               {raceOver ? (
                 <div className={won ? "together-result win" : "together-result"} role="status">
-                  <p className="together-eyebrow">Race over</p>
+                  <p className="together-eyebrow">{theyLeft || iLeft ? "Race over" : "Time's up"}</p>
                   <h2>{resultTitle}</h2>
                   {theyLeft ? (
                     <p className="together-times">{theirName} left the race.</p>
@@ -741,11 +787,16 @@ export function TogetherGame({
                     <p className="together-times">You left the race.</p>
                   ) : (
                     <p className="together-times">
-                      {won ? "You" : theirName}{" "}
-                      <strong>{formatRaceTime(won ? myServed : theirServed)}</strong>
-                      <span>·</span> finished first
+                      You <strong>{myScore}</strong> <span>·</span> {theirName}{" "}
+                      <strong>{theirScore}</strong>
                     </p>
                   )}
+                  {!iLeft && room?.guest ? (
+                    <p className="together-result-stats">
+                      {myDrinks} {myDrinks === 1 ? "drink" : "drinks"} served · {myMistakes}{" "}
+                      {myMistakes === 1 ? "mistake" : "mistakes"}
+                    </p>
+                  ) : null}
                   {onlinePoints > 0 ? (
                     <p className="together-points-earned">+{onlinePoints} points</p>
                   ) : iLeft ? (
@@ -792,22 +843,29 @@ export function TogetherGame({
                       );
                     })}
                   </ol>
-                  {wrong ? <p className="together-wrong" role="alert">Wrong ingredient! +{(penaltyMs / 1000).toFixed(1)} s</p> : null}
-                  <p className="together-pick-label">Tap them in order.</p>
+                  {mistake ? (
+                    <p className="together-wrong" role="alert">
+                      {mistakeMessage(mistake)}
+                    </p>
+                  ) : null}
+                  <p className="together-pick-label">
+                    {myTimeLeft > 0 ? "Tap them in order. Tap a finished item again to overpour." : "Your time is up. Waiting for the round to end."}
+                  </p>
                   <TogetherTileBar
                     picks={myPicks}
                     wrong={wrong}
                     onPick={pick}
                     counts={needed}
-                    className={wrong ? "shake" : undefined}
+                    locked={!racing}
+                    className={mistake ? "shake" : undefined}
                   />
-                  {serveFailed && targetTotal > 0 && myPicks.length >= targetTotal ? (
+                  {serveFailed ? (
                     <button
                       type="button"
                       className="together-primary together-serve-retry"
                       onClick={() => code && void submitServe(code)}
                     >
-                      Serve the drink
+                      {targetTotal > 0 && myPicks.length >= targetTotal ? "Serve the drink" : "Serve early"}
                     </button>
                   ) : null}
                 </>
