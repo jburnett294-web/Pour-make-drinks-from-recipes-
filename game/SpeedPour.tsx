@@ -36,7 +36,7 @@ import {
   SpiritBottleArt,
 } from "./art";
 import { loadProfileIcon, PROFILE_ICONS, ProfileIcon, type ProfileIconId } from "@/components/pour/ProfileIcons";
-import { RivalScene } from "./RivalScene";
+import { BarBackdrop, RivalScene } from "./RivalScene";
 
 /* --------------------------------------------------------------- the rules */
 
@@ -711,6 +711,14 @@ function Station({
   return (
     <section className={`sp-station${locked ? " is-locked" : ""}`} aria-label="Your bar">
       <div className="sp-stage">
+        <svg
+          className="sp-stage-bar"
+          viewBox="0 0 360 126"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <BarBackdrop />
+        </svg>
         <span className="sp-you-tag">
           <ProfileIcon id={youIcon} size={30} className="sp-score-icon" />
           You <b>{youScore}</b>

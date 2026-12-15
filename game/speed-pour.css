@@ -523,22 +523,22 @@
   gap: 2px;
   padding: 14px 10px 6px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   overflow: hidden;
-  background:
-    radial-gradient(56% 80% at 50% 44%, rgba(255, 205, 130, 0.15), transparent 72%),
-    linear-gradient(180deg, #172632 0%, #111c26 56%, #24160d 100%);
-  box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.32);
+  background: #0d1a23;
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
 
-.sp-stage::after {
-  content: "";
+/* The player's stage uses the same bar room as the rival's panel. */
+.sp-stage-bar {
   position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 0;
-  height: 9px;
-  background: linear-gradient(180deg, rgba(255, 196, 124, 0.18), rgba(30, 18, 10, 0));
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
 }
 
