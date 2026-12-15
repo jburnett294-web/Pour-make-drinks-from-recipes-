@@ -983,53 +983,66 @@ async function assistant(request, user, env) {
 
 // Pour Together: a two-player drink race. The server owns the room, the target
 // drink and the times, so neither phone can pick a different game.
+// Pour Together uses the Speed Pour bar: four pourer bottles, four mixers and
+// four garnishes. Every race shows all twelve items, in bar order.
+const TOGETHER_BAR = [
+  { name: "Vodka", color: "#D8ECF2" },
+  { name: "Gin", color: "#BFE4D2" },
+  { name: "Whiskey", color: "#D49233" },
+  { name: "Rum", color: "#BC6A2D" },
+  { name: "Cola", color: "#45271B" },
+  { name: "Tonic", color: "#CFEDE7" },
+  { name: "Orange", color: "#F2A030" },
+  { name: "Lime", color: "#B3CD4E" },
+  { name: "Lime wedge", color: "#6FAF3E" },
+  { name: "Mint", color: "#37975F" },
+  { name: "Cherry", color: "#C22C43" },
+  { name: "Orange peel", color: "#EC8125" },
+];
+const TOGETHER_ITEM = Object.fromEntries(TOGETHER_BAR.map((item) => [item.name, item]));
+const togetherIngredient = (name) => ({ name, color: TOGETHER_ITEM[name].color });
+
 const TOGETHER_TARGETS = [
   {
-    name: "Lime Spritz",
+    name: "High Tide",
     glass: "Highball glass",
-    ingredients: [
-      { name: "Lime juice", color: "#B7D97A" },
-      { name: "Soda water", color: "#DCEFF7" },
-      { name: "Mint", color: "#42A86B" },
-      { name: "Ice", color: "#B9E7F2" },
-    ],
+    ingredients: ["Vodka", "Lime", "Tonic", "Mint"].map(togetherIngredient),
   },
   {
-    name: "Sunset Sipper",
+    name: "Whiskey Smash",
     glass: "Rocks glass",
-    ingredients: [
-      { name: "Orange juice", color: "#F2A33A" },
-      { name: "Grenadine", color: "#C6485A" },
-      { name: "Soda water", color: "#DCEFF7" },
-      { name: "Ice", color: "#B9E7F2" },
-    ],
+    ingredients: ["Whiskey", "Cola", "Orange peel", "Cherry"].map(togetherIngredient),
   },
   {
-    name: "Peach Fizz",
-    glass: "Coupe glass",
-    ingredients: [
-      { name: "Peach nectar", color: "#F3D06B" },
-      { name: "Lemon juice", color: "#E1EDA0" },
-      { name: "Soda water", color: "#DCEFF7" },
-      { name: "Ice", color: "#B9E7F2" },
-    ],
+    name: "Rum Runner",
+    glass: "Tall glass",
+    ingredients: ["Rum", "Orange", "Lime", "Cherry"].map(togetherIngredient),
   },
-];
-
-// The wrong ingredients on the table. Four of them join the four right ones.
-const TOGETHER_DISTRACTORS = [
-  { name: "Lemon juice", color: "#F6E36B" },
-  { name: "Orange juice", color: "#F2B45F" },
-  { name: "Tonic water", color: "#DCEFF7" },
-  { name: "Ginger ale", color: "#E4C66D" },
-  { name: "Simple syrup", color: "#E9E2C6" },
-  { name: "Cranberry juice", color: "#C6485A" },
-  { name: "Cola", color: "#6B4A34" },
-  { name: "Coconut cream", color: "#EFE9D6" },
-  { name: "Grenadine", color: "#B02A3A" },
-  { name: "Pineapple juice", color: "#F3D06B" },
-  { name: "Mint", color: "#42A86B" },
-  { name: "Bitters", color: "#7A3929" },
+  {
+    name: "Garden Highball",
+    glass: "Highball glass",
+    ingredients: ["Gin", "Tonic", "Lime wedge", "Mint"].map(togetherIngredient),
+  },
+  {
+    name: "Vodka Fizz",
+    glass: "Tall glass",
+    ingredients: ["Vodka", "Orange", "Tonic", "Lime wedge"].map(togetherIngredient),
+  },
+  {
+    name: "Gin Snap",
+    glass: "Coupe glass",
+    ingredients: ["Gin", "Orange", "Lime", "Cherry"].map(togetherIngredient),
+  },
+  {
+    name: "Whiskey Cooler",
+    glass: "Highball glass",
+    ingredients: ["Whiskey", "Orange", "Tonic", "Lime wedge"].map(togetherIngredient),
+  },
+  {
+    name: "Rum & Cola",
+    glass: "Rocks glass",
+    ingredients: ["Rum", "Cola", "Mint", "Orange peel"].map(togetherIngredient),
+  },
 ];
 // One wrong ingredient costs this much time. Only the server applies it.
 const TOGETHER_PENALTY_MS = 1500;
@@ -1070,10 +1083,8 @@ function togetherWinner(row) {
   return null;
 }
 
-function togetherTiles(target) {
-  const used = new Set(target.ingredients.map((item) => item.name.toLowerCase()));
-  const extras = TOGETHER_DISTRACTORS.filter((item) => !used.has(item.name.toLowerCase())).slice(0, 4);
-  return [...target.ingredients, ...extras];
+function togetherTiles() {
+  return TOGETHER_BAR.map((item) => ({ ...item }));
 }
 
 function togetherEmptyProgress() {
@@ -1096,7 +1107,7 @@ function togetherRoom(row, viewerId, progress) {
     guest: row.guest_id ? { id: row.guest_id, name: row.guest_name } : null,
     startAt: row.start_at === null || row.start_at === undefined ? null : Number(row.start_at),
     target,
-    tiles: target ? togetherTiles(target) : [],
+    tiles: target ? togetherTiles() : [],
     picks: { host: [...won.host.picks], guest: [...won.guest.picks] },
     wrongs: { host: won.host.wrongs, guest: won.guest.wrongs },
     penaltyMs: TOGETHER_PENALTY_MS,
@@ -1323,7 +1334,7 @@ async function pickTogether(request, user, env) {
   }
   const target = togetherTargetOf(row);
   if (!target) throw new HttpError(409, "The race has no drink.");
-  const tiles = togetherTiles(target);
+  const tiles = togetherTiles();
   if (!tiles.some((tile) => tile.name === ingredient)) {
     throw new HttpError(400, "That ingredient is not on the table.");
   }

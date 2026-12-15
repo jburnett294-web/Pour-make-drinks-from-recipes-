@@ -1,23 +1,52 @@
 import { expect, it } from "vitest";
 
-import { TOGETHER_PENALTY_MS } from "@/lib/together";
-import { BOT_TARGETS, botPicksAt, botPlan, botTarget, botTiles } from "@/lib/togetherBot";
+import { BAR_BY_ID } from "@/lib/speed-pour";
+import { TOGETHER_BAR, TOGETHER_PENALTY_MS } from "@/lib/together";
+import { BOT_TARGETS, botPicksAt, botPlan, botTarget } from "@/lib/togetherBot";
 
-it("puts four right tiles and four wrong tiles on the table", () => {
-  const target = BOT_TARGETS[0]!;
-  const tiles = botTiles(target, () => 0.5);
-  expect(tiles).toHaveLength(8);
-  for (const item of target.ingredients) {
-    expect(tiles.some((tile) => tile.name === item.name)).toBe(true);
-  }
-  expect(target.ingredients).toHaveLength(4);
-  // The target keeps its order: the table only makes a copy.
-  expect(target.ingredients.map((item) => item.name)).toEqual([
-    "Lime juice",
-    "Soda water",
-    "Simple syrup",
+it("puts the twelve Speed Pour bar items on the bar, in bar order", () => {
+  // Four pourer bottles, four mixers and four garnishes, as in Speed Pour.
+  expect(TOGETHER_BAR.map((item) => item.name)).toEqual([
+    "Vodka",
+    "Gin",
+    "Whiskey",
+    "Rum",
+    "Cola",
+    "Tonic",
+    "Orange",
+    "Lime",
+    "Lime wedge",
     "Mint",
+    "Cherry",
+    "Orange peel",
   ]);
+  expect(TOGETHER_BAR.map((item) => item.color)).toEqual([
+    BAR_BY_ID.vodka.color,
+    BAR_BY_ID.gin.color,
+    BAR_BY_ID.whiskey.color,
+    BAR_BY_ID.rum.color,
+    BAR_BY_ID.cola.color,
+    BAR_BY_ID.tonic.color,
+    BAR_BY_ID.orange.color,
+    BAR_BY_ID.lime.color,
+    BAR_BY_ID.lime_wedge.color,
+    BAR_BY_ID.mint.color,
+    BAR_BY_ID.cherry.color,
+    BAR_BY_ID.orange_peel.color,
+  ]);
+});
+
+it("builds every robot drink from four different bar items in recipe order", () => {
+  const barNames = new Set(TOGETHER_BAR.map((item) => item.name));
+  for (const target of BOT_TARGETS) {
+    expect(target.ingredients).toHaveLength(4);
+    expect(new Set(target.ingredients.map((item) => item.name)).size).toBe(4);
+    for (const item of target.ingredients) {
+      expect(barNames.has(item.name)).toBe(true);
+    }
+  }
+  // The first drink keeps its build order: step 1 to step 4.
+  expect(BOT_TARGETS[0]!.ingredients.map((item) => item.name)).toEqual(["Vodka", "Lime", "Tonic", "Mint"]);
 });
 
 it("gives the robot four taps in recipe order and a serve after them", () => {

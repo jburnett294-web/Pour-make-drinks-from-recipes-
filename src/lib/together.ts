@@ -1,10 +1,27 @@
 // Pour Together: a 1v1 speed race. The server owns the room, the target, the
 // picks, the penalties and the final time; this module only talks to it.
 
+import { BAR_ITEMS } from "./speed-pour";
+
 export type TogetherIngredient = { name: string; color: string };
 
 /** One wrong tap costs this much time. The server adds it in the online race. */
 export const TOGETHER_PENALTY_MS = 1500;
+
+/**
+ * The Pour Together bar: the same twelve items as Speed Pour, in bar order.
+ * Four pourer bottles, four mixer bottles and four garnish bowls stay on the
+ * bar in every Pour Together mode.
+ */
+export const TOGETHER_BAR: TogetherIngredient[] = BAR_ITEMS.map((item) => ({
+  name: item.short,
+  color: item.color,
+}));
+
+/** The pour colour for one bar item, for the layers in a glass. */
+export function togetherColor(name: string): string {
+  return TOGETHER_BAR.find((item) => item.name === name)?.color ?? "#DCEFF7";
+}
 
 export type TogetherTarget = {
   name: string;

@@ -5,14 +5,13 @@ import { newEventId, POINTS, type EarnKind } from "@/lib/points";
 import {
   formatRaceTime,
   nextTogetherStep,
-  shuffledTiles,
   TOGETHER_PENALTY_MS,
   type TogetherIngredient,
   type TogetherTarget,
 } from "@/lib/together";
-import { BOT_NAME, botPicksAt, botPlan, botTarget, botTiles, type BotPlan } from "@/lib/togetherBot";
+import { BOT_NAME, botPicksAt, botPlan, botTarget, type BotPlan } from "@/lib/togetherBot";
 import { BarBackdrop } from "../../../game/RivalScene";
-import { IngredientArt, ingredientKind } from "./TogetherBar";
+import { TogetherTileBar } from "./TogetherBar";
 import { LiveGlass } from "./TogetherGlass";
 import type { TogetherBackHandler } from "./Together";
 
@@ -59,19 +58,15 @@ export function TogetherRobot({
   const [target, setTarget] = useState<TogetherTarget | null>(null);
   const [plan, setPlan] = useState<BotPlan | null>(null);
   const [startAt, setStartAt] = useState<number | null>(null);
-  const [tiles, setTiles] = useState<TogetherIngredient[]>([]);
   const [picks, setPicks] = useState<string[]>([]);
   const [wrongs, setWrongs] = useState(0);
   const [wrong, setWrong] = useState<string | null>(null);
   const [myServed, setMyServed] = useState<number | null>(null);
   const [forfeited, setForfeited] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false);
-  const [shuffling, setShuffling] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shuffleOut = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shuffleIn = useRef<ReturnType<typeof setTimeout> | null>(null);
   // One reward id and one award per race, so a rerender never pays twice.
   const raceId = useRef("");
   const awardedRace = useRef("");
@@ -87,9 +82,7 @@ export function TogetherRobot({
   const liveTime = elapsed + wrongs * TOGETHER_PENALTY_MS;
 
   const colorOf = (name: string) =>
-    tiles.find((tile) => tile.name === name)?.color ??
-    target?.ingredients.find((item) => item.name === name)?.color ??
-    "#DCEFF7";
+    target?.ingredients.find((item) => item.name === name)?.color ?? "#DCEFF7";
   const glassOf = (names: string[]) => names.map((name) => ({ name, color: colorOf(name) }));
   const nextStep = nextTogetherStep(target, picks);
 
@@ -97,16 +90,12 @@ export function TogetherRobot({
     const nextTarget = botTarget(target?.name);
     setTarget(nextTarget);
     setPlan(botPlan(nextTarget));
-    setTiles(botTiles(nextTarget));
     setPicks([]);
     setWrongs(0);
     setWrong(null);
     setMyServed(null);
     setForfeited(false);
     setConfirmQuit(false);
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
-    setShuffling(false);
     setNow(Date.now());
     setStartAt(Date.now() + 1200);
     raceId.current = newEventId("robot");
@@ -130,22 +119,9 @@ export function TogetherRobot({
     return () => clearInterval(timer);
   }, [startAt, raceOver]);
 
-  // A tap, right or wrong, is the only thing that moves the tiles: no clock-driven shuffle.
-  function shuffleNow() {
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
-    setShuffling(true);
-    shuffleOut.current = setTimeout(() => {
-      setTiles((current) => shuffledTiles(current));
-      shuffleIn.current = setTimeout(() => setShuffling(false), 260);
-    }, 160);
-  }
-
   useEffect(
     () => () => {
       if (wrongTimer.current) clearTimeout(wrongTimer.current);
-      if (shuffleOut.current) clearTimeout(shuffleOut.current);
-      if (shuffleIn.current) clearTimeout(shuffleIn.current);
     },
     [],
   );
@@ -156,8 +132,6 @@ export function TogetherRobot({
     if (!target || !plan || !racing || !startAt) return;
     // The robot already served, so the race is over.
     if (Date.now() - startAt >= plan.serveAt) return;
-    // Every tap, right or wrong, gets a fresh order.
-    shuffleNow();
     const next = target.ingredients[picks.length];
     if (next && next.name === tile.name) {
       const nextPicks = [...picks, tile.name];
@@ -180,17 +154,11 @@ export function TogetherRobot({
     if (!racing) return;
     setPicks([]);
     setWrong(null);
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
-    setShuffling(false);
   }
 
   function quitRace() {
     setConfirmQuit(false);
     setForfeited(true);
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
-    setShuffling(false);
   }
 
   const back = () => {
@@ -357,37 +325,8 @@ export function TogetherRobot({
                   Wrong ingredient! +{(TOGETHER_PENALTY_MS / 1000).toFixed(1)} s
                 </p>
               ) : null}
-              <p className="together-pick-label">
-                {shuffling ? "Shuffling…" : "Tap them in order. A tap moves the tiles."}
-              </p>
-              <div
-                className={
-                  wrong ? "together-tiles shake" : shuffling ? "together-tiles shuffling" : "together-tiles"
-                }
-                role="group"
-                aria-label="Ingredients"
-              >
-                {tiles.map((tile, index) => {
-                  const done = picks.includes(tile.name);
-                  return (
-                    <button
-                      // The button stays in place and the name moves through it,
-                      // so a fast tap is never lost between two shuffles.
-                      key={index}
-                      type="button"
-                      className={`together-tile together-tile-${ingredientKind(tile.name)}${done ? " done" : tile.name === wrong ? " bad" : ""}`}
-                      onClick={() => pick(tile)}
-                      disabled={done}
-                    >
-                      <span className="together-tile-art" aria-hidden="true">
-                        <IngredientArt name={tile.name} color={tile.color} />
-                      </span>
-                      {tile.name}
-                      {done ? <b aria-hidden="true">✓</b> : null}
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="together-pick-label">Tap them in order.</p>
+              <TogetherTileBar picks={picks} wrong={wrong} onPick={pick} className={wrong ? "shake" : undefined} />
             </>
           )}
         </>

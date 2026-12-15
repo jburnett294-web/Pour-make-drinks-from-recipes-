@@ -4,6 +4,7 @@
 // its own pour colour.
 
 import { BAR_BY_ID, type BarItem, type ItemId } from "@/lib/speed-pour";
+import { TOGETHER_BAR, type TogetherIngredient } from "@/lib/together";
 import { GarnishBowlArt, MixerBottleArt, SpiritBottleArt } from "../../../game/art";
 
 export type IngredientKind = "spirit" | "mixer" | "garnish";
@@ -103,4 +104,54 @@ export function IngredientArt({ name, color }: { name: string; color: string }) 
   if (item?.group === "mixer") return <MixerBottleArt item={item} />;
   if (item?.group === "garnish") return <GarnishBowlArt item={item} />;
   return <GenericBottleArt name={name} color={color} />;
+}
+
+const BAR_ROWS: { kind: IngredientKind; label: string }[] = [
+  { kind: "spirit", label: "Spirit bottles" },
+  { kind: "mixer", label: "Mixers" },
+  { kind: "garnish", label: "Garnishes" },
+];
+
+/**
+ * The bar for every Pour Together mode: three rows of four, in Speed Pour
+ * order. Four pourer bottles on top, four mixers in the middle and four
+ * garnishes below. A done item dims and shows a check; a wrong tap flashes red.
+ */
+export function TogetherTileBar({
+  picks,
+  wrong,
+  onPick,
+  className,
+}: {
+  picks: string[];
+  wrong: string | null;
+  onPick: (tile: TogetherIngredient) => void;
+  className?: string | undefined;
+}) {
+  return (
+    <div className={className ? `together-tiles ${className}` : "together-tiles"} role="group" aria-label="Ingredients">
+      {BAR_ROWS.map((row) => (
+        <div key={row.kind} className={`together-tile-row together-tile-row-${row.kind}`}>
+          {TOGETHER_BAR.filter((tile) => ingredientKind(tile.name) === row.kind).map((tile) => {
+            const done = picks.includes(tile.name);
+            return (
+              <button
+                key={tile.name}
+                type="button"
+                className={`together-tile together-tile-${row.kind}${done ? " done" : tile.name === wrong ? " bad" : ""}`}
+                onClick={() => onPick(tile)}
+                disabled={done}
+              >
+                <span className="together-tile-art" aria-hidden="true">
+                  <IngredientArt name={tile.name} color={tile.color} />
+                </span>
+                {tile.name}
+                {done ? <b aria-hidden="true">✓</b> : null}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
 }

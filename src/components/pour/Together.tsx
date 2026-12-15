@@ -13,15 +13,15 @@ import {
   nextTogetherStep,
   pickTogetherIngredient,
   serveTogetherRace,
-  shuffledTiles,
   startTogetherRace,
   TogetherRequestError,
   TOGETHER_PENALTY_MS,
+  togetherColor,
   type TogetherIngredient,
   type TogetherRoom,
 } from "@/lib/together";
 import { BarBackdrop } from "../../../game/RivalScene";
-import { IngredientArt, ingredientKind } from "./TogetherBar";
+import { TogetherTileBar } from "./TogetherBar";
 import { LiveGlass } from "./TogetherGlass";
 import { CasualIcon, TogetherCasual } from "./TogetherCasual";
 import { TogetherRobot } from "./TogetherRobot";
@@ -104,9 +104,7 @@ export function TogetherGame({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
-  const [tiles, setTiles] = useState<TogetherIngredient[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
-  const [shuffling, setShuffling] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [serving, setServing] = useState(false);
   const [serveFailed, setServeFailed] = useState(false);
@@ -118,8 +116,6 @@ export function TogetherGame({
   // One tap at a time, so two fast taps cannot overwrite each other on the server.
   const pickQueue = useRef<Promise<void>>(Promise.resolve());
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shuffleOut = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shuffleIn = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handledStart = useRef<number | null>(null);
   const walletRefreshedRace = useRef<string | null>(null);
 
@@ -145,7 +141,7 @@ export function TogetherGame({
   const counting = Boolean(ready && startAt && clock < startAt);
   const elapsed = ready && startAt ? Math.max(0, clock - startAt) : 0;
   const liveTime = elapsed + myWrongs * penaltyMs;
-  const colorFor = (name: string) => room?.tiles.find((tile) => tile.name === name)?.color ?? "#DCEFF7";
+  const colorFor = (name: string) => togetherColor(name);
   const glassOf = (names: string[]) => names.map((name) => ({ name, color: colorFor(name) }));
   const nextStep = nextTogetherStep(target, myPicks);
 
@@ -172,7 +168,6 @@ export function TogetherGame({
           ) {
             setCode(null);
             setRoom(null);
-            setTiles([]);
             setWrong(null);
             setConfirmLeave(false);
           }
@@ -241,16 +236,12 @@ export function TogetherGame({
     };
   }, [code]);
 
-  // A new race: a new glass, new tiles, no penalty, no open back-out.
+  // A new race: a new glass, no penalty, no open back-out.
   useEffect(() => {
     if (!startAt || handledStart.current === startAt) return;
     handledStart.current = startAt;
-    setTiles(shuffledTiles(room?.tiles ?? []));
     setWrong(null);
     setError(null);
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
-    setShuffling(false);
     setConfirmLeave(false);
     setServing(false);
     setServeFailed(false);
@@ -291,17 +282,6 @@ export function TogetherGame({
 
   const racing = ready && !myServed && !counting && !raceOver;
 
-  // A tap, right or wrong, is the only thing that moves the tiles: no clock-driven shuffle.
-  function shuffleNow() {
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
-    setShuffling(true);
-    shuffleOut.current = setTimeout(() => {
-      setTiles((current) => shuffledTiles(current));
-      shuffleIn.current = setTimeout(() => setShuffling(false), 260);
-    }, 160);
-  }
-
   // The screen clock ticks; the final time still comes from the server.
   useEffect(() => {
     if (!ready || raceOver) return;
@@ -311,8 +291,6 @@ export function TogetherGame({
 
   useEffect(() => () => {
     if (wrongTimer.current) clearTimeout(wrongTimer.current);
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
   }, []);
 
   const shake = () => {
@@ -324,8 +302,6 @@ export function TogetherGame({
      The fourth right tap fills the glass, and a full glass serves itself. */
   function pick(tile: TogetherIngredient) {
     if (!code || !room || !racing || myServed !== null) return;
-    // Every tap, right or wrong, gets a fresh order.
-    shuffleNow();
     const tappedCode = code;
     pickQueue.current = pickQueue.current.then(async () => {
       try {
@@ -392,9 +368,6 @@ export function TogetherGame({
   // Pour the glass out and pick again. The server keeps the clock and the penalties.
   async function emptyGlass() {
     if (!code || !room || myServed !== null) return;
-    if (shuffleOut.current) clearTimeout(shuffleOut.current);
-    if (shuffleIn.current) clearTimeout(shuffleIn.current);
-    setShuffling(false);
     setBusy(true);
     setError(null);
     try {
@@ -412,9 +385,7 @@ export function TogetherGame({
     connectionRef.current = null;
     setCode(null);
     setRoom(null);
-    setTiles([]);
     setWrong(null);
-    setShuffling(false);
     setConfirmLeave(false);
     setJoinCode("");
     setError(null);
@@ -735,31 +706,8 @@ export function TogetherGame({
                     })}
                   </ol>
                   {wrong ? <p className="together-wrong" role="alert">Wrong ingredient! +{(penaltyMs / 1000).toFixed(1)} s</p> : null}
-                  <p className="together-pick-label">
-                    {shuffling ? "Shuffling…" : "Tap them in order. A tap moves the tiles."}
-                  </p>
-                  <div className={wrong ? "together-tiles shake" : shuffling ? "together-tiles shuffling" : "together-tiles"} role="group" aria-label="Ingredients">
-                    {tiles.map((tile, index) => {
-                      const done = myPicks.includes(tile.name);
-                      return (
-                        <button
-                          // The button stays in place and the name moves through it,
-                          // so a fast tap is never lost between two shuffles.
-                          key={index}
-                          type="button"
-                          className={`together-tile together-tile-${ingredientKind(tile.name)}${done ? " done" : tile.name === wrong ? " bad" : ""}`}
-                          onClick={() => pick(tile)}
-                          disabled={done}
-                        >
-                          <span className="together-tile-art" aria-hidden="true">
-                            <IngredientArt name={tile.name} color={tile.color} />
-                          </span>
-                          {tile.name}
-                          {done ? <b aria-hidden="true">✓</b> : null}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <p className="together-pick-label">Tap them in order.</p>
+                  <TogetherTileBar picks={myPicks} wrong={wrong} onPick={pick} className={wrong ? "shake" : undefined} />
                   {serveFailed && myPicks.length >= 4 ? (
                     <button
                       type="button"
