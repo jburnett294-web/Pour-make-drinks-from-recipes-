@@ -1,5 +1,5 @@
 // Speed Pour: a 60-second bar-rush duel. Both players race the same random
-// order with the same four pourer bottles, four mixers and four garnishes.
+// order with the same core bar: pourer bottles, mixers and garnishes.
 // Every finished drink earns points; wrong, over and under pours cost time and
 // points and dump the glass. The highest score after one minute wins.
 //
@@ -13,14 +13,38 @@ export type ItemId =
   | "gin"
   | "whiskey"
   | "rum"
+  | "bourbon"
+  | "tequila"
+  | "brandy"
+  | "triple_sec"
+  | "campari"
+  | "sweet_vermouth"
+  | "dry_vermouth"
+  | "aperol"
+  | "prosecco"
+  | "coffee_liqueur"
   | "cola"
   | "tonic"
   | "orange"
   | "lime"
+  | "soda"
+  | "ginger_beer"
+  | "cranberry"
+  | "lemon"
+  | "simple_syrup"
+  | "bitters"
+  | "grenadine"
+  | "pineapple"
+  | "coconut"
+  | "espresso"
   | "lime_wedge"
   | "mint"
   | "cherry"
-  | "orange_peel";
+  | "orange_peel"
+  | "lemon_wedge"
+  | "olive"
+  | "salt"
+  | "sugar";
 
 export type BarItem = {
   id: ItemId;
@@ -33,20 +57,52 @@ export type BarItem = {
   color: string;
 };
 
-/** The twelve things on the bar: four speed-pour bottles, four mixers, four garnishes. */
+/**
+ * The bartender's core bar: 14 pourer bottles, 14 mixers and 8 garnishes.
+ * The rows scroll sideways, starting with the four house pours and four house
+ * mixers the game launched with. The full set covers the classic cocktails and
+ * the drinks in the order book.
+ */
 export const BAR_ITEMS: BarItem[] = [
+  // Bottles: base spirits, liqueurs, vermouth and sparkling wine.
   { id: "vodka", name: "Vodka", short: "Vodka", group: "spirit", color: "#D8ECF2" },
   { id: "gin", name: "Gin", short: "Gin", group: "spirit", color: "#BFE4D2" },
   { id: "whiskey", name: "Whiskey", short: "Whiskey", group: "spirit", color: "#D49233" },
   { id: "rum", name: "Rum", short: "Rum", group: "spirit", color: "#BC6A2D" },
+  { id: "bourbon", name: "Bourbon", short: "Bourbon", group: "spirit", color: "#C07A2E" },
+  { id: "tequila", name: "Tequila", short: "Tequila", group: "spirit", color: "#DED19A" },
+  { id: "brandy", name: "Brandy", short: "Brandy", group: "spirit", color: "#A95E36" },
+  { id: "triple_sec", name: "Triple sec", short: "Triple sec", group: "spirit", color: "#E0A82E" },
+  { id: "campari", name: "Campari", short: "Campari", group: "spirit", color: "#CE2E3B" },
+  { id: "sweet_vermouth", name: "Sweet vermouth", short: "Sweet verm.", group: "spirit", color: "#8E3D43" },
+  { id: "dry_vermouth", name: "Dry vermouth", short: "Dry verm.", group: "spirit", color: "#D7D2A5" },
+  { id: "aperol", name: "Aperol", short: "Aperol", group: "spirit", color: "#E97531" },
+  { id: "prosecco", name: "Prosecco", short: "Prosecco", group: "spirit", color: "#E6DCA8" },
+  { id: "coffee_liqueur", name: "Coffee liqueur", short: "Coffee liq.", group: "spirit", color: "#684331" },
+  // Mixers: sodas, juices, syrups, bitters and other cocktail basics.
   { id: "cola", name: "Cola", short: "Cola", group: "mixer", color: "#45271B" },
   { id: "tonic", name: "Tonic", short: "Tonic", group: "mixer", color: "#CFEDE7" },
   { id: "orange", name: "Orange juice", short: "Orange", group: "mixer", color: "#F2A030" },
   { id: "lime", name: "Lime juice", short: "Lime", group: "mixer", color: "#B3CD4E" },
+  { id: "soda", name: "Soda water", short: "Soda", group: "mixer", color: "#D4EEF5" },
+  { id: "ginger_beer", name: "Ginger beer", short: "Ginger beer", group: "mixer", color: "#C98E3B" },
+  { id: "cranberry", name: "Cranberry juice", short: "Cranberry", group: "mixer", color: "#B92E4A" },
+  { id: "lemon", name: "Lemon juice", short: "Lemon", group: "mixer", color: "#F6E36B" },
+  { id: "simple_syrup", name: "Simple syrup", short: "Simple syrup", group: "mixer", color: "#E9D7A5" },
+  { id: "bitters", name: "Aromatic bitters", short: "Bitters", group: "mixer", color: "#7A3929" },
+  { id: "grenadine", name: "Grenadine", short: "Grenadine", group: "mixer", color: "#C8203A" },
+  { id: "pineapple", name: "Pineapple juice", short: "Pineapple", group: "mixer", color: "#F4D35E" },
+  { id: "coconut", name: "Coconut cream", short: "Coconut", group: "mixer", color: "#EFE5C9" },
+  { id: "espresso", name: "Espresso", short: "Espresso", group: "mixer", color: "#513629" },
+  // Garnishes: bowls on the bar and fruit or herbs in the glass.
   { id: "lime_wedge", name: "Lime wedge", short: "Lime wedge", group: "garnish", color: "#6FAF3E" },
   { id: "mint", name: "Mint", short: "Mint", group: "garnish", color: "#37975F" },
   { id: "cherry", name: "Cherry", short: "Cherry", group: "garnish", color: "#C22C43" },
   { id: "orange_peel", name: "Orange peel", short: "Orange peel", group: "garnish", color: "#EC8125" },
+  { id: "lemon_wedge", name: "Lemon wedge", short: "Lemon wedge", group: "garnish", color: "#E8CF46" },
+  { id: "olive", name: "Olive", short: "Olive", group: "garnish", color: "#7C8F4D" },
+  { id: "salt", name: "Salt rim", short: "Salt", group: "garnish", color: "#F3F0E3" },
+  { id: "sugar", name: "Sugar rim", short: "Sugar", group: "garnish", color: "#F4E6B0" },
 ];
 
 export const BAR_BY_ID = Object.fromEntries(BAR_ITEMS.map((item) => [item.id, item])) as Record<
@@ -126,7 +182,102 @@ export const DRINKS: Drink[] = [
   { id: "jug-and-tonic", name: "Jug & Tonic", glass: "jug", parts: [{ item: "gin", count: 2 }, { item: "tonic", count: 3 }, { item: "lime", count: 1 }, { item: "lime_wedge", count: 1 }] },
   { id: "whiskey-jug", name: "Whiskey Jug", glass: "jug", parts: [{ item: "whiskey", count: 2 }, { item: "cola", count: 3 }, { item: "cherry", count: 1 }, { item: "orange_peel", count: 1 }] },
   { id: "sunset-jug", name: "Sunset Jug", glass: "jug", parts: [{ item: "vodka", count: 2 }, { item: "orange", count: 2 }, { item: "lime", count: 1 }, { item: "tonic", count: 1 }, { item: "mint", count: 1 }] },
+
+  // Classic cocktails from the bar essentials. The game keeps to its five
+  // glasses, so each classic fills the glass it is served in.
+  { id: "margarita", name: "Margarita", glass: "highball", parts: [{ item: "tequila", count: 1 }, { item: "triple_sec", count: 1 }, { item: "lime", count: 1 }, { item: "salt", count: 1 }] },
+  { id: "mojito", name: "Mojito", glass: "tall", parts: [{ item: "rum", count: 1 }, { item: "lime", count: 1 }, { item: "simple_syrup", count: 1 }, { item: "mint", count: 1 }, { item: "soda", count: 1 }] },
+  { id: "old-fashioned", name: "Old Fashioned", glass: "rocks", parts: [{ item: "bourbon", count: 1 }, { item: "simple_syrup", count: 1 }, { item: "bitters", count: 1 }] },
+  { id: "negroni", name: "Negroni", glass: "rocks", parts: [{ item: "gin", count: 1 }, { item: "campari", count: 1 }, { item: "sweet_vermouth", count: 1 }] },
+  { id: "dry-martini", name: "Dry Martini", glass: "rocks", parts: [{ item: "gin", count: 1 }, { item: "dry_vermouth", count: 1 }, { item: "olive", count: 1 }] },
+  { id: "manhattan", name: "Manhattan", glass: "rocks", parts: [{ item: "bourbon", count: 1 }, { item: "sweet_vermouth", count: 1 }, { item: "bitters", count: 1 }] },
+  { id: "daiquiri", name: "Daiquiri", glass: "rocks", parts: [{ item: "rum", count: 1 }, { item: "lime", count: 1 }, { item: "simple_syrup", count: 1 }] },
+  { id: "whiskey-sour", name: "Whiskey Sour", glass: "rocks", parts: [{ item: "bourbon", count: 1 }, { item: "lemon", count: 1 }, { item: "simple_syrup", count: 1 }] },
+  { id: "cosmopolitan", name: "Cosmopolitan", glass: "highball", parts: [{ item: "vodka", count: 1 }, { item: "triple_sec", count: 1 }, { item: "cranberry", count: 1 }, { item: "lime", count: 1 }] },
+  { id: "moscow-mule", name: "Moscow Mule", glass: "rocks", parts: [{ item: "vodka", count: 1 }, { item: "ginger_beer", count: 1 }, { item: "lime", count: 1 }] },
+  { id: "sidecar", name: "Sidecar", glass: "rocks", parts: [{ item: "brandy", count: 1 }, { item: "triple_sec", count: 1 }, { item: "lemon", count: 1 }] },
+  { id: "aperol-spritz", name: "Aperol Spritz", glass: "highball", parts: [{ item: "prosecco", count: 1 }, { item: "aperol", count: 1 }, { item: "soda", count: 1 }, { item: "orange_peel", count: 1 }] },
+  { id: "tequila-sunrise", name: "Tequila Sunrise", glass: "highball", parts: [{ item: "tequila", count: 1 }, { item: "orange", count: 2 }, { item: "grenadine", count: 1 }] },
+  { id: "pina-colada", name: "Pina Colada", glass: "tall", parts: [{ item: "rum", count: 2 }, { item: "pineapple", count: 2 }, { item: "coconut", count: 1 }] },
+  { id: "tom-collins", name: "Tom Collins", glass: "tall", parts: [{ item: "gin", count: 1 }, { item: "lemon", count: 1 }, { item: "simple_syrup", count: 1 }, { item: "soda", count: 1 }, { item: "lemon_wedge", count: 1 }] },
+  { id: "lemon-drop", name: "Lemon Drop", glass: "highball", parts: [{ item: "vodka", count: 1 }, { item: "lemon", count: 1 }, { item: "simple_syrup", count: 1 }, { item: "sugar", count: 1 }] },
+  { id: "espresso-martini", name: "Espresso Martini", glass: "highball", parts: [{ item: "vodka", count: 1 }, { item: "coffee_liqueur", count: 1 }, { item: "espresso", count: 1 }, { item: "simple_syrup", count: 1 }] },
+
+  // Bar-scatter drinks: their ingredients sit far apart on the shelves, so
+  // they ask for more scrolling. Simple drinks stay in the book too.
+  { id: "coffee-kick", name: "Coffee Kick", glass: "shot", parts: [{ item: "coffee_liqueur", count: 1 }, { item: "espresso", count: 1 }] },
+  { id: "campari-soda", name: "Campari Soda", glass: "rocks", parts: [{ item: "campari", count: 1 }, { item: "soda", count: 1 }, { item: "orange_peel", count: 1 }] },
+  { id: "coffee-colada", name: "Coffee Colada", glass: "highball", parts: [{ item: "rum", count: 1 }, { item: "coffee_liqueur", count: 1 }, { item: "pineapple", count: 1 }, { item: "coconut", count: 1 }] },
+  { id: "espresso-tonic", name: "Espresso Tonic", glass: "highball", parts: [{ item: "gin", count: 1 }, { item: "coffee_liqueur", count: 1 }, { item: "espresso", count: 1 }, { item: "tonic", count: 1 }] },
+  { id: "pineapple-spritz", name: "Pineapple Spritz", glass: "highball", parts: [{ item: "prosecco", count: 1 }, { item: "aperol", count: 1 }, { item: "pineapple", count: 1 }, { item: "soda", count: 1 }] },
+  { id: "pineapple-margarita", name: "Pineapple Margarita", glass: "tall", parts: [{ item: "tequila", count: 1 }, { item: "triple_sec", count: 1 }, { item: "lime", count: 1 }, { item: "pineapple", count: 1 }, { item: "salt", count: 1 }] },
+  { id: "coconut-hurricane", name: "Coconut Hurricane", glass: "jug", parts: [{ item: "rum", count: 2 }, { item: "brandy", count: 1 }, { item: "pineapple", count: 2 }, { item: "coconut", count: 1 }, { item: "grenadine", count: 1 }] },
+  { id: "prosecco-punch", name: "Prosecco Punch", glass: "jug", parts: [{ item: "prosecco", count: 2 }, { item: "brandy", count: 1 }, { item: "pineapple", count: 2 }, { item: "grenadine", count: 1 }, { item: "lemon_wedge", count: 1 }] },
 ];
+
+// Where each item sits on its own shelf, from the first slot to the last.
+const BAR_POSITION = (() => {
+  const positions = {} as Record<ItemId, number>;
+  const counts: Record<ItemGroup, number> = { spirit: 0, mixer: 0, garnish: 0 };
+  for (const item of BAR_ITEMS) {
+    positions[item.id] = counts[item.group];
+    counts[item.group] += 1;
+  }
+  return positions;
+})();
+
+/** How far right the drink sends the player on each bar shelf. */
+export function drinkSpread(drink: Drink): number {
+  const far: Record<ItemGroup, number> = { spirit: -1, mixer: -1, garnish: -1 };
+  for (const part of drink.parts) {
+    const item = BAR_BY_ID[part.item];
+    far[item.group] = Math.max(far[item.group], BAR_POSITION[part.item]);
+  }
+  return (Object.values(far) as number[]).reduce((sum, index) => sum + Math.max(0, index), 0);
+}
+
+/** The first spirit in the drink, used to vary back-to-back orders. */
+export function drinkSpirit(drink: Drink): ItemId | undefined {
+  return drink.parts.find((part) => BAR_BY_ID[part.item].group === "spirit")?.item;
+}
+
+/** Fun order weight: far-scattered drinks come up more often than basic ones. */
+export function orderWeight(drink: Drink): number {
+  return 1 + drinkSpread(drink) / 4;
+}
+
+/** Pick one drink from a list, with far-scattered drinks weighted higher. */
+export function pickWeightedDrink(pool: Drink[], random: () => number = Math.random): Drink {
+  if (!pool.length) throw new Error("The order pool is empty.");
+  let total = 0;
+  for (const drink of pool) total += orderWeight(drink);
+  let roll = random() * total;
+  for (const drink of pool) {
+    roll -= orderWeight(drink);
+    if (roll < 0) return drink;
+  }
+  return pool[pool.length - 1]!;
+}
+
+/**
+ * A random drink for the next customer. It never repeats the last drink, and
+ * it changes the glass and base spirit when it can, so orders stay varied.
+ */
+export function randomOrderDrink(
+  previousName?: string,
+  random: () => number = Math.random,
+): Drink {
+  const previous = previousName ? DRINKS.find((drink) => drink.name === previousName) : undefined;
+  let pool = DRINKS.filter((drink) => drink.name !== previousName);
+  if (previous) {
+    const differentGlass = pool.filter((drink) => drink.glass !== previous.glass);
+    if (differentGlass.length) pool = differentGlass;
+    const spirit = drinkSpirit(previous);
+    const differentSpirit = pool.filter((drink) => drinkSpirit(drink) !== spirit);
+    if (spirit && differentSpirit.length) pool = differentSpirit;
+  }
+  return pickWeightedDrink(pool.length ? pool : DRINKS, random);
+}
 
 /** The people who come to the bar. `look` picks one of the drawn faces. */
 export const CUSTOMERS: Customer[] = [
@@ -224,7 +375,12 @@ export function pickRivalName(random: () => number = Math.random): string {
  */
 export function makeShift(random: () => number = Math.random): ShiftOrder[] {
   const drinks = shuffle(
-    GLASS_KEYS.map((glass) => pickOne(DRINKS.filter((drink) => drink.glass === glass), random)),
+    GLASS_KEYS.map((glass) =>
+      pickWeightedDrink(
+        DRINKS.filter((drink) => drink.glass === glass),
+        random,
+      ),
+    ),
     random,
   );
   const customers = shuffle(CUSTOMERS, random).slice(0, drinks.length);
@@ -235,8 +391,9 @@ export function makeShift(random: () => number = Math.random): ShiftOrder[] {
 }
 
 /**
- * A one-minute run of random orders. Every drink is a real order book drink,
- * and the same drink never comes twice in a row.
+ * A one-minute run of random orders. Every drink is a real order book drink;
+ * far-scattered drinks come up more often, and each order changes the drink,
+ * glass and base spirit from the one before when it can.
  */
 export function makeOrderRun(
   random: () => number = Math.random,
@@ -247,8 +404,7 @@ export function makeOrderRun(
   let previousName = "";
   let previousCustomer = "";
   for (let index = 0; index < total; index += 1) {
-    const pool = DRINKS.filter((drink) => drink.name !== previousName);
-    const drink = pool[Math.min(pool.length - 1, Math.max(0, Math.floor(random() * pool.length)))]!;
+    const drink = randomOrderDrink(previousName || undefined, random);
     const people = CUSTOMERS.filter((person) => person.name !== previousCustomer);
     const customer = people[Math.min(people.length - 1, Math.max(0, Math.floor(random() * people.length)))]!;
     out.push({ ...drink, customer });
@@ -288,12 +444,14 @@ export type BotDifficulty = {
   /** Pause after dumping a spoiled glass, in milliseconds. */
   pauseMin: number;
   pauseMax: number;
+  /** Chance to add a short human pause before the next pour. */
+  hesitationChance: number;
 };
 
 /** Order 1: a long look at the ticket, slow pours and many fumbles. */
-const BOT_EASY = { readMin: 1500, readMax: 2400, gapMin: 1150, gapMax: 1950, fumbleChance: 0.42, pauseMin: 650, pauseMax: 1050 };
+const BOT_EASY = { readMin: 1500, readMax: 2400, gapMin: 1150, gapMax: 1950, fumbleChance: 0.42, pauseMin: 650, pauseMax: 1050, hesitationChance: 0.26 };
 /** The last order: a quick read, fast pours and few fumbles. */
-const BOT_HARD = { readMin: 550, readMax: 950, gapMin: 430, gapMax: 720, fumbleChance: 0.06, pauseMin: 380, pauseMax: 620 };
+const BOT_HARD = { readMin: 550, readMax: 950, gapMin: 430, gapMax: 720, fumbleChance: 0.06, pauseMin: 380, pauseMax: 620, hesitationChance: 0.10 };
 
 /**
  * The rival's level for one order. Order 1 is the easy setting, the last order
@@ -312,18 +470,62 @@ export function botDifficulty(round: number): BotDifficulty {
     fumbleChance: mix(BOT_EASY.fumbleChance, BOT_HARD.fumbleChance),
     pauseMin: Math.round(mix(BOT_EASY.pauseMin, BOT_HARD.pauseMin)),
     pauseMax: Math.round(mix(BOT_EASY.pauseMax, BOT_HARD.pauseMax)),
+    hesitationChance: mix(BOT_EASY.hesitationChance, BOT_HARD.hesitationChance),
   };
 }
 
+/** How many early player drinks set the rival's speed. */
+export const BOT_PACE_DRINKS = 3;
+/** The rival's pace limits and starting pace, in milliseconds per pour. */
+export const BOT_PACE_MIN = 650;
+export const BOT_PACE_MAX = 3600;
+export const BOT_PACE_START = 1900;
+
 /**
- * The rival's timing for one order at the given round (1 is easy, 5 is hard).
- * The rival reads the ticket and pours one item at a time. Sometimes it fumbles
- * once: a quick wrong pour is dumped, and the rival starts that glass again
- * from the first item, just as the player must. It serves on its last pour, as
- * the player does.
+ * The rival's pace from the player's first three drinks, in milliseconds per
+ * pour. Returns null until three drinks are measured. The result stays inside
+ * the playable range.
  */
-export function planBot(drink: Drink, random: () => number = Math.random, round = 1): BotPlan {
-  const level = botDifficulty(round);
+export function botPaceFromDrinks(samples: number[]): number | null {
+  const first = samples.slice(0, BOT_PACE_DRINKS);
+  if (first.length < BOT_PACE_DRINKS) return null;
+  let total = 0;
+  for (const sample of first) {
+    if (!Number.isFinite(sample) || sample <= 0) return null;
+    total += sample;
+  }
+  return Math.min(BOT_PACE_MAX, Math.max(BOT_PACE_MIN, Math.round(total / first.length)));
+}
+
+/**
+ * The rival's settings for a player's pace (ms per pour). A faster player gets
+ * a shorter read, smaller gaps and fewer fumbles; a slower player gets a
+ * steadier, slower rival.
+ */
+export function botDifficultyForPace(paceMsPerPour: number): BotDifficulty {
+  const raw = Number.isFinite(paceMsPerPour) ? paceMsPerPour : BOT_PACE_START;
+  const pace = Math.min(BOT_PACE_MAX, Math.max(BOT_PACE_MIN, Math.round(raw)));
+  const t = (pace - BOT_PACE_MIN) / (BOT_PACE_MAX - BOT_PACE_MIN);
+  const gapMin = Math.round(pace * 0.82);
+  const gapMax = Math.round(pace * 1.2);
+  const readMin = Math.round(pace * 0.78);
+  const readMax = Math.round(pace * 1.3);
+  const pauseMin = Math.max(260, Math.round(gapMin * 0.55));
+  const pauseMax = Math.max(pauseMin + 140, Math.round(gapMax * 0.65));
+  return {
+    round: BOT_PACE_DRINKS + 1,
+    readMin,
+    readMax,
+    gapMin,
+    gapMax,
+    fumbleChance: 0.06 + 0.14 * t,
+    pauseMin,
+    pauseMax,
+    hesitationChance: 0.08 + 0.12 * t,
+  };
+}
+
+function planForDifficulty(drink: Drink, level: BotDifficulty, random: () => number): BotPlan {
   const steps = orderPours(drink);
   const events: BotEvent[] = [];
   // Read the ticket before the first pour.
@@ -348,10 +550,36 @@ export function planBot(drink: Drink, random: () => number = Math.random, round 
     }
     events.push({ at, kind: "pour", item });
     index += 1;
-    if (index < steps.length) at += Math.round(level.gapMin + random() * (level.gapMax - level.gapMin));
+    if (index < steps.length) {
+      at += Math.round(level.gapMin + random() * (level.gapMax - level.gapMin));
+      // Now and then the rival pauses to check the ticket before its next pour.
+      if (random() < level.hesitationChance) {
+        at += Math.round(level.pauseMin * (0.25 + random() * 0.25));
+      }
+    }
   }
   const last = events[events.length - 1]!;
   return { events, serveAt: last.at };
+}
+
+/**
+ * The rival's timing for one order at the given round (1 is easy, 5 is hard).
+ * The rival reads the ticket and pours one item at a time. Sometimes it fumbles
+ * once: a quick wrong pour is dumped, and the rival starts that glass again
+ * from the first item, just as the player must. It serves on its last pour, as
+ * the player does.
+ */
+export function planBot(drink: Drink, random: () => number = Math.random, round = 1): BotPlan {
+  return planForDifficulty(drink, botDifficulty(round), random);
+}
+
+/** The rival's timing for one order at the player's measured pace. */
+export function planBotForPace(
+  drink: Drink,
+  paceMsPerPour: number,
+  random: () => number = Math.random,
+): BotPlan {
+  return planForDifficulty(drink, botDifficultyForPace(paceMsPerPour), random);
 }
 
 /** What is in the rival's glass at a moment after "go". */

@@ -116,6 +116,18 @@
   --bubble: oklch(1 0 0 / 35%);
   --bubble-edge: oklch(1 0 0 / 95%);
   --bubble-outline: oklch(0 0 0 / 12%);
+  --shop-gold-ink: #8a560a;
+  --shop-gold-ink-hover: #6f4207;
+  --shop-gold-coin: #b8750f;
+  --shop-gold-border: color-mix(in oklch, #c9962f 55%, var(--border));
+  --shop-gold-border-hover: #c9962f;
+  --shop-gold-bg: color-mix(in oklch, #f2c14e 42%, var(--card));
+  --shop-gold-bg-hover: color-mix(in oklch, #f2c14e 58%, var(--card));
+  --shop-gold-text-glow: 0 0 8px rgba(242, 193, 78, 0.4), 0 0 16px rgba(242, 193, 78, 0.18);
+  --shop-gold-text-glow-hover: 0 0 10px rgba(255, 214, 110, 0.65), 0 0 20px rgba(255, 180, 50, 0.35);
+  --shop-gold-coin-glow: drop-shadow(0 0 3px rgba(242, 193, 78, 0.65));
+  --shop-gold-box-glow: inset 0 0 0 1px rgba(255, 227, 150, 0.2), 0 0 10px rgba(242, 193, 78, 0.14);
+  --shop-gold-box-glow-hover: inset 0 0 0 1px rgba(255, 227, 150, 0.35), 0 0 16px rgba(242, 193, 78, 0.38);
 }
 
 /* The original follows the device's light or dark setting. */
@@ -142,6 +154,18 @@
     --input: oklch(0.373 0.045 245.6);
     --ring: oklch(0.742 0.117 170.7);
     --glass: oklch(1 0 0 / 8%);
+    --shop-gold-ink: #ffe08a;
+    --shop-gold-ink-hover: #fff2c2;
+    --shop-gold-coin: #ffd768;
+    --shop-gold-border: color-mix(in oklch, #f2c14e 68%, var(--border));
+    --shop-gold-border-hover: #ffd768;
+    --shop-gold-bg: color-mix(in oklch, #f2c14e 30%, var(--card));
+    --shop-gold-bg-hover: color-mix(in oklch, #f2c14e 38%, var(--card));
+    --shop-gold-text-glow: 0 0 8px rgba(255, 211, 101, 0.78), 0 0 18px rgba(255, 170, 44, 0.5);
+    --shop-gold-text-glow-hover: 0 0 10px rgba(255, 224, 140, 0.95), 0 0 24px rgba(255, 178, 52, 0.65);
+    --shop-gold-coin-glow: drop-shadow(0 0 5px rgba(255, 204, 92, 0.9));
+    --shop-gold-box-glow: inset 0 0 0 1px rgba(255, 224, 138, 0.24), 0 0 16px rgba(242, 193, 78, 0.26);
+    --shop-gold-box-glow-hover: inset 0 0 0 1px rgba(255, 236, 173, 0.32), 0 0 22px rgba(242, 193, 78, 0.42);
   }
 }
 
@@ -167,6 +191,18 @@
   --input: oklch(0.373 0.045 245.6);
   --ring: oklch(0.742 0.117 170.7);
   --glass: oklch(1 0 0 / 8%);
+  --shop-gold-ink: #ffe08a;
+  --shop-gold-ink-hover: #fff2c2;
+  --shop-gold-coin: #ffd768;
+  --shop-gold-border: color-mix(in oklch, #f2c14e 68%, var(--border));
+  --shop-gold-border-hover: #ffd768;
+  --shop-gold-bg: color-mix(in oklch, #f2c14e 30%, var(--card));
+  --shop-gold-bg-hover: color-mix(in oklch, #f2c14e 38%, var(--card));
+  --shop-gold-text-glow: 0 0 8px rgba(255, 211, 101, 0.78), 0 0 18px rgba(255, 170, 44, 0.5);
+  --shop-gold-text-glow-hover: 0 0 10px rgba(255, 224, 140, 0.95), 0 0 24px rgba(255, 178, 52, 0.65);
+  --shop-gold-coin-glow: drop-shadow(0 0 5px rgba(255, 204, 92, 0.9));
+  --shop-gold-box-glow: inset 0 0 0 1px rgba(255, 224, 138, 0.24), 0 0 16px rgba(242, 193, 78, 0.26);
+  --shop-gold-box-glow-hover: inset 0 0 0 1px rgba(255, 236, 173, 0.32), 0 0 22px rgba(242, 193, 78, 0.42);
 }
 
 @layer base {
@@ -468,11 +504,11 @@
   .profile-save, .profile-done, .profile-upgrade { border-color: var(--primary); background: var(--primary); color: var(--background); }
   .profile-edit-button { align-self: flex-start; }
   .profile-section h3 { margin: 0 0 8px; font-size: 1rem; }
-  /* The profile pictures: one row of eight bold-outline badges, sized to the panel. */
+  /* The profile pictures: two rows of five bold-outline badges, sized to the panel. */
   .pf-badge { display: block; flex: none; border-radius: 50%; }
   .profile-avatar .pf-badge { width: 100%; height: 100%; }
   .profile-button .pf-badge { width: 30px; height: 30px; }
-  .profile-pic-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+  .profile-pic-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .profile-pic-option { appearance: none; -webkit-appearance: none; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; opacity: 0.72; transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
   .profile-pic-option .pf-badge { width: 100%; height: 100%; }
   .profile-pic-option:hover { opacity: 1; transform: translateY(-2px); }
@@ -2077,8 +2113,12 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 .pour .profile-dock .profile-button {
   box-shadow: 0 10px 24px -14px oklch(0 0 0 / 60%);
 }
-/* The game has its own back arrow and a live badge in that corner. */
-.pour:has(.together-screen) .profile-dock { display: none; }
+/* The game keeps the person button too, so the profile is one tap away on every menu. */
+.pour:has(.together-screen) .profile-dock { z-index: 180; }
+.pour:has(.together-screen) .together-heading { padding-right: 54px; }
+@media (max-width: 390px) {
+  .pour:has(.together-screen) .together-live { display: none; }
+}
 .pour .profile-dock .profile-page {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 64px);
@@ -2256,6 +2296,22 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 .together-liquid { position: absolute; left: 0; right: 0; overflow: hidden; }
 .together-pour { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; transition: height 0.24s ease; }
 .together-pour span { display: block; flex: 1 0 0; }
+.together-garnish {
+  position: absolute;
+  z-index: 2;
+  height: 44%;
+  width: auto;
+  aspect-ratio: 60 / 54;
+  overflow: visible;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+  animation: together-garnish-pop 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes together-garnish-pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(-10deg); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+}
 .together-glass-card figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: 6px; }
 .together-glass-card figcaption strong { font-size: 13px; }
 .together-glass-card figcaption small { font-size: 10px; opacity: 0.6; white-space: nowrap; }
@@ -3381,6 +3437,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   position: relative;
   height: 150px;
   overflow: hidden;
+  container-type: size;
 }
 .together-bar .together-bar-bg {
   position: absolute;
@@ -3438,19 +3495,46 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   background: var(--tb-rival);
   box-shadow: 0 0 8px rgba(255, 135, 98, 0.6);
 }
+/* The bar backdrop is a 360 x 126 scene drawn with "slice". This anchor keeps
+   the glass foot on the counter top at every stage shape, like Speed Pour. */
 .together-bar .together-glass-box {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 79.37%;
   z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   height: auto;
-  padding: 0 0 14px;
+  padding: 0;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+@supports (top: 1cqw) {
+  .together-bar .together-glass-box {
+    top: calc(50% + max(10.278cqw, 29.365cqh));
+  }
 }
 .together-bar .together-glass {
+  position: relative;
+  isolation: isolate;
   height: 88px;
   max-width: 76%;
+}
+/* A soft contact shadow seats the foot on the counter top. */
+.together-bar .together-glass::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  z-index: -1;
+  width: 98%;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.24) 46%, transparent 72%);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 .together-bar .glass-line {
   stroke: rgba(238, 245, 248, 0.72);
@@ -3565,7 +3649,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   opacity: 1;
 }
 
-/* Ingredient tiles: bottles and garnish bowls on the dark bar */
+/* Ingredient shelves: the core bar scrolls sideways, four tiles plus a peek. */
 .together-bar .together-tiles {
   display: flex;
   flex-direction: column;
@@ -3577,22 +3661,21 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 }
 .together-bar .together-tile-row {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: end;
+  display: flex;
+  align-items: flex-end;
   gap: 0 2px;
   padding: 1px 0 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  background: linear-gradient(180deg, rgba(231, 182, 110, 0.26), rgba(120, 75, 38, 0.1)) 0 100% / 100% 2px
+    no-repeat;
 }
-.together-bar .together-tile-row::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(231, 182, 110, 0.26), rgba(120, 75, 38, 0.1));
-  pointer-events: none;
+.together-bar .together-tile-row::-webkit-scrollbar {
+  display: none;
 }
 .together-bar .together-tile {
   --tb-art-h: 86px;
@@ -3602,9 +3685,11 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   align-items: center;
   justify-content: flex-end;
   gap: 1px;
+  flex: 0 0 calc((100% - 8px) / 4.5);
   min-width: 0;
   min-height: 0;
   padding: 2px 0 3px;
+  scroll-snap-align: start;
   border: 0;
   border-radius: 14px;
   background: transparent;
@@ -3657,9 +3742,9 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 }
 .together-bar .together-tile b {
   position: absolute;
-  top: auto;
-  right: 8px;
-  bottom: calc(var(--tb-art-h) + 4px);
+  top: 2px;
+  right: 6px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3787,6 +3872,29 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
     font-size: 10px;
   }
 }
+@media (max-width: 340px) {
+  .together-bar .together-heading {
+    gap: 7px;
+  }
+  .together-bar .together-heading h1 {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .together-bar .together-live {
+    gap: 4px;
+    font-size: 8.5px;
+    letter-spacing: 0.07em;
+  }
+  .together-bar .together-quit {
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 620px) {
+  .pour .together-screen.together-bar.together-casual-screen > .together-tiles {
+    margin-top: 8px;
+  }
+}
 @media (max-width: 820px) {
   .pour .together-screen.together-bar {
     padding: max(10px, env(safe-area-inset-top, 0px)) 12px max(10px, env(safe-area-inset-bottom, 0px));
@@ -3841,9 +3949,6 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   }
   .together-bar .together-glass {
     height: 58px;
-  }
-  .together-bar .together-glass-box {
-    padding-bottom: 8px;
   }
   .together-bar .together-tile-spirit {
     --tb-art-h: 80px;
@@ -3949,9 +4054,9 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 }
 .together-bar .together-tile .together-tile-need {
   position: absolute;
-  top: auto;
-  right: 8px;
-  bottom: calc(var(--tb-art-h) + 4px);
+  top: 2px;
+  right: 6px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3965,6 +4070,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
+  pointer-events: none;
 }
 .together-bar .together-tile.part {
   background: rgba(231, 182, 95, 0.1);
@@ -4150,3 +4256,1183 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 .welcome-steps > span.done { opacity: 0.45; }
 .welcome-steps b { color: #8ff0c9; }
 .welcome-phone-note { color: rgba(244, 234, 216, 0.5); }
+
+/* ---- Community shop: tabs, glass skins, icons, themes and people ---- */
+.community-shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 2px 2px 8px;
+  margin: 0 0 14px;
+}
+.community-shop-tab {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.community-shop-tab:hover { color: var(--primary); border-color: var(--primary); }
+.community-shop-tab.active { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+.community-tab-panel { min-width: 0; }
+.community-top-rated .community-section-heading {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 3.4vw, 1.9rem);
+  line-height: 1.1;
+}
+.shop-panel, .people-panel {
+  margin: 0 0 30px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: color-mix(in oklch, var(--card) 86%, transparent);
+  box-shadow: var(--shadow-card);
+}
+.shop-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.shop-panel-head > div { min-width: 0; flex: 1 1 220px; }
+.shop-panel-head h2 { margin: 0 0 4px; font-size: clamp(1.35rem, 3.6vw, 1.75rem); }
+.shop-panel-head p { margin: 0; color: var(--muted-foreground); font-size: 0.86rem; line-height: 1.35; max-width: 56ch; }
+.shop-balance, .people-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in oklch, #c9962f 50%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in oklch, #f2c14e 16%, var(--card));
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.shop-balance svg { color: #a06b15; }
+.people-summary { border-color: var(--border); background: var(--card); color: var(--muted-foreground); }
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.shop-card.equipped {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 24%, transparent), var(--shadow-card);
+}
+.shop-preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 112px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.skin-preview {
+  background: radial-gradient(circle at 50% 25%, var(--shop-glow, transparent), transparent 68%), var(--background);
+}
+.skin-preview small { color: var(--muted-foreground); font-size: 0.68rem; font-weight: 700; }
+.icon-preview {
+  background: radial-gradient(circle at 50% 45%, color-mix(in oklch, var(--shop-accent, var(--primary)) 28%, transparent), transparent 70%), var(--background);
+}
+.icon-preview .pf-badge { filter: drop-shadow(0 6px 10px oklch(0 0 0 / 18%)); }
+.theme-preview {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: radial-gradient(circle at 100% 0%, var(--pt-glow), transparent 62%), linear-gradient(150deg, var(--pt-surface), var(--pt-surface-2));
+  color: var(--pt-ink);
+  border-color: var(--pt-line);
+}
+.theme-preview-avatar {
+  display: grid;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--pt-accent);
+  background: color-mix(in oklch, var(--pt-accent) 20%, var(--pt-surface));
+}
+.theme-preview-copy { display: flex; flex-direction: column; min-width: 0; }
+.theme-preview-copy strong { font-size: 0.86rem; }
+.theme-preview-copy small { color: var(--pt-muted); font-size: 0.68rem; }
+.shop-card-copy h3 { margin: 0 0 2px; font-size: 1rem; }
+.shop-card-copy p { margin: 0; color: var(--muted-foreground); font-size: 0.78rem; line-height: 1.3; }
+.shop-card-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.shop-buy, .shop-equip {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.shop-buy {
+  border-color: var(--shop-gold-border);
+  background: var(--shop-gold-bg);
+  color: var(--shop-gold-ink);
+  text-shadow: var(--shop-gold-text-glow);
+  box-shadow: var(--shop-gold-box-glow);
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, text-shadow 0.18s ease;
+}
+.shop-buy svg {
+  color: var(--shop-gold-coin);
+  filter: var(--shop-gold-coin-glow);
+  transition: filter 0.18s ease, color 0.18s ease;
+}
+.shop-buy:hover {
+  border-color: var(--shop-gold-border-hover);
+  background: var(--shop-gold-bg-hover);
+  color: var(--shop-gold-ink-hover);
+  text-shadow: var(--shop-gold-text-glow-hover);
+  box-shadow: var(--shop-gold-box-glow-hover);
+}
+.shop-buy:hover svg { filter: drop-shadow(0 0 5px rgba(255, 204, 92, 0.95)); }
+.shop-buy.short { background: var(--card); color: var(--muted-foreground); border-color: var(--border); text-shadow: none; box-shadow: none; }
+.shop-buy.short svg { color: currentColor; filter: none; }
+.shop-buy.short:hover { color: var(--primary); border-color: var(--primary); background: var(--card); text-shadow: none; box-shadow: none; }
+.shop-equip { background: var(--card); color: var(--foreground); border-color: var(--border); }
+.shop-equip:hover { border-color: var(--primary); color: var(--primary); }
+.shop-equip.on, .shop-equip:disabled {
+  background: color-mix(in oklch, var(--primary) 16%, var(--card));
+  color: var(--primary);
+  border-color: color-mix(in oklch, var(--primary) 50%, var(--border));
+  cursor: default;
+  opacity: 1;
+}
+.shop-owned-tag { font-size: 0.68rem; font-weight: 800; color: var(--muted-foreground); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.people-search { margin: 0 0 12px; }
+.people-note, .people-empty {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.people-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklch, var(--destructive) 50%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--destructive) 10%, var(--card));
+  color: var(--destructive);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.people-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--pt-line);
+  border-radius: 18px;
+  background: var(--pt-surface);
+  box-shadow: var(--shadow-card);
+  --background: var(--pt-surface-2);
+  --card: var(--pt-surface);
+  --foreground: var(--pt-ink);
+  --muted-foreground: var(--pt-muted);
+  --border: var(--pt-line);
+  --primary: var(--pt-accent);
+  --primary-foreground: var(--pt-surface);
+}
+.people-card-banner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 66px;
+  padding: 14px 12px 0;
+  border-bottom: 1px solid var(--pt-line);
+  background: radial-gradient(circle at 100% 0%, var(--pt-glow), transparent 62%), linear-gradient(140deg, var(--pt-surface-2), var(--pt-surface));
+}
+.people-card-avatar {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: -20px;
+  place-items: center;
+  border: 3px solid var(--pt-accent);
+  border-radius: 50%;
+  background: var(--pt-surface);
+  box-shadow: 0 6px 14px oklch(0 0 0 / 18%);
+}
+.people-card-theme {
+  margin-bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--pt-accent) 18%, var(--pt-surface));
+  color: var(--pt-accent);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.people-card-body { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 28px 12px 12px; }
+.people-card-name { display: flex; flex-direction: column; min-width: 0; }
+.people-card-name strong { font-size: 0.96rem; line-height: 1.2; overflow-wrap: anywhere; }
+.people-card-name span { color: var(--pt-muted); font-size: 0.74rem; }
+.people-card-bio {
+  margin: 0;
+  color: var(--pt-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.people-card-look, .people-card-stats { margin: 0; color: var(--pt-muted); font-size: 0.7rem; font-weight: 700; }
+.people-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
+.people-view, .friend-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.people-view { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.people-view:hover { filter: brightness(1.06); }
+.friend-btn:hover { border-color: var(--primary); color: var(--primary); }
+.friend-btn:disabled { opacity: 0.6; cursor: default; }
+.friend-btn-friends, .friend-btn-incoming {
+  border-color: color-mix(in oklch, var(--primary) 55%, var(--border));
+  background: color-mix(in oklch, var(--primary) 16%, var(--background));
+  color: var(--primary);
+}
+.friend-btn-outgoing { color: var(--muted-foreground); }
+.friend-btn-decline:hover { color: var(--destructive); border-color: var(--destructive); }
+.friend-self {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+/* Profile editor: theme, glass skin, bio and friends. */
+.profile-theme-grid,
+.profile-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 118px), 1fr));
+  gap: 8px;
+}
+.profile-theme-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.profile-theme-option .profile-theme-swatch {
+  display: block;
+  width: 100%;
+  height: 26px;
+  border: 1px solid var(--pt-line);
+  border-radius: 8px;
+  background: radial-gradient(circle at 100% 0%, var(--pt-glow), transparent 62%), linear-gradient(140deg, var(--pt-surface), var(--pt-surface-2));
+}
+.profile-theme-option small, .profile-skin-option small { color: var(--muted-foreground); font-size: 0.64rem; font-weight: 700; }
+.profile-theme-option.locked, .profile-skin-option.locked { opacity: 0.82; }
+.profile-theme-option.picked, .profile-skin-option.picked {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+.profile-skin-option {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.profile-skin-option small { margin-left: auto; }
+.skin-swatch, .look-glass {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--gs-line);
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--gs-fill), color-mix(in oklch, var(--gs-line) 32%, transparent));
+}
+.look-glass { width: 11px; height: 13px; border-radius: 2px 2px 5px 5px; }
+.profile-shop-link {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.profile-bio-label { display: block; margin-bottom: 4px; color: var(--muted-foreground); font-size: 0.76rem; font-weight: 700; }
+.profile-bio-input {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  resize: vertical;
+}
+.profile-bio-input:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.profile-bio-count { display: block; margin-top: 3px; color: var(--muted-foreground); font-size: 0.68rem; text-align: right; }
+.profile-friends-note { margin: 0; color: var(--muted-foreground); font-size: 0.82rem; line-height: 1.35; }
+
+/* Public profile card: the maker's real look, stats, friend button and drinks. */
+.maker-card.public-profile {
+  width: 100%;
+  max-width: 430px;
+  padding: 0 0 20px;
+  overflow-y: auto;
+  border: 1px solid var(--pt-line);
+  border-radius: 24px;
+  color: var(--pt-ink);
+  background: radial-gradient(circle at 100% 0%, var(--pt-glow), transparent 46%), linear-gradient(160deg, var(--pt-surface), var(--pt-surface-2));
+  --background: var(--pt-surface-2);
+  --card: var(--pt-surface);
+  --foreground: var(--pt-ink);
+  --muted-foreground: var(--pt-muted);
+  --border: var(--pt-line);
+  --primary: var(--pt-accent);
+  --primary-foreground: var(--pt-surface);
+}
+.public-profile-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 28px 20px 14px;
+  border-bottom: 1px solid var(--pt-line);
+  border-radius: 23px 23px 0 0;
+  background: radial-gradient(circle at 100% 0%, var(--pt-glow), transparent 60%), linear-gradient(140deg, var(--pt-surface-2), var(--pt-surface));
+}
+.public-profile-avatar {
+  display: grid;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  place-items: center;
+  border: 3px solid var(--pt-accent);
+  border-radius: 50%;
+  background: var(--pt-surface);
+  box-shadow: 0 10px 20px oklch(0 0 0 / 20%);
+}
+.public-profile-head { flex: 1 1 150px; min-width: 0; padding-right: 34px; }
+.public-profile-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 3px;
+  color: var(--pt-accent);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.public-profile-eyebrow em {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--pt-accent) 18%, var(--pt-surface));
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+.public-profile-head h2 { margin: 0; color: var(--pt-ink); font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; }
+.public-profile-name { margin: 3px 0 0; color: var(--pt-muted); font-size: 0.84rem; font-weight: 700; }
+.public-profile-bio { margin: 14px 20px 10px; color: var(--pt-muted); font-size: 0.86rem; line-height: 1.4; }
+.public-profile-look { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 20px 12px; }
+.public-profile-look-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--pt-line);
+  border-radius: 999px;
+  background: var(--pt-surface);
+  color: var(--pt-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.look-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.public-profile-friend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 20px 12px; }
+.public-profile-friend .friend-btn { min-height: 40px; padding: 0 16px; font-size: 0.8rem; }
+.public-profile-friend-note { color: var(--pt-muted); font-size: 0.7rem; }
+.maker-card.public-profile .people-error { margin: 0 20px 12px; }
+.maker-card.public-profile .maker-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 20px 18px; }
+.maker-card.public-profile .maker-stats > div { background: var(--pt-surface-2); border-color: var(--pt-line); }
+.maker-card.public-profile .maker-list-title { margin: 0 20px 8px; }
+.maker-card.public-profile .maker-drinks { margin: 0 20px; }
+.maker-card.public-profile .maker-drinks button { background: var(--pt-surface-2); border-color: var(--pt-line); color: var(--pt-ink); }
+.maker-card.public-profile .maker-drinks button:hover,
+.maker-card.public-profile .maker-drinks button:focus-visible { border-color: var(--pt-accent); }
+.maker-card.public-profile .maker-drinks-empty { margin: 0 20px; color: var(--pt-muted); font-size: 0.82rem; }
+.maker-card.public-profile .maker-close { position: absolute; top: 10px; right: 10px; z-index: 2; }
+
+/* Profile themes: the same variables paint the profile card, public card and people cards. */
+.profile-theme-classic {
+  --pt-surface: oklch(0.982 0.004 214.3);
+  --pt-surface-2: oklch(0.944 0.009 222.1);
+  --pt-ink: oklch(0.263 0.046 250);
+  --pt-muted: oklch(0.502 0.04 248.6);
+  --pt-accent: oklch(0.568 0.102 172);
+  --pt-line: oklch(0.833 0.02 230.8);
+  --pt-glow: oklch(0.82 0.09 172 / 0.28);
+}
+.profile-theme-sunset {
+  --pt-surface: oklch(0.97 0.028 72);
+  --pt-surface-2: oklch(0.93 0.055 38);
+  --pt-ink: oklch(0.29 0.06 32);
+  --pt-muted: oklch(0.47 0.07 36);
+  --pt-accent: oklch(0.59 0.19 28);
+  --pt-line: oklch(0.85 0.065 52);
+  --pt-glow: oklch(0.8 0.16 65 / 0.42);
+}
+.profile-theme-emerald {
+  --pt-surface: oklch(0.965 0.025 160);
+  --pt-surface-2: oklch(0.915 0.048 160);
+  --pt-ink: oklch(0.25 0.05 165);
+  --pt-muted: oklch(0.42 0.05 165);
+  --pt-accent: oklch(0.5 0.12 160);
+  --pt-line: oklch(0.81 0.055 160);
+  --pt-glow: oklch(0.72 0.13 155 / 0.36);
+}
+.profile-theme-midnight {
+  --pt-surface: oklch(0.25 0.045 272);
+  --pt-surface-2: oklch(0.19 0.035 272);
+  --pt-ink: oklch(0.95 0.015 270);
+  --pt-muted: oklch(0.78 0.035 270);
+  --pt-accent: oklch(0.82 0.13 85);
+  --pt-line: oklch(0.38 0.05 272);
+  --pt-glow: oklch(0.62 0.16 280 / 0.48);
+}
+.profile-theme-rose {
+  --pt-surface: oklch(0.97 0.025 350);
+  --pt-surface-2: oklch(0.93 0.048 350);
+  --pt-ink: oklch(0.3 0.06 350);
+  --pt-muted: oklch(0.48 0.07 350);
+  --pt-accent: oklch(0.57 0.18 355);
+  --pt-line: oklch(0.85 0.065 350);
+  --pt-glow: oklch(0.78 0.14 350 / 0.36);
+}
+.profile-theme-tiki {
+  --pt-surface: oklch(0.955 0.035 85);
+  --pt-surface-2: oklch(0.9 0.06 70);
+  --pt-ink: oklch(0.27 0.055 55);
+  --pt-muted: oklch(0.45 0.06 60);
+  --pt-accent: oklch(0.52 0.15 160);
+  --pt-line: oklch(0.82 0.07 75);
+  --pt-glow: oklch(0.78 0.14 75 / 0.42);
+}
+.profile-page.profile-theme-classic,
+.profile-page.profile-theme-sunset,
+.profile-page.profile-theme-emerald,
+.profile-page.profile-theme-midnight,
+.profile-page.profile-theme-rose,
+.profile-page.profile-theme-tiki,
+.maker-card.public-profile.profile-theme-classic,
+.maker-card.public-profile.profile-theme-sunset,
+.maker-card.public-profile.profile-theme-emerald,
+.maker-card.public-profile.profile-theme-midnight,
+.maker-card.public-profile.profile-theme-rose,
+.maker-card.public-profile.profile-theme-tiki {
+  --background: var(--pt-surface-2);
+  --card: var(--pt-surface);
+  --foreground: var(--pt-ink);
+  --muted-foreground: var(--pt-muted);
+  --border: var(--pt-line);
+  --primary: var(--pt-accent);
+  --primary-foreground: var(--pt-surface);
+  color: var(--pt-ink);
+}
+.profile-page.profile-theme-classic,
+.profile-page.profile-theme-sunset,
+.profile-page.profile-theme-emerald,
+.profile-page.profile-theme-midnight,
+.profile-page.profile-theme-rose,
+.profile-page.profile-theme-tiki {
+  border-color: var(--pt-line);
+  background: radial-gradient(circle at 100% 0%, var(--pt-glow), transparent 46%), linear-gradient(160deg, var(--pt-surface), var(--pt-surface-2));
+}
+.profile-page .profile-earnings-note,
+.profile-page .profile-friends-note,
+.profile-page .profile-head-copy span { color: var(--pt-muted); }
+.profile-page .profile-head-copy p { color: var(--pt-accent); }
+
+/* Glass skins: one set of variables paints every glass on every menu. */
+.pour[data-glass-skin], .skin-preview[data-skin], .skin-swatch[data-skin], .look-glass[data-skin] {
+  --gs-line: color-mix(in srgb, var(--foreground) 32%, transparent);
+  --gs-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --gs-solid: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  --gs-glow: transparent;
+}
+.pour[data-glass-skin="classic"], .skin-preview[data-skin="classic"], .skin-swatch[data-skin="classic"], .look-glass[data-skin="classic"] {
+  --gs-line: color-mix(in srgb, var(--foreground) 32%, transparent);
+  --gs-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --gs-solid: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  --gs-glow: transparent;
+}
+.pour[data-glass-skin="gilded"], .skin-preview[data-skin="gilded"], .skin-swatch[data-skin="gilded"], .look-glass[data-skin="gilded"] {
+  --gs-line: oklch(0.72 0.13 82);
+  --gs-fill: oklch(0.86 0.11 85 / 0.18);
+  --gs-solid: color-mix(in oklch, oklch(0.84 0.12 85) 24%, var(--card));
+  --gs-glow: oklch(0.82 0.14 85 / 0.4);
+}
+.pour[data-glass-skin="seafoam"], .skin-preview[data-skin="seafoam"], .skin-swatch[data-skin="seafoam"], .look-glass[data-skin="seafoam"] {
+  --gs-line: oklch(0.64 0.11 178);
+  --gs-fill: oklch(0.8 0.09 178 / 0.2);
+  --gs-solid: color-mix(in oklch, oklch(0.8 0.08 178) 24%, var(--card));
+  --gs-glow: oklch(0.75 0.11 178 / 0.4);
+}
+.pour[data-glass-skin="rose"], .skin-preview[data-skin="rose"], .skin-swatch[data-skin="rose"], .look-glass[data-skin="rose"] {
+  --gs-line: oklch(0.66 0.16 0);
+  --gs-fill: oklch(0.82 0.1 0 / 0.2);
+  --gs-solid: color-mix(in oklch, oklch(0.82 0.1 0) 24%, var(--card));
+  --gs-glow: oklch(0.78 0.14 0 / 0.4);
+}
+.pour[data-glass-skin="tiki"], .skin-preview[data-skin="tiki"], .skin-swatch[data-skin="tiki"], .look-glass[data-skin="tiki"] {
+  --gs-line: oklch(0.56 0.11 62);
+  --gs-fill: oklch(0.82 0.11 80 / 0.22);
+  --gs-solid: color-mix(in oklch, oklch(0.8 0.1 75) 26%, var(--card));
+  --gs-glow: oklch(0.78 0.13 75 / 0.42);
+}
+.pour[data-glass-skin="neon"], .skin-preview[data-skin="neon"], .skin-swatch[data-skin="neon"], .look-glass[data-skin="neon"] {
+  --gs-line: oklch(0.72 0.2 200);
+  --gs-fill: oklch(0.74 0.19 200 / 0.2);
+  --gs-solid: color-mix(in oklch, oklch(0.7 0.2 200) 24%, var(--card));
+  --gs-glow: oklch(0.74 0.22 200 / 0.6);
+}
+.pour[data-glass-skin="obsidian"], .skin-preview[data-skin="obsidian"], .skin-swatch[data-skin="obsidian"], .look-glass[data-skin="obsidian"] {
+  --gs-line: oklch(0.42 0.08 285);
+  --gs-fill: oklch(0.3 0.07 285 / 0.26);
+  --gs-solid: color-mix(in oklch, oklch(0.3 0.06 285) 32%, var(--card));
+  --gs-glow: oklch(0.5 0.14 285 / 0.42);
+}
+.pour[data-glass-skin] .glass-line,
+.pour[data-glass-skin] .custom-glass-line,
+.skin-preview[data-skin] .glass-line {
+  stroke: var(--gs-line);
+}
+.pour[data-glass-skin] .glass-body,
+.pour[data-glass-skin] .custom-glass-body,
+.skin-preview[data-skin] .glass-body {
+  fill: var(--gs-fill);
+}
+.pour[data-glass-skin] .custom-glass-solid,
+.skin-preview[data-skin] .custom-glass-solid {
+  fill: var(--gs-solid);
+  stroke: var(--gs-line);
+}
+.pour[data-glass-skin] .glass-icon,
+.skin-preview[data-skin] .glass-icon {
+  color: var(--gs-line);
+}
+.pour[data-glass-skin] .glass-icon path,
+.skin-preview[data-skin] .glass-icon path {
+  stroke: var(--gs-line);
+}
+.pour[data-glass-skin="neon"] .glass-body-layer,
+.pour[data-glass-skin="neon"] .custom-glass-svg,
+.pour[data-glass-skin="obsidian"] .glass-body-layer,
+.pour[data-glass-skin="obsidian"] .custom-glass-svg {
+  filter: drop-shadow(0 0 5px var(--gs-glow));
+}
+.skin-preview[data-skin] .glass-body-layer { filter: drop-shadow(0 0 5px var(--gs-glow)); }
+
+/* Public card on a phone and the Community shop shelves. */
+@media (max-width: 760px) {
+  .shop-panel, .people-panel { padding: 13px; border-radius: 18px; }
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .shop-card { padding: 9px; border-radius: 15px; gap: 8px; }
+  .shop-preview { min-height: 92px; padding: 8px; }
+  .skin-preview svg { width: 48px; height: 56px; }
+  .shop-card-copy h3 { font-size: 0.9rem; }
+  .shop-card-copy p { font-size: 0.72rem; }
+  .shop-buy, .shop-equip { font-size: 0.74rem; min-height: 38px; padding: 0 8px; }
+  .shop-owned-tag { display: none; }
+  .people-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .people-card-body { padding: 26px 12px 12px; }
+  .people-card-actions .people-view, .people-card-actions .friend-btn { flex: 1 1 auto; min-height: 38px; }
+  .profile-theme-grid, .profile-skin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-profile-banner { padding: 26px 14px 12px; gap: 10px; }
+  .public-profile-avatar { width: 68px; height: 68px; }
+  .public-profile-head { flex-basis: 130px; }
+  .public-profile-bio, .public-profile-look, .public-profile-friend, .maker-card.public-profile .people-error { margin-left: 14px; margin-right: 14px; }
+  .maker-card.public-profile .maker-stats, .maker-card.public-profile .maker-list-title, .maker-card.public-profile .maker-drinks, .maker-card.public-profile .maker-drinks-empty { margin-left: 14px; margin-right: 14px; }
+  .public-profile-head h2 { font-size: 1.1rem; }
+  .maker-card.public-profile { border-radius: 20px; }
+  .community-shop-tabs { margin-bottom: 10px; padding-bottom: 8px; }
+  .community-shop-tab { min-height: 38px; padding: 0 13px; font-size: 0.8rem; }
+  .community-top-rated .community-section-heading { font-size: 1.2rem; margin-bottom: 6px; }
+}
+
+/* ---- Custom bartender: profile row, creator studio and flair glow ---- */
+.profile-bartender-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.profile-bartender-use { appearance: none; flex: none; display: grid; width: 92px; height: 92px; padding: 0; place-items: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.profile-bartender-use .pf-badge { width: 100%; height: 100%; }
+.profile-bartender-use:hover { transform: translateY(-2px); }
+.profile-bartender-use.picked { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--primary); }
+.profile-bartender-use:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.profile-bartender-copy { display: flex; flex: 1 1 160px; flex-direction: column; gap: 4px; min-width: 0; }
+.profile-bartender-copy p { margin: 0; color: var(--muted-foreground); font-size: 0.82rem; line-height: 1.35; }
+.profile-bartender-copy .profile-bartender-flair { color: var(--foreground); font-weight: 700; }
+.profile-bartender-actions { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.profile-bartender-actions .profile-shop-link { margin-top: 4px; }
+
+.bartender-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 0 30px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: color-mix(in oklch, var(--card) 86%, transparent);
+  box-shadow: var(--shadow-card);
+}
+.bartender-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: radial-gradient(circle at 18% 35%, color-mix(in oklch, var(--primary) 20%, transparent), transparent 55%), var(--background);
+}
+.bartender-stage-avatar {
+  flex: none;
+  display: grid;
+  width: 188px;
+  height: 188px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.bartender-stage-avatar .pf-badge { width: 100%; height: 100%; }
+.bartender-stage-avatar:not(.bartender-flair-none) {
+  border-color: color-mix(in oklch, var(--pf-flair) 60%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--pf-flair) 32%, transparent), 0 0 24px color-mix(in oklch, var(--pf-flair) 48%, transparent);
+}
+.bartender-stage-copy { flex: 1 1 210px; min-width: 0; }
+.bartender-stage-copy .bartender-kicker { margin: 0 0 4px; color: var(--primary); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.bartender-stage-copy h2 { margin: 0 0 6px; font-size: clamp(1.4rem, 3.8vw, 1.9rem); }
+.bartender-stage-copy p { margin: 0 0 6px; color: var(--muted-foreground); font-size: 0.86rem; line-height: 1.4; }
+.bartender-stage-copy .bartender-stage-flair { margin: 8px 0 0; color: var(--foreground); font-size: 0.82rem; }
+.bartender-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.bartender-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+.bartender-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.bartender-group-head h3 { margin: 0; font-size: 0.95rem; }
+.bartender-group-head span { color: var(--muted-foreground); font-size: 0.78rem; font-weight: 700; }
+.bartender-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.bartender-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.bartender-option:hover { border-color: var(--primary); }
+.bartender-option.active {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 16%, var(--card));
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+.bartender-option:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bartender-swatch {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 2px solid rgba(26, 19, 15, 0.65);
+  border-radius: 50%;
+  background: var(--ba-swatch);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+.bartender-outfit-option .bartender-swatch { border-radius: 6px; }
+.bartender-swatch.double { background: linear-gradient(135deg, var(--ba-swatch) 0 50%, var(--ba-swatch-2) 50% 100%); }
+.bartender-flair-group { grid-column: 1 / -1; }
+.bartender-flair-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.bartender-flair-option { justify-content: space-between; min-height: 42px; border-radius: 12px; text-align: left; }
+.bartender-flair-option small { color: var(--muted-foreground); font-size: 0.7rem; font-weight: 800; }
+.bartender-flair-option.locked { border-style: dashed; color: var(--muted-foreground); }
+.bartender-flair-option.locked small { color: #b8862f; }
+.bartender-flair-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; color: var(--muted-foreground); font-size: 0.78rem; line-height: 1.35; }
+.bartender-flair-note .profile-shop-link { margin-top: 0; }
+
+/* One accent colour for every flair, used by the creator and the profile. */
+.profile-page[data-flair="crown"], .profile-button[data-flair="crown"], .public-profile-avatar[data-flair="crown"], .people-card-avatar[data-flair="crown"], .bartender-flair-crown { --pf-flair: #f4b62f; }
+.profile-page[data-flair="shades"], .profile-button[data-flair="shades"], .public-profile-avatar[data-flair="shades"], .people-card-avatar[data-flair="shades"], .bartender-flair-shades { --pf-flair: #ffe08a; }
+.profile-page[data-flair="party"], .profile-button[data-flair="party"], .public-profile-avatar[data-flair="party"], .people-card-avatar[data-flair="party"], .bartender-flair-party { --pf-flair: #ff6b8a; }
+.profile-page[data-flair="earrings"], .profile-button[data-flair="earrings"], .public-profile-avatar[data-flair="earrings"], .people-card-avatar[data-flair="earrings"], .bartender-flair-earrings { --pf-flair: #f4c14f; }
+.profile-page[data-flair="flowers"], .profile-button[data-flair="flowers"], .public-profile-avatar[data-flair="flowers"], .people-card-avatar[data-flair="flowers"], .bartender-flair-flowers { --pf-flair: #7bd47d; }
+.profile-page[data-flair="halo"], .profile-button[data-flair="halo"], .public-profile-avatar[data-flair="halo"], .people-card-avatar[data-flair="halo"], .bartender-flair-halo { --pf-flair: #b9a7ff; }
+.profile-page:not([data-flair="none"]) { border-color: color-mix(in oklch, var(--pf-flair) 55%, var(--border)); }
+.profile-page:not([data-flair="none"]) .profile-avatar { box-shadow: 0 0 0 3px color-mix(in oklch, var(--pf-flair) 35%, transparent), 0 0 18px color-mix(in oklch, var(--pf-flair) 50%, transparent); }
+.profile-button:not([data-flair="none"]) { border-color: color-mix(in oklch, var(--pf-flair) 70%, var(--border)); box-shadow: 0 0 0 2px color-mix(in oklch, var(--pf-flair) 28%, transparent), 0 0 12px color-mix(in oklch, var(--pf-flair) 45%, transparent); }
+.public-profile-avatar:not([data-flair="none"]), .people-card-avatar:not([data-flair="none"]) { box-shadow: 0 0 0 3px color-mix(in oklch, var(--pf-flair) 32%, transparent), 0 0 16px color-mix(in oklch, var(--pf-flair) 45%, transparent); }
+
+@media (max-width: 760px) {
+  .bartender-studio { padding: 13px; border-radius: 18px; }
+  .bartender-stage { justify-content: center; gap: 12px; padding: 12px; text-align: center; }
+  .bartender-stage-avatar { width: 148px; height: 148px; }
+  .bartender-stage-copy { flex-basis: 100%; }
+  .bartender-controls { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Clothing shelf cards inside the bartender creator. */
+.bartender-clothing-group { grid-column: 1 / -1; }
+.bartender-clothing-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+.bartender-clothing-option { justify-content: flex-start; gap: 8px; min-height: 46px; border-radius: 12px; text-align: left; }
+.bartender-clothing-option .bartender-swatch { border-radius: 6px; }
+.bartender-clothing-option small { margin-left: auto; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 800; }
+.bartender-clothing-option.locked { border-style: dashed; color: var(--muted-foreground); }
+.bartender-clothing-option.locked small { color: #b8862f; }
+
+/* One seamless customization table for the bartender creator. */
+.bartender-stage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.bartender-stage-top .bartender-kicker { margin: 0; }
+.bartender-reset { flex: none; min-height: 32px; padding: 0 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.76rem; font-weight: 800; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease; }
+.bartender-reset:hover { border-color: var(--primary); background: color-mix(in oklch, var(--primary) 10%, var(--card)); color: var(--primary); }
+.bartender-reset:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bartender-table { display: flex; flex-direction: column; margin-top: 14px; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--card); }
+.bartender-row { display: grid; grid-template-columns: 152px minmax(0, 1fr); align-items: center; gap: 10px 18px; min-width: 0; padding: 12px 16px; border-top: 1px solid color-mix(in oklch, var(--border) 75%, transparent); }
+.bartender-row:first-child { border-top: 0; }
+.bartender-row-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bartender-row-head h3 { margin: 0; font-size: 0.85rem; letter-spacing: 0.01em; }
+.bartender-row-head span { overflow: hidden; color: var(--muted-foreground); font-size: 0.74rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.bartender-row-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bartender-choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 116px), 1fr)); gap: 6px; }
+.bartender-choice-grid .bartender-option { justify-content: center; min-height: 32px; padding: 0 8px; border-radius: 9px; font-size: 0.76rem; text-align: center; }
+.bartender-row .bartender-options { gap: 6px; }
+.bartender-row .bartender-clothing-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+.bartender-row .bartender-flair-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.bartender-slider { display: flex; flex-direction: column; gap: 6px; }
+.bartender-slider-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.bartender-slider-value { display: inline-flex; align-items: center; gap: 6px; color: var(--foreground); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+.bartender-slider-value i { width: 16px; height: 16px; flex: none; border: 2px solid rgba(26, 19, 15, 0.65); border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35); }
+.bartender-slider-scale { color: var(--muted-foreground); font-size: 0.68rem; font-weight: 600; }
+.bartender-slider-scale b { color: var(--foreground); font-weight: 800; }
+.bartender-slider-input { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.bartender-slider-input::-webkit-slider-runnable-track { height: 14px; border: 1px solid rgba(26, 19, 15, 0.32); border-radius: 999px; background: var(--ba-track); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45); }
+.bartender-slider-input::-moz-range-track { height: 14px; border: 1px solid rgba(26, 19, 15, 0.32); border-radius: 999px; background: var(--ba-track); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45); }
+.bartender-slider-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -4px; border: 2.5px solid var(--foreground); border-radius: 50%; background: var(--card); box-shadow: 0 1px 4px rgba(26, 19, 15, 0.3); }
+.bartender-slider-input::-moz-range-thumb { width: 15px; height: 15px; border: 2.5px solid var(--foreground); border-radius: 50%; background: var(--card); box-shadow: 0 1px 4px rgba(26, 19, 15, 0.3); }
+.bartender-slider-input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .bartender-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 11px 12px; }
+  .bartender-row-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .bartender-row-head span { text-align: right; white-space: normal; }
+  .bartender-stage-top { justify-content: space-between; }
+}
+
+/* Community sections: Recipes, Bartender, Shop and Friends. */
+.community-sections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; padding: 6px; border: 1px solid var(--border); border-radius: 20px; background: color-mix(in oklch, var(--card) 65%, transparent); }
+.community-section-tab { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 11px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--muted-foreground); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+.community-section-tab:hover { color: var(--foreground); background: color-mix(in oklch, var(--card) 75%, transparent); }
+.community-section-tab.active { border-color: var(--border); background: var(--card); color: var(--foreground); box-shadow: 0 3px 12px oklch(0 0 0 / 10%); }
+.community-section-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.community-section-icon { display: grid; flex: none; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: color-mix(in oklch, var(--primary) 12%, var(--card)); color: var(--primary); transition: background 0.15s ease, color 0.15s ease; }
+.community-section-tab.active .community-section-icon { background: var(--foreground); color: var(--background); }
+.community-section-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.community-section-copy strong { font-size: 0.86rem; line-height: 1.15; }
+.community-section-copy small { overflow: hidden; color: var(--muted-foreground); font-size: 0.67rem; font-weight: 600; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.community-subtabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in oklch, var(--card) 65%, transparent); }
+.community-subtab { flex: none; min-height: 32px; padding: 0 15px; border: 0; border-radius: 999px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.community-subtab:hover { color: var(--foreground); }
+.community-subtab.active { background: var(--foreground); color: var(--background); }
+.community-subtab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .community-sections { gap: 4px; padding: 4px; border-radius: 16px; }
+  .community-section-tab { flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; text-align: center; }
+  .community-section-icon { width: 28px; height: 28px; border-radius: 8px; }
+  .community-section-copy { align-items: center; }
+  .community-section-copy strong { font-size: 0.72rem; }
+  .community-section-copy small { display: none; }
+  .community-subtabs { width: 100%; justify-content: space-between; }
+  .community-subtab { flex: 1 1 0; padding: 0 8px; }
+}
+
+/* Save controls for the bartender draft. */
+.bartender-stage-top { flex-wrap: wrap; }
+.bartender-stage-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.bartender-save { flex: none; min-height: 32px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in oklch, var(--card) 80%, transparent); color: var(--muted-foreground); font: inherit; font-size: 0.76rem; font-weight: 800; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease; }
+.bartender-save.ready { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); box-shadow: 0 3px 10px color-mix(in oklch, var(--primary) 30%, transparent); }
+.bartender-save.ready:hover { transform: translateY(-1px); }
+.bartender-save:disabled { cursor: default; opacity: 0.85; }
+.bartender-save:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bartender-save-status { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; line-height: 1.35; }
+.bartender-save-status::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 0.32em; border-radius: 50%; background: currentColor; }
+.bartender-save-status.dirty { color: #a8681c; }
+.bartender-save-status.saved { color: var(--primary); }
+
+/* Keep the bartender preview in view while a category is open. */
+.bartender-sticky { position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; gap: 10px; padding: 2px 0 10px; background: var(--card); }
+.bartender-category-bar { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); }
+.bartender-category-label { flex: none; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.bartender-category-select { position: relative; flex: 1 1 auto; min-width: 0; }
+.bartender-category-select select { -webkit-appearance: none; appearance: none; width: 100%; min-height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); color: var(--foreground); font: inherit; font-size: 0.86rem; font-weight: 800; cursor: pointer; text-overflow: ellipsis; }
+.bartender-category-select select:hover { border-color: var(--primary); }
+.bartender-category-select select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.bartender-category-select::after { content: ""; position: absolute; top: 50%; right: 15px; width: 8px; height: 8px; margin-top: -6px; border-right: 2px solid var(--muted-foreground); border-bottom: 2px solid var(--muted-foreground); transform: rotate(45deg); pointer-events: none; }
+.bartender-row-hidden { display: none; }
+.bartender-category-panel { margin-top: 0; }
+.bartender-category-panel .bartender-row { border-top: 0; }
+@media (max-width: 760px) {
+  .bartender-sticky { gap: 8px; padding: 2px 0 8px; }
+  .bartender-stage { flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 10px; text-align: left; }
+  .bartender-stage-avatar { width: 88px; height: 88px; }
+  .bartender-stage-copy { flex: 1 1 auto; min-width: 0; }
+  .bartender-stage-copy .bartender-kicker { display: none; }
+  .bartender-stage-copy h2 { margin: 0 0 3px; font-size: 1.02rem; }
+  .bartender-stage-copy .bartender-stage-help, .bartender-stage-copy .bartender-stage-flair { display: none; }
+  .bartender-stage-top { margin-bottom: 2px; justify-content: flex-start; }
+  .bartender-stage-copy .bartender-save-status { margin: 0; font-size: 0.72rem; }
+  .bartender-category-bar { gap: 8px; padding: 6px 8px; border-radius: 12px; }
+  .bartender-category-label { font-size: 0.63rem; }
+  .bartender-category-select select { min-height: 36px; padding: 0 30px 0 10px; font-size: 0.8rem; }
+  .bartender-category-select::after { right: 13px; }
+}
+@media (max-width: 420px) {
+  .bartender-stage { gap: 8px; padding: 7px 8px; }
+  .bartender-stage-avatar { width: 72px; height: 72px; }
+  .bartender-reset { min-height: 30px; padding: 0 10px; font-size: 0.72rem; }
+  .bartender-save { min-height: 30px; padding: 0 10px; font-size: 0.72rem; }
+}
+
+/* Sideways option shelves keep every customization group short. */
+.bartender-row .bartender-options {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: -2px -2px -6px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-padding: 2px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--primary) 55%, var(--border)) transparent;
+}
+.bartender-row .bartender-options::-webkit-scrollbar { height: 6px; }
+.bartender-row .bartender-options::-webkit-scrollbar-thumb { border-radius: 999px; background: color-mix(in oklch, var(--primary) 50%, var(--border)); }
+.bartender-row .bartender-options::-webkit-scrollbar-track { background: transparent; }
+.bartender-row .bartender-options > .bartender-option { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
+.bartender-row .bartender-choice-grid .bartender-option { min-width: 88px; min-height: 38px; padding: 0 12px; border-radius: 999px; font-size: 0.78rem; }
+.bartender-row .bartender-clothing-options .bartender-clothing-option { width: 196px; min-height: 46px; padding: 0 12px; border-radius: 12px; white-space: normal; }
+.bartender-row .bartender-flair-options .bartender-flair-option { width: 156px; min-height: 42px; border-radius: 12px; white-space: normal; }
+.bartender-row .bartender-hair-options .bartender-hair-option {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 94px;
+  min-height: 0;
+  padding: 6px 5px 7px;
+  border-radius: 14px;
+  white-space: normal;
+}
+.bartender-hair-preview {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--background);
+  pointer-events: none;
+}
+.bartender-hair-preview .pf-badge,
+.bartender-hair-preview svg { width: 76px; height: 76px; }
+.bartender-hair-label { display: block; max-width: 100%; font-size: 0.7rem; line-height: 1.18; text-align: center; }
+.bartender-hair-option.active .bartender-hair-preview { border-color: var(--primary); }
+@media (max-width: 760px) {
+  .bartender-row .bartender-options { gap: 7px; }
+  .bartender-row .bartender-choice-grid .bartender-option { min-width: 82px; min-height: 38px; }
+  .bartender-row .bartender-clothing-options .bartender-clothing-option { width: 184px; }
+  .bartender-row .bartender-flair-options .bartender-flair-option { width: 148px; }
+  .bartender-row .bartender-hair-options .bartender-hair-option { width: 88px; }
+  .bartender-hair-preview, .bartender-hair-preview .pf-badge, .bartender-hair-preview svg { width: 70px; height: 70px; }
+}
+
+/* Basic category tabs, grouped controls and character-preview option cards. */
+.bartender-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+}
+.bartender-tab {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.bartender-tab:hover { color: var(--foreground); background: color-mix(in oklch, var(--card) 72%, transparent); }
+.bartender-tab.active { background: var(--foreground); color: var(--background); }
+.bartender-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.bartender-category-panel .bartender-row { align-items: center; }
+.bartender-row .bartender-visual-options {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: -2px -2px -8px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-padding: 2px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.bartender-row .bartender-visual-options::-webkit-scrollbar { height: 6px; }
+.bartender-row .bartender-visual-options::-webkit-scrollbar-thumb { border-radius: 999px; background: color-mix(in oklch, var(--primary) 55%, var(--border)); }
+.bartender-row .bartender-visual-options::-webkit-scrollbar-track { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  .bartender-row .bartender-visual-options { scrollbar-width: thin; scrollbar-color: color-mix(in oklch, var(--primary) 55%, var(--border)) transparent; }
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 98px;
+  min-height: 0;
+  padding: 6px 5px 7px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.7rem;
+  white-space: normal;
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option:hover { border-color: var(--primary); transform: translateY(-1px); }
+.bartender-row .bartender-visual-options > .bartender-visual-option.active {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 12%, var(--card));
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+.bartender-visual-preview {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--background);
+  pointer-events: none;
+}
+.bartender-visual-option.active .bartender-visual-preview { border-color: var(--primary); }
+.bartender-visual-preview .pf-badge,
+.bartender-visual-preview svg { display: block; width: 76px; height: 76px; }
+.bartender-visual-name { display: block; max-width: 100%; font-size: 0.69rem; font-weight: 700; line-height: 1.16; text-align: center; }
+.bartender-visual-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option.locked { border-style: dashed; color: var(--muted-foreground); }
+.bartender-visual-option.locked .bartender-visual-badge { background: #b8862f; color: #ffffff; }
+@media (max-width: 760px) {
+  .bartender-tabs { gap: 3px; padding: 3px; border-radius: 12px; }
+  .bartender-tab { min-height: 34px; font-size: 0.75rem; }
+  .bartender-row .bartender-visual-options { gap: 7px; }
+  .bartender-row .bartender-visual-options > .bartender-visual-option { width: 92px; padding: 5px 4px 6px; border-radius: 14px; }
+  .bartender-visual-preview,
+  .bartender-visual-preview .pf-badge,
+  .bartender-visual-preview svg { width: 70px; height: 70px; }
+  .bartender-visual-name { font-size: 0.67rem; }
+}
+@media (max-width: 420px) {
+  .bartender-tab { min-height: 32px; font-size: 0.71rem; }
+  .bartender-row .bartender-visual-options > .bartender-visual-option { width: 88px; }
+  .bartender-visual-preview,
+  .bartender-visual-preview .pf-badge,
+  .bartender-visual-preview svg { width: 66px; height: 66px; }
+}
+
+/* Hairstyle cards: bare-shoulder busts in rounded-square tiles. */
+.bartender-row .bartender-visual-options > .bartender-plain-option {
+  width: 112px;
+  padding: 6px 6px 8px;
+  border-radius: 18px;
+  background: color-mix(in oklch, var(--card) 72%, var(--background));
+}
+.bartender-plain-option .bartender-visual-preview {
+  width: 100px;
+  height: 100px;
+  border-radius: 14px;
+  border-color: color-mix(in oklch, var(--border) 85%, transparent);
+  background: #12232e;
+}
+.bartender-plain-option .bartender-visual-preview .pf-badge,
+.bartender-plain-option .bartender-visual-preview svg { width: 100px; height: 100px; }
+.bartender-plain-option.active .bartender-visual-preview {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 32%, transparent);
+}
+.bartender-plain-option.active::after {
+  content: "\2713";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .bartender-row .bartender-visual-options > .bartender-plain-option { width: 100px; padding: 5px 5px 7px; border-radius: 16px; }
+  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview,
+  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview .pf-badge,
+  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview svg { width: 88px; height: 88px; }
+}
+@media (max-width: 420px) {
+  .bartender-row .bartender-visual-options > .bartender-plain-option { width: 96px; }
+  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview,
+  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview .pf-badge,
+  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview svg { width: 84px; height: 84px; }
+}

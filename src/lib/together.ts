@@ -5,9 +5,9 @@ import { GAME_DURATION_MS, MISTAKE_TIME_PENALTY_MS, type MistakeKind } from "./g
 import {
   BAR_BY_ID,
   BAR_ITEMS,
-  DRINKS,
   GAME_GLASSES,
   orderPours,
+  randomOrderDrink,
   type Drink,
 } from "./speed-pour";
 
@@ -19,9 +19,9 @@ export const TOGETHER_PENALTY_MS = MISTAKE_TIME_PENALTY_MS;
 export const TOGETHER_RACE_MS = GAME_DURATION_MS;
 
 /**
- * The Pour Together bar: the same twelve items as Speed Pour, in bar order.
- * Four pourer bottles, four mixer bottles and four garnish bowls stay on the
- * bar in every Pour Together mode.
+ * The Pour Together bar: the same core bar as Speed Pour, in shelf order.
+ * Pourer bottles, mixers and garnish bowls sit on sideways-scrolling shelves
+ * in every Pour Together mode.
  */
 export const TOGETHER_BAR: TogetherIngredient[] = BAR_ITEMS.map((item) => ({
   name: item.short,
@@ -59,7 +59,7 @@ export type TogetherRoom = {
   startAt: number | null;
   /** The drink both players are racing to serve right now. */
   target: TogetherTarget | null;
-  /** The twelve bar items shown on the bar. */
+  /** The core bar items shown on the bar shelves. */
   tiles: TogetherIngredient[];
   /** The names each player has picked for the current drink, in recipe order. */
   picks: { host: string[]; guest: string[] };
@@ -263,14 +263,15 @@ export function togetherTargetFromDrink(drink: Drink): TogetherTarget {
   };
 }
 
-/** A random drink from the order book, never the same one twice in a row. */
+/**
+ * A random drink from the order book. Far-scattered drinks come up more often,
+ * the last drink never repeats, and the glass and base spirit change when they can.
+ */
 export function randomTogetherDrink(
   previousName?: string,
   random: () => number = Math.random,
 ): Drink {
-  const pool = DRINKS.filter((drink) => drink.name !== previousName);
-  const list = pool.length ? pool : DRINKS;
-  return list[Math.min(list.length - 1, Math.max(0, Math.floor(random() * list.length)))]!;
+  return randomOrderDrink(previousName, random);
 }
 
 /** A random drink target for Casual Pour and other single-drink modes. */

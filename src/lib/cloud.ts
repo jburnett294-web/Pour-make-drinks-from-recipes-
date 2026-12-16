@@ -3,6 +3,10 @@
 // Without an account the app still runs the old way: everything stays in this browser.
 
 import type { EarnKind, WalletInfo } from "./points";
+import type { ProfileIconId } from "@/components/pour/ProfileIcons";
+import type { BartenderLook } from "./bartender";
+import { sanitizeProfileLook, type GlassSkinId, type ProfileLook, type ProfileThemeId } from "./shop";
+import { normalizeHandle, type Relationship } from "./social";
 
 export type CloudUser = {
   id: string;
@@ -484,5 +488,168 @@ export async function buyMarketRecipe(
   return request<{ wallet: WalletInfo; creator: string; price: number }>("/api/market/buy", {
     method: "POST",
     body: JSON.stringify({ drinkId }),
+  });
+}
+
+/* ------------------------------------------------ people, profiles and friends */
+
+export type CloudPublicProfile = {
+  handle: string;
+  name: string;
+  icon: ProfileIconId;
+  bartender: BartenderLook;
+  theme: ProfileThemeId;
+  glassSkin: GlassSkinId;
+  bio: string;
+  drinks: number;
+  hearts: number;
+  downloads: number;
+  friends: number;
+  since: number;
+  relationship: Relationship;
+};
+
+export type CloudFriends = {
+  friends: CloudPublicProfile[];
+  incoming: CloudPublicProfile[];
+  outgoing: CloudPublicProfile[];
+};
+
+type ServerPerson = {
+  handle?: string;
+  name?: string;
+  icon?: string;
+  bartender?: unknown;
+  theme?: string;
+  glassSkin?: string;
+  bio?: string;
+  drinks?: number;
+  hearts?: number;
+  downloads?: number;
+  friends?: number;
+  since?: number;
+  relationship?: string;
+};
+
+function relationshipOf(value: unknown): Relationship {
+  if (value === "self" || value === "friends" || value === "outgoing" || value === "incoming") return value;
+  return "none";
+}
+
+function cloudPerson(raw: ServerPerson, relationship: Relationship): CloudPublicProfile {
+  const look = sanitizeProfileLook({
+    icon: raw.icon,
+    bartender: raw.bartender,
+    theme: raw.theme,
+    glassSkin: raw.glassSkin,
+    bio: raw.bio,
+  });
+  const handle = normalizeHandle(String(raw.handle ?? ""));
+  return {
+    handle,
+    name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : handle.replace(/^@/, ""),
+    icon: look.icon,
+    bartender: look.bartender,
+    theme: look.theme,
+    glassSkin: look.glassSkin,
+    bio: look.bio,
+    drinks: Math.max(0, Number(raw.drinks) || 0),
+    hearts: Math.max(0, Number(raw.hearts) || 0),
+    downloads: Math.max(0, Number(raw.downloads) || 0),
+    friends: Math.max(0, Number(raw.friends) || 0),
+    since: Math.max(0, Number(raw.since) || 0),
+    relationship,
+  };
+}
+
+/** Every Pour account with a public profile, newest first. */
+export async function fetchUsers(query = ""): Promise<CloudPublicProfile[]> {
+  const suffix = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
+  const payload = await request<{ users?: ServerPerson[] }>(`/api/users${suffix}`);
+  return Array.isArray(payload.users)
+    ? payload.users
+        .filter((entry) => normalizeHandle(String(entry.handle ?? "")) !== "")
+        .map((entry) => cloudPerson(entry, relationshipOf(entry.relationship)))
+    : [];
+}
+
+/** One public profile, as another person sees it. */
+export async function fetchUserProfile(handle: string): Promise<CloudPublicProfile> {
+  const clean = handle.replace(/^@/, "");
+  const payload = await request<{ profile?: ServerPerson | null }>(
+    `/api/users/${encodeURIComponent(clean)}`,
+  );
+  if (!payload.profile) throw new CloudError("That profile was not found.", 404);
+  return cloudPerson(payload.profile, relationshipOf(payload.profile.relationship));
+}
+
+/** The signed-in person's saved look, or null before the first save. */
+export async function fetchMyProfile(): Promise<ProfileLook | null> {
+  const payload = await request<{ profile?: ServerPerson | null }>("/api/profile");
+  if (!payload.profile) return null;
+  return sanitizeProfileLook(payload.profile);
+}
+
+/** Saves the signed-in person's icon, theme, glass skin and bio. */
+export async function saveCloudProfile(profile: ProfileLook): Promise<ProfileLook> {
+  const payload = await request<{ profile?: ServerPerson }>("/api/profile", {
+    method: "PUT",
+    body: JSON.stringify(profile),
+  });
+  return sanitizeProfileLook(payload.profile ?? profile);
+}
+
+/** The signed-in person's friends and friend requests. */
+export async function fetchFriends(): Promise<CloudFriends> {
+  const payload = await request<{
+    friends?: ServerPerson[];
+    incoming?: ServerPerson[];
+    outgoing?: ServerPerson[];
+  }>("/api/friends");
+  const list = (rows: ServerPerson[] | undefined, fallback: Relationship) =>
+    Array.isArray(rows)
+      ? rows
+          .filter((entry) => normalizeHandle(String(entry.handle ?? "")) !== "")
+          .map((entry) => cloudPerson(entry, relationshipOf(entry.relationship) === "none" ? fallback : relationshipOf(entry.relationship)))
+      : [];
+  return {
+    friends: list(payload.friends, "friends"),
+    incoming: list(payload.incoming, "incoming"),
+    outgoing: list(payload.outgoing, "outgoing"),
+  };
+}
+
+/** Asks another account to be friends. An incoming request accepts at once. */
+export async function sendFriendRequest(handle: string): Promise<Relationship> {
+  const payload = await request<{ relationship?: string }>("/api/friends/request", {
+    method: "POST",
+    body: JSON.stringify({ handle }),
+  });
+  return relationshipOf(payload.relationship);
+}
+
+/** Accepts or declines a friend request from another account. */
+export async function respondFriendRequest(handle: string, accept: boolean): Promise<Relationship> {
+  const payload = await request<{ relationship?: string }>("/api/friends/respond", {
+    method: "POST",
+    body: JSON.stringify({ handle, accept }),
+  });
+  return relationshipOf(payload.relationship);
+}
+
+/** Removes a friend, or cancels a request that is still waiting. */
+export async function removeFriend(handle: string): Promise<Relationship> {
+  const payload = await request<{ relationship?: string }>("/api/friends/remove", {
+    method: "POST",
+    body: JSON.stringify({ handle }),
+  });
+  return relationshipOf(payload.relationship);
+}
+
+/** Buys one Community shop item with points. */
+export async function buyShopItem(itemId: string): Promise<{ wallet: WalletInfo; itemId: string }> {
+  return request<{ wallet: WalletInfo; itemId: string }>("/api/shop/buy", {
+    method: "POST",
+    body: JSON.stringify({ itemId }),
   });
 }

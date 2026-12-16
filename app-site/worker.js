@@ -40,7 +40,103 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS point_events (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, amount INTEGER NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS point_events_user ON point_events(user_id)",
   "CREATE TABLE IF NOT EXISTS purchases (user_id TEXT NOT NULL, drink_id TEXT NOT NULL, price INTEGER NOT NULL, creator_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, drink_id))",
+  "CREATE TABLE IF NOT EXISTS profiles (user_id TEXT PRIMARY KEY, icon TEXT NOT NULL DEFAULT 'bartender', theme TEXT NOT NULL DEFAULT 'classic', glass_skin TEXT NOT NULL DEFAULT 'classic', bio TEXT NOT NULL DEFAULT '', bartender TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS friendships (requester_id TEXT NOT NULL, addressee_id TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (requester_id, addressee_id))",
+  "CREATE INDEX IF NOT EXISTS friendships_addressee ON friendships(addressee_id)",
 ];
+
+// Community shop prices. Keep these in step with src/lib/shop.ts.
+const SHOP_PRICES = {
+  "shop:skin:gilded": 120,
+  "shop:skin:seafoam": 100,
+  "shop:skin:rose": 140,
+  "shop:skin:tiki": 160,
+  "shop:skin:neon": 180,
+  "shop:skin:obsidian": 200,
+  "shop:icon:crown": 80,
+  "shop:icon:pineapple": 80,
+  "shop:icon:flamingo": 100,
+  "shop:icon:tiki": 100,
+  "shop:icon:disco": 120,
+  "shop:icon:ace": 120,
+  "shop:theme:sunset": 120,
+  "shop:theme:emerald": 120,
+  "shop:theme:midnight": 160,
+  "shop:theme:rose": 140,
+  "shop:theme:tiki": 180,
+  "shop:flair:crown": 80,
+  "shop:flair:shades": 100,
+  "shop:flair:party": 100,
+  "shop:flair:earrings": 90,
+  "shop:flair:flowers": 120,
+  "shop:flair:halo": 140,
+  "shop:outfit:tee": 60,
+  "shop:outfit:hoodie": 80,
+  "shop:outfit:denim": 100,
+  "shop:outfit:apron": 100,
+  "shop:outfit:velvet": 140,
+};
+const PROFILE_ICON_IDS = new Set([
+  "bartender", "crown", "pineapple", "flamingo", "tiki", "disco", "ace",
+]);
+const BARTENDER_DEFAULTS = {
+  presentation: "male", face: "oval", skinTone: 34, backdropTone: 0, hair: "short", hairTone: 20,
+  eyes: "soft", eyeTone: 8, expression: "smile", glasses: "none", facialHair: "none", outfit: "tuxedo", flair: "none",
+};
+const BARTENDER_HAIR_BY_PRESENTATION = {
+  male: new Set([
+    "short", "buzz", "side-part", "swept", "textured", "slick", "spiky", "curly-top",
+    "wavy-short", "mohawk", "dreadlocks",
+  ]),
+  female: new Set([
+    "long", "waves", "curls", "bob", "pixie", "ponytail", "bun", "low-bun",
+    "braids", "space-buns", "afro",
+  ]),
+};
+const BARTENDER_DEFAULT_HAIR = { male: "short", female: "waves" };
+const BARTENDER_OPTIONS = {
+  presentation: new Set(["male", "female"]),
+  face: new Set(["oval", "round", "square", "heart", "long", "diamond", "soft"]),
+  hair: new Set([
+    "short", "buzz", "side-part", "swept", "textured", "slick", "spiky", "curly-top",
+    "wavy-short", "mohawk", "dreadlocks", "long", "waves", "curls", "bob", "pixie",
+    "ponytail", "bun", "low-bun", "braids", "space-buns", "afro",
+  ]),
+  eyes: new Set([
+    "soft", "bright", "happy", "content", "wink", "sleepy", "sharp", "wide",
+    "side", "sparkle", "lash", "star", "cat", "gentle",
+  ]),
+  expression: new Set([
+    "smile", "grin", "laugh", "smirk", "shy", "playful", "surprised",
+    "sad", "serious", "angry", "sleepy",
+  ]),
+  glasses: new Set([
+    "none", "round", "square", "oval", "cateye", "aviator", "browline", "half-rim",
+    "rectangular", "heart", "star", "monocle", "rimless", "tiny",
+  ]),
+  facialHair: new Set([
+    "none", "stubble", "sideburns", "moustache", "handlebar", "pencil", "walrus", "goatee",
+    "circle", "van-dyke", "soul-patch", "chin-strap", "mutton-chops", "full", "long-beard",
+  ]),
+  outfit: new Set(["tuxedo", "vest", "tee", "hoodie", "denim", "apron", "velvet"]),
+  flair: new Set(["none", "crown", "shades", "party", "earrings", "flowers", "halo"]),
+};
+const BARTENDER_TONE_OPTIONS = new Set(["skinTone", "backdropTone", "hairTone", "eyeTone"]);
+const BARTENDER_LEGACY_TONES = {
+  skinTone: { key: "skin", map: { light: 8, warm: 34, olive: 50, tan: 66, deep: 84 } },
+  hairTone: { key: "hairColor", map: { ink: 2, chestnut: 20, auburn: 36, blonde: 58, silver: 77, teal: 84 } },
+  eyeTone: { key: "eyeColor", map: { dark: 4, brown: 14, green: 40, blue: 66 } },
+  backdropTone: { key: "backdrop", map: { sky: 0, mint: 20, lemon: 40, peach: 50, blush: 60, lilac: 80 } },
+};
+const LEGACY_OUTFIT_MAP = {
+  bowtie: "tuxedo",
+  midnight: "tuxedo",
+  emerald: "vest",
+  sunset: "vest",
+  coral: "vest",
+};
+const PROFILE_THEME_IDS = new Set(["classic", "sunset", "emerald", "midnight", "rose", "tiki"]);
+const GLASS_SKIN_IDS = new Set(["classic", "gilded", "seafoam", "rose", "tiki", "neon", "obsidian"]);
 
 const encoder = new TextEncoder();
 
@@ -333,6 +429,11 @@ function ensureSchema(env) {
         } catch {
           // The column is already there.
         }
+      }
+      try {
+        await env.DB.prepare("ALTER TABLE profiles ADD COLUMN bartender TEXT NOT NULL DEFAULT ''").run();
+      } catch {
+        // The column is already there.
       }
     })().catch((error) => {
       schemaReady = null;
@@ -968,6 +1069,370 @@ async function buyMarketRecipe(request, user, env) {
   });
 }
 
+/* ------------------------------------------- public profiles, shop and friends */
+
+const PROFILE_DEFAULTS = {
+  icon: "bartender",
+  theme: "classic",
+  glassSkin: "classic",
+  bio: "",
+  bartender: BARTENDER_DEFAULTS,
+};
+
+function cleanBartender(raw) {
+  let source = raw;
+  if (typeof raw === "string") {
+    try {
+      source = JSON.parse(raw);
+    } catch {
+      source = {};
+    }
+  }
+  if (!source || typeof source !== "object") source = {};
+  const input = { ...source };
+  if (input.eyes === "round") input.eyes = "bright";
+  const clean = {};
+  for (const [key, fallback] of Object.entries(BARTENDER_DEFAULTS)) {
+    if (BARTENDER_TONE_OPTIONS.has(key)) {
+      const value = input[key];
+      if (typeof value === "number" && Number.isFinite(value)) {
+        clean[key] = Math.max(0, Math.min(100, Math.round(value)));
+      } else {
+        const legacyInfo = BARTENDER_LEGACY_TONES[key];
+        const legacyValue = typeof input[legacyInfo.key] === "string" ? legacyInfo.map[input[legacyInfo.key]] : undefined;
+        clean[key] = typeof legacyValue === "number" ? legacyValue : fallback;
+      }
+      continue;
+    }
+    clean[key] =
+      typeof input[key] === "string" && BARTENDER_OPTIONS[key].has(input[key]) ? input[key] : fallback;
+  }
+  const legacyOutfit = typeof source.outfit === "string" ? LEGACY_OUTFIT_MAP[source.outfit] : undefined;
+  if (legacyOutfit) {
+    clean.outfit = legacyOutfit;
+    if (!BARTENDER_OPTIONS.presentation.has(source.presentation)) {
+      clean.presentation = legacyOutfit === "vest" ? "female" : "male";
+    }
+  }
+  const allowedHair = BARTENDER_HAIR_BY_PRESENTATION[clean.presentation] ?? BARTENDER_HAIR_BY_PRESENTATION.male;
+  if (!allowedHair.has(clean.hair)) {
+    clean.hair = BARTENDER_DEFAULT_HAIR[clean.presentation] ?? BARTENDER_DEFAULT_HAIR.male;
+  }
+  return clean;
+}
+
+function cleanProfile(body) {
+  const icon = typeof body.icon === "string" && PROFILE_ICON_IDS.has(body.icon) ? body.icon : PROFILE_DEFAULTS.icon;
+  const theme = typeof body.theme === "string" && PROFILE_THEME_IDS.has(body.theme) ? body.theme : PROFILE_DEFAULTS.theme;
+  const glassSkin =
+    typeof body.glassSkin === "string" && GLASS_SKIN_IDS.has(body.glassSkin)
+      ? body.glassSkin
+      : PROFILE_DEFAULTS.glassSkin;
+  const bio =
+    typeof body.bio === "string" ? body.bio.trim().replace(/\s+/g, " ").slice(0, 120) : "";
+  const bartender = cleanBartender(body.bartender);
+  return { icon, theme, glassSkin, bio, bartender };
+}
+
+async function ownProfile(env, userId) {
+  const row = await env.DB.prepare(
+    "SELECT icon, theme, glass_skin, bio, bartender FROM profiles WHERE user_id = ?",
+  )
+    .bind(userId)
+    .first();
+  if (!row) return null;
+  return {
+    icon: row.icon,
+    theme: row.theme,
+    glassSkin: row.glass_skin,
+    bio: row.bio,
+    bartender: cleanBartender(row.bartender),
+  };
+}
+
+async function relationshipBetween(env, viewerId, targetId) {
+  if (!viewerId) return "none";
+  if (viewerId === targetId) return "self";
+  const row = await env.DB.prepare(
+    "SELECT requester_id, addressee_id, status FROM friendships WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)",
+  )
+    .bind(viewerId, targetId, targetId, viewerId)
+    .first();
+  if (!row) return "none";
+  if (row.status === "accepted") return "friends";
+  return row.requester_id === viewerId ? "outgoing" : "incoming";
+}
+
+// One public profile with the numbers another person can see. No email is ever sent.
+async function publicProfilePayload(env, userRow, viewerId) {
+  const profile = (await ownProfile(env, userRow.id)) || PROFILE_DEFAULTS;
+  const drinks = await env.DB.prepare("SELECT COUNT(*) AS n FROM community WHERE user_id = ?")
+    .bind(userRow.id)
+    .first();
+  const hearts = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM hearts h JOIN community c ON c.id = h.drink_id WHERE c.user_id = ?",
+  )
+    .bind(userRow.id)
+    .first();
+  const downloads = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM downloads d JOIN community c ON c.id = d.drink_id WHERE c.user_id = ?",
+  )
+    .bind(userRow.id)
+    .first();
+  const friends = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM friendships WHERE status = 'accepted' AND (requester_id = ? OR addressee_id = ?)",
+  )
+    .bind(userRow.id, userRow.id)
+    .first();
+  return {
+    handle: `@${userRow.handle}`,
+    name: userRow.name,
+    ...profile,
+    drinks: Number(drinks?.n) || 0,
+    hearts: Number(hearts?.n) || 0,
+    downloads: Number(downloads?.n) || 0,
+    friends: Number(friends?.n) || 0,
+    since: Number(userRow.created_at) || 0,
+    relationship: await relationshipBetween(env, viewerId, userRow.id),
+  };
+}
+
+async function listUsers(request, env, url) {
+  const viewer = await currentUser(request, env);
+  const q = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 40);
+  const statement = env.DB.prepare(
+    `SELECT u.id, u.handle, u.name, u.created_at,
+       COALESCE(p.icon, 'bartender') AS icon, COALESCE(p.theme, 'classic') AS theme,
+       COALESCE(p.glass_skin, 'classic') AS glass_skin, COALESCE(p.bio, '') AS bio,
+       COALESCE(p.bartender, '') AS bartender,
+       (SELECT COUNT(*) FROM community c WHERE c.user_id = u.id) AS drinks,
+       (SELECT COUNT(*) FROM friendships f WHERE f.status = 'accepted' AND (f.requester_id = u.id OR f.addressee_id = u.id)) AS friends
+     FROM users u LEFT JOIN profiles p ON p.user_id = u.id
+     ${q ? "WHERE lower(u.handle) LIKE ? OR lower(u.name) LIKE ?" : ""}
+     ORDER BY u.created_at DESC LIMIT 80`,
+  );
+  const rows = q ? await statement.bind(`%${q}%`, `%${q}%`).all() : await statement.all();
+  const relations = new Map();
+  if (viewer) {
+    const relRows = await env.DB.prepare(
+      "SELECT requester_id, addressee_id, status FROM friendships WHERE requester_id = ? OR addressee_id = ?",
+    )
+      .bind(viewer.id, viewer.id)
+      .all();
+    for (const row of relRows.results || []) {
+      const other = row.requester_id === viewer.id ? row.addressee_id : row.requester_id;
+      relations.set(
+        other,
+        row.status === "accepted" ? "friends" : row.requester_id === viewer.id ? "outgoing" : "incoming",
+      );
+    }
+  }
+  const users = (rows.results || []).map((row) => ({
+    handle: `@${row.handle}`,
+    name: row.name,
+    icon: row.icon,
+    bartender: cleanBartender(row.bartender),
+    theme: row.theme,
+    glassSkin: row.glass_skin,
+    bio: row.bio,
+    drinks: Number(row.drinks) || 0,
+    hearts: 0,
+    downloads: 0,
+    friends: Number(row.friends) || 0,
+    since: Number(row.created_at) || 0,
+    relationship: !viewer ? "none" : row.id === viewer.id ? "self" : relations.get(row.id) || "none",
+  }));
+  return json({ users });
+}
+
+async function getUserProfile(request, env, rawHandle) {
+  const handle = cleanHandle(rawHandle);
+  const row = await env.DB.prepare("SELECT id, handle, name, created_at FROM users WHERE handle = ?")
+    .bind(handle)
+    .first();
+  if (!row) throw new HttpError(404, "That profile was not found.");
+  const viewer = await currentUser(request, env);
+  return json({ profile: await publicProfilePayload(env, row, viewer?.id || null) });
+}
+
+async function getMyProfile(user, env) {
+  return json({ profile: await ownProfile(env, user.id) });
+}
+
+async function putMyProfile(request, user, env) {
+  if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
+  const body = await readJson(request, 4096);
+  const profile = cleanProfile(body);
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO profiles (user_id, icon, theme, glass_skin, bio, bartender, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET icon = excluded.icon, theme = excluded.theme, glass_skin = excluded.glass_skin, bio = excluded.bio, bartender = excluded.bartender, updated_at = excluded.updated_at",
+  )
+    .bind(user.id, profile.icon, profile.theme, profile.glassSkin, profile.bio, JSON.stringify(profile.bartender), now)
+    .run();
+  return json({ profile });
+}
+
+async function friendLists(user, env) {
+  const rows = await env.DB.prepare(
+    "SELECT requester_id, addressee_id, status FROM friendships WHERE requester_id = ? OR addressee_id = ? ORDER BY updated_at DESC LIMIT 200",
+  )
+    .bind(user.id, user.id)
+    .all();
+  const otherIds = [];
+  for (const row of rows.results || []) {
+    const other = row.requester_id === user.id ? row.addressee_id : row.requester_id;
+    if (other && !otherIds.includes(other)) otherIds.push(other);
+  }
+  const people = new Map();
+  if (otherIds.length > 0) {
+    const marks = otherIds.map(() => "?").join(",");
+    const data = await env.DB.prepare(
+      `SELECT u.id, u.handle, u.name, COALESCE(p.icon, 'bartender') AS icon, COALESCE(p.theme, 'classic') AS theme, COALESCE(p.glass_skin, 'classic') AS glass_skin, COALESCE(p.bio, '') AS bio, COALESCE(p.bartender, '') AS bartender
+       FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE u.id IN (${marks})`,
+    )
+      .bind(...otherIds)
+      .all();
+    for (const row of data.results || []) {
+      people.set(row.id, {
+        handle: `@${row.handle}`,
+        name: row.name,
+        icon: row.icon,
+        bartender: cleanBartender(row.bartender),
+        theme: row.theme,
+        glassSkin: row.glass_skin,
+        bio: row.bio,
+      });
+    }
+  }
+  const lists = { friends: [], incoming: [], outgoing: [] };
+  for (const row of rows.results || []) {
+    const otherId = row.requester_id === user.id ? row.addressee_id : row.requester_id;
+    const person = people.get(otherId);
+    if (!person) continue;
+    if (row.status === "accepted") lists.friends.push({ ...person, relationship: "friends" });
+    else if (row.requester_id === user.id) lists.outgoing.push({ ...person, relationship: "outgoing" });
+    else lists.incoming.push({ ...person, relationship: "incoming" });
+  }
+  return lists;
+}
+
+async function getFriends(user, env) {
+  return json(await friendLists(user, env));
+}
+
+async function targetAccount(env, rawHandle) {
+  const handle = cleanHandle(rawHandle);
+  if (!handle) throw new HttpError(400, "Pick a person first.");
+  const row = await env.DB.prepare("SELECT id, handle, name FROM users WHERE handle = ?")
+    .bind(handle)
+    .first();
+  if (!row) throw new HttpError(404, `No Pour account uses @${handle}.`);
+  return row;
+}
+
+async function requestFriend(request, user, env) {
+  if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
+  if (!allow(`friend:${user.id}`, 60, 60 * 60 * 1000)) {
+    throw new HttpError(429, "Too many friend requests. Wait a little and try again.");
+  }
+  const body = await readJson(request, 2048);
+  const target = await targetAccount(env, body.handle);
+  if (target.id === user.id) throw new HttpError(400, "That is your own profile.");
+  const now = Date.now();
+  const existing = await env.DB.prepare(
+    "SELECT requester_id, addressee_id, status FROM friendships WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)",
+  )
+    .bind(user.id, target.id, target.id, user.id)
+    .first();
+  if (existing) {
+    if (existing.status === "accepted") return json({ relationship: "friends" });
+    if (existing.requester_id === user.id) return json({ relationship: "outgoing" });
+    await env.DB.prepare(
+      "UPDATE friendships SET status = 'accepted', updated_at = ? WHERE requester_id = ? AND addressee_id = ?",
+    )
+      .bind(now, target.id, user.id)
+      .run();
+    return json({ relationship: "friends" });
+  }
+  await env.DB.prepare(
+    "INSERT INTO friendships (requester_id, addressee_id, status, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?)",
+  )
+    .bind(user.id, target.id, now, now)
+    .run();
+  return json({ relationship: "outgoing" }, 201);
+}
+
+async function respondFriend(request, user, env) {
+  if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
+  const body = await readJson(request, 2048);
+  const target = await targetAccount(env, body.handle);
+  const row = await env.DB.prepare(
+    "SELECT 1 AS ok FROM friendships WHERE requester_id = ? AND addressee_id = ? AND status = 'pending'",
+  )
+    .bind(target.id, user.id)
+    .first();
+  if (!row) throw new HttpError(404, "That friend request is no longer open.");
+  if (body.accept === true) {
+    await env.DB.prepare(
+      "UPDATE friendships SET status = 'accepted', updated_at = ? WHERE requester_id = ? AND addressee_id = ?",
+    )
+      .bind(Date.now(), target.id, user.id)
+      .run();
+    return json({ relationship: "friends" });
+  }
+  await env.DB.prepare("DELETE FROM friendships WHERE requester_id = ? AND addressee_id = ?")
+    .bind(target.id, user.id)
+    .run();
+  return json({ relationship: "none" });
+}
+
+async function deleteFriend(request, user, env) {
+  if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
+  const body = await readJson(request, 2048);
+  const target = await targetAccount(env, body.handle);
+  await env.DB.prepare(
+    "DELETE FROM friendships WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)",
+  )
+    .bind(user.id, target.id, target.id, user.id)
+    .run();
+  return json({ relationship: "none" });
+}
+
+// Buys one Community shop item. Unlike a recipe, the whole price is a points sink.
+async function buyShopItem(request, user, env) {
+  if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
+  const body = await readJson(request, 2048);
+  const itemId = typeof body.itemId === "string" ? body.itemId.trim().slice(0, 80) : "";
+  if (!Object.prototype.hasOwnProperty.call(SHOP_PRICES, itemId)) {
+    throw new HttpError(400, "That item is not in the shop.");
+  }
+  const price = SHOP_PRICES[itemId];
+  const already = await env.DB.prepare("SELECT 1 AS ok FROM purchases WHERE user_id = ? AND drink_id = ?")
+    .bind(user.id, itemId)
+    .first();
+  if (already) throw new HttpError(409, "You already own this item.");
+  const wallet = await env.DB.prepare("SELECT points FROM wallets WHERE user_id = ?").bind(user.id).first();
+  const balance = Math.max(0, Number(wallet?.points) || 0);
+  if (balance < price) throw new HttpError(400, `You need ${price - balance} more points for this item.`);
+  const now = Date.now();
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO purchases (user_id, drink_id, price, creator_id, created_at) VALUES (?, ?, ?, NULL, ?)",
+      ).bind(user.id, itemId, price, now),
+      env.DB.prepare(
+        "INSERT INTO point_events (id, user_id, amount, reason, created_at) VALUES (?, ?, ?, 'shop', ?)",
+      ).bind(`shop:${user.id}:${itemId}`, user.id, -price, now),
+      env.DB.prepare(
+        "UPDATE wallets SET points = points - ?, updated_at = ? WHERE user_id = ? AND points >= ?",
+      ).bind(price, now, user.id, price),
+    ]);
+  } catch {
+    throw new HttpError(409, "You already own this item.");
+  }
+  return json({ wallet: await walletFor(env, user.id), itemId });
+}
+
 async function assistant(request, user, env) {
   if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
   if (!allow(`ai:${user.id}`, 12, 60 * 1000)) {
@@ -1011,21 +1476,45 @@ async function assistant(request, user, env) {
 
 // Pour Together: a two-player drink race. The server owns the room, the target
 // drink and the times, so neither phone can pick a different game.
-// Pour Together uses the Speed Pour bar: four pourer bottles, four mixers and
-// four garnishes. Every race shows all twelve items, in bar order.
+// Pour Together uses the Speed Pour core bar: bottles, mixers and garnishes.
+// Every race shows all the shelves, in bar order.
 const TOGETHER_BAR = [
   { name: "Vodka", color: "#D8ECF2" },
   { name: "Gin", color: "#BFE4D2" },
   { name: "Whiskey", color: "#D49233" },
   { name: "Rum", color: "#BC6A2D" },
+  { name: "Bourbon", color: "#C07A2E" },
+  { name: "Tequila", color: "#DED19A" },
+  { name: "Brandy", color: "#A95E36" },
+  { name: "Triple sec", color: "#E0A82E" },
+  { name: "Campari", color: "#CE2E3B" },
+  { name: "Sweet verm.", color: "#8E3D43" },
+  { name: "Dry verm.", color: "#D7D2A5" },
+  { name: "Aperol", color: "#E97531" },
+  { name: "Prosecco", color: "#E6DCA8" },
+  { name: "Coffee liq.", color: "#684331" },
   { name: "Cola", color: "#45271B" },
   { name: "Tonic", color: "#CFEDE7" },
   { name: "Orange", color: "#F2A030" },
   { name: "Lime", color: "#B3CD4E" },
+  { name: "Soda", color: "#D4EEF5" },
+  { name: "Ginger beer", color: "#C98E3B" },
+  { name: "Cranberry", color: "#B92E4A" },
+  { name: "Lemon", color: "#F6E36B" },
+  { name: "Simple syrup", color: "#E9D7A5" },
+  { name: "Bitters", color: "#7A3929" },
+  { name: "Grenadine", color: "#C8203A" },
+  { name: "Pineapple", color: "#F4D35E" },
+  { name: "Coconut", color: "#EFE5C9" },
+  { name: "Espresso", color: "#513629" },
   { name: "Lime wedge", color: "#6FAF3E" },
   { name: "Mint", color: "#37975F" },
   { name: "Cherry", color: "#C22C43" },
   { name: "Orange peel", color: "#EC8125" },
+  { name: "Lemon wedge", color: "#E8CF46" },
+  { name: "Olive", color: "#7C8F4D" },
+  { name: "Salt", color: "#F3F0E3" },
+  { name: "Sugar", color: "#F4E6B0" },
 ];
 const TOGETHER_ITEM = Object.fromEntries(TOGETHER_BAR.map((item) => [item.name, item]));
 const togetherIngredient = (name) => ({ name, color: TOGETHER_ITEM[name].color });
@@ -1062,7 +1551,83 @@ const TOGETHER_TARGETS = [
   togetherDrink("Jug & Tonic", "Jug", [["Gin", 2], ["Tonic", 3], ["Lime", 1], ["Lime wedge", 1]]),
   togetherDrink("Whiskey Jug", "Jug", [["Whiskey", 2], ["Cola", 3], ["Cherry", 1], ["Orange peel", 1]]),
   togetherDrink("Sunset Jug", "Jug", [["Vodka", 2], ["Orange", 2], ["Lime", 1], ["Tonic", 1], ["Mint", 1]]),
+  // Classic cocktails from the core bar.
+  togetherDrink("Margarita", "Highball glass", [["Tequila", 1], ["Triple sec", 1], ["Lime", 1], ["Salt", 1]]),
+  togetherDrink("Mojito", "Tall glass", [["Rum", 1], ["Lime", 1], ["Simple syrup", 1], ["Mint", 1], ["Soda", 1]]),
+  togetherDrink("Old Fashioned", "Rocks glass", [["Bourbon", 1], ["Simple syrup", 1], ["Bitters", 1]]),
+  togetherDrink("Negroni", "Rocks glass", [["Gin", 1], ["Campari", 1], ["Sweet verm.", 1]]),
+  togetherDrink("Dry Martini", "Rocks glass", [["Gin", 1], ["Dry verm.", 1], ["Olive", 1]]),
+  togetherDrink("Manhattan", "Rocks glass", [["Bourbon", 1], ["Sweet verm.", 1], ["Bitters", 1]]),
+  togetherDrink("Daiquiri", "Rocks glass", [["Rum", 1], ["Lime", 1], ["Simple syrup", 1]]),
+  togetherDrink("Whiskey Sour", "Rocks glass", [["Bourbon", 1], ["Lemon", 1], ["Simple syrup", 1]]),
+  togetherDrink("Cosmopolitan", "Highball glass", [["Vodka", 1], ["Triple sec", 1], ["Cranberry", 1], ["Lime", 1]]),
+  togetherDrink("Moscow Mule", "Rocks glass", [["Vodka", 1], ["Ginger beer", 1], ["Lime", 1]]),
+  togetherDrink("Sidecar", "Rocks glass", [["Brandy", 1], ["Triple sec", 1], ["Lemon", 1]]),
+  togetherDrink("Aperol Spritz", "Highball glass", [["Prosecco", 1], ["Aperol", 1], ["Soda", 1], ["Orange peel", 1]]),
+  togetherDrink("Tequila Sunrise", "Highball glass", [["Tequila", 1], ["Orange", 2], ["Grenadine", 1]]),
+  togetherDrink("Pina Colada", "Tall glass", [["Rum", 2], ["Pineapple", 2], ["Coconut", 1]]),
+  togetherDrink("Tom Collins", "Tall glass", [["Gin", 1], ["Lemon", 1], ["Simple syrup", 1], ["Soda", 1], ["Lemon wedge", 1]]),
+  togetherDrink("Lemon Drop", "Highball glass", [["Vodka", 1], ["Lemon", 1], ["Simple syrup", 1], ["Sugar", 1]]),
+  togetherDrink("Espresso Martini", "Highball glass", [["Vodka", 1], ["Coffee liq.", 1], ["Espresso", 1], ["Simple syrup", 1]]),
+  // Bar-scatter drinks: their ingredients sit far apart on the shelves.
+  togetherDrink("Coffee Kick", "Shot glass", [["Coffee liq.", 1], ["Espresso", 1]]),
+  togetherDrink("Campari Soda", "Rocks glass", [["Campari", 1], ["Soda", 1], ["Orange peel", 1]]),
+  togetherDrink("Coffee Colada", "Highball glass", [["Rum", 1], ["Coffee liq.", 1], ["Pineapple", 1], ["Coconut", 1]]),
+  togetherDrink("Espresso Tonic", "Highball glass", [["Gin", 1], ["Coffee liq.", 1], ["Espresso", 1], ["Tonic", 1]]),
+  togetherDrink("Pineapple Spritz", "Highball glass", [["Prosecco", 1], ["Aperol", 1], ["Pineapple", 1], ["Soda", 1]]),
+  togetherDrink("Pineapple Margarita", "Tall glass", [["Tequila", 1], ["Triple sec", 1], ["Lime", 1], ["Pineapple", 1], ["Salt", 1]]),
+  togetherDrink("Coconut Hurricane", "Jug", [["Rum", 2], ["Brandy", 1], ["Pineapple", 2], ["Coconut", 1], ["Grenadine", 1]]),
+  togetherDrink("Prosecco Punch", "Jug", [["Prosecco", 2], ["Brandy", 1], ["Pineapple", 2], ["Grenadine", 1], ["Lemon wedge", 1]]),
 ];
+
+// The server weights the order book the same way as the client: drinks with
+// ingredients far apart on the shelves come up more often, and each order
+// changes the glass and base spirit from the last one when it can.
+const TOGETHER_SHELVES = [
+  TOGETHER_BAR.slice(0, 14),
+  TOGETHER_BAR.slice(14, 28),
+  TOGETHER_BAR.slice(28),
+];
+const TOGETHER_SHELF_SPOT = new Map();
+TOGETHER_SHELVES.forEach((shelf, shelfIndex) => {
+  shelf.forEach((item, position) => TOGETHER_SHELF_SPOT.set(item.name, { shelfIndex, position }));
+});
+const TOGETHER_SPIRITS = new Set(TOGETHER_SHELVES[0].map((item) => item.name));
+function togetherTargetSpread(target) {
+  const far = [-1, -1, -1];
+  for (const part of target.ingredients) {
+    const spot = TOGETHER_SHELF_SPOT.get(part.name);
+    if (spot) far[spot.shelfIndex] = Math.max(far[spot.shelfIndex], spot.position);
+  }
+  return far.reduce((sum, position) => sum + Math.max(0, position), 0);
+}
+function togetherTargetSpirit(target) {
+  return target.ingredients.find((part) => TOGETHER_SPIRITS.has(part.name))?.name || "";
+}
+const TOGETHER_TARGET_WEIGHTS = new Map(
+  TOGETHER_TARGETS.map((target) => [target.name, 1 + togetherTargetSpread(target) / 4]),
+);
+const TOGETHER_TARGET_BY_NAME = new Map(TOGETHER_TARGETS.map((target) => [target.name, target]));
+function togetherPickTarget(previousName = "") {
+  const previous = previousName ? TOGETHER_TARGET_BY_NAME.get(previousName) : null;
+  let pool = TOGETHER_TARGETS.filter((target) => target.name !== previousName);
+  if (previous) {
+    const differentGlass = pool.filter((target) => target.glass !== previous.glass);
+    if (differentGlass.length) pool = differentGlass;
+    const previousSpirit = togetherTargetSpirit(previous);
+    const differentSpirit = pool.filter((target) => togetherTargetSpirit(target) !== previousSpirit);
+    if (previousSpirit && differentSpirit.length) pool = differentSpirit;
+  }
+  if (!pool.length) pool = TOGETHER_TARGETS;
+  let total = 0;
+  for (const target of pool) total += TOGETHER_TARGET_WEIGHTS.get(target.name) || 1;
+  let roll = Math.random() * total;
+  for (const target of pool) {
+    roll -= TOGETHER_TARGET_WEIGHTS.get(target.name) || 1;
+    if (roll < 0) return target;
+  }
+  return pool[pool.length - 1];
+}
 // One-minute live score rush. Keep these in step with src/lib/game-rules.ts.
 const TOGETHER_PENALTY_MS = 3000;
 const TOGETHER_RACE_MS = 60000;
@@ -1382,14 +1947,15 @@ async function startTogether(request, user, env) {
     throw new HttpError(429, "Take a short break, then start again.");
   }
   await togetherAwardScores(env, row);
-  // Shuffle the order book for this round: 42 drinks are more than a minute
-  // can use, so neither player runs out of orders.
-  const pool = TOGETHER_TARGETS.map((drink) => drink);
-  for (let at = pool.length - 1; at > 0; at -= 1) {
-    const swap = Math.floor(Math.random() * (at + 1));
-    [pool[at], pool[swap]] = [pool[swap], pool[at]];
+  // Build the order run for this round: far-scattered drinks come up more
+  // often, and 42 drinks are more than a minute can use.
+  const targets = [];
+  let previousName = "";
+  for (let index = 0; index < TOGETHER_RUN_TARGETS; index += 1) {
+    const target = togetherPickTarget(previousName);
+    targets.push(target);
+    previousName = target.name;
   }
-  const targets = Array.from({ length: TOGETHER_RUN_TARGETS }, (_, index) => pool[index % pool.length]);
   await env.DB.prepare(
     `UPDATE together_rooms SET target = ?, start_at = ?, host_ms = NULL, guest_ms = NULL,
        host_left = 0, guest_left = 0, host_score = 0, guest_score = 0,
@@ -1697,6 +2263,11 @@ async function api(request, env, url) {
     return resetPassword(request, env);
   }
 
+  if (path === "/api/users" && method === "GET") return listUsers(request, env, url);
+  if (path.startsWith("/api/users/") && method === "GET") {
+    return getUserProfile(request, env, decodeURIComponent(path.slice("/api/users/".length)));
+  }
+
   if (path === "/api/community" && method === "GET") return getCommunity(env);
   if (path === "/api/community" && method === "POST") {
     const user = await currentUser(request, env);
@@ -1710,6 +2281,34 @@ async function api(request, env, url) {
   }
 
   const user = await currentUser(request, env);
+  if (path === "/api/profile" && method === "GET") {
+    if (!user) throw new HttpError(401, "Sign in to see your profile.");
+    return getMyProfile(user, env);
+  }
+  if (path === "/api/profile" && method === "PUT") {
+    if (!user) throw new HttpError(401, "Sign in to save your profile.");
+    return putMyProfile(request, user, env);
+  }
+  if (path === "/api/friends" && method === "GET") {
+    if (!user) throw new HttpError(401, "Sign in to see your friends.");
+    return getFriends(user, env);
+  }
+  if (path === "/api/friends/request" && method === "POST") {
+    if (!user) throw new HttpError(401, "Sign in to add friends.");
+    return requestFriend(request, user, env);
+  }
+  if (path === "/api/friends/respond" && method === "POST") {
+    if (!user) throw new HttpError(401, "Sign in to answer friend requests.");
+    return respondFriend(request, user, env);
+  }
+  if (path === "/api/friends/remove" && method === "POST") {
+    if (!user) throw new HttpError(401, "Sign in to change your friends.");
+    return deleteFriend(request, user, env);
+  }
+  if (path === "/api/shop/buy" && method === "POST") {
+    if (!user) throw new HttpError(401, "Sign in to buy from the shop.");
+    return buyShopItem(request, user, env);
+  }
   if (path === "/api/state" && method === "GET") {
     if (!user) throw new HttpError(401, "Sign in to load your drinks.");
     return getState(user, env);

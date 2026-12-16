@@ -1,9 +1,12 @@
 import { useId } from "react";
 
-import { glassById, liquidClipPath, type GlassId } from "@/lib/glasses";
+import { glassById, liquidClipPath, type Glass, type GlassId } from "@/lib/glasses";
+import type { ItemId } from "@/lib/speed-pour";
 import type { TogetherIngredient } from "@/lib/together";
+import { GarnishGlyph } from "../../../game/art";
 import { BarBackdrop } from "../../../game/RivalScene";
 import { GlassOutline, glassStyle } from "./GlassShape";
+import { garnishIdFor } from "./TogetherBar";
 
 function glassIdFor(name: string | undefined): GlassId {
   const wanted = name ?? "";
@@ -13,6 +16,31 @@ function glassIdFor(name: string | undefined): GlassId {
   if (/rocks|lowball|old/i.test(wanted)) return "rocks";
   if (/tall/i.test(wanted)) return "tall";
   return "highball";
+}
+
+/** Where a garnish sits on the glass, as percentages of the glass box. */
+function garnishSpot(id: ItemId, shape: Glass): { left: number; top: number } {
+  const wide = shape.id === "dispenser";
+  switch (id) {
+    case "lime_wedge":
+      return { left: wide ? 66 : 76, top: shape.rim - 3 };
+    case "mint":
+      return { left: wide ? 48 : 50, top: shape.rim + 10 };
+    case "cherry":
+      return { left: wide ? 53 : 56, top: shape.rim + 16 };
+    case "orange_peel":
+      return { left: wide ? 36 : 22, top: shape.rim + 2 };
+    case "lemon_wedge":
+      return { left: wide ? 66 : 76, top: shape.rim - 3 };
+    case "olive":
+      return { left: wide ? 48 : 50, top: shape.rim + 10 };
+    case "salt":
+      return { left: wide ? 34 : 22, top: shape.rim + 2 };
+    case "sugar":
+      return { left: wide ? 66 : 78, top: shape.rim + 2 };
+    default:
+      return { left: 50, top: shape.rim };
+  }
 }
 
 /** A small glass that fills as its player taps, set on the Speed Pour bar. */
@@ -39,7 +67,13 @@ export function LiveGlass({
 }) {
   const id = glassIdFor(glass);
   const shape = glassById(id);
-  const fill = Math.min(100, (picks.length / Math.max(1, total)) * 100);
+  // Garnishes sit on or in the glass; they never fill a liquid layer.
+  const garnishes = picks.flatMap((pick) => {
+    const garnish = garnishIdFor(pick.name);
+    return garnish ? [{ pick, garnish }] : [];
+  });
+  const liquids = picks.filter((pick) => !garnishIdFor(pick.name));
+  const fill = Math.min(100, (liquids.length / Math.max(1, total)) * 100);
   // Each glass needs its own clip, because both glasses show different bowls.
   const clipId = `together-liquid-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const liquidClip = liquidClipPath(shape);
@@ -90,13 +124,28 @@ export function LiveGlass({
               }}
             >
               <div className="together-pour" style={{ height: `${fill}%` }}>
-                {/* The first pick is the bottom layer, so the glass builds in order. */}
-                {picks.map((pick, index) => (
+                {/* The first liquid pick is the bottom layer, so the glass builds in order. */}
+                {liquids.map((pick, index) => (
                   <span key={`${pick.name}-${index}`} style={{ background: pick.color }} />
                 ))}
               </div>
             </div>
             <GlassOutline glass={id} part="line" className="together-outline" />
+            {garnishes.map(({ pick, garnish }, index) => {
+              const spot = garnishSpot(garnish, shape);
+              return (
+                <svg
+                  key={`${pick.name}-${index}`}
+                  className="together-garnish"
+                  data-garnish={garnish}
+                  viewBox="0 0 60 54"
+                  aria-hidden="true"
+                  style={{ left: `${spot.left}%`, top: `${spot.top}%` }}
+                >
+                  <GarnishGlyph id={garnish} />
+                </svg>
+              );
+            })}
           </div>
         </div>
       </div>

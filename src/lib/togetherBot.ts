@@ -1,7 +1,7 @@
 // The Pour Together robot: a solo race that runs on this phone. It needs no
 // second player, no room code and no network. The rules match the online race:
 // four ingredients in order and 1.5 s for each wrong tap. Every drink uses the
-// same twelve bar items as Speed Pour, so both games share one bar.
+// same core bar as Speed Pour, so both games share one bar.
 
 import { BAR_BY_ID, type ItemId } from "./speed-pour";
 import { TOGETHER_PENALTY_MS, type TogetherIngredient, type TogetherTarget } from "./together";
@@ -55,6 +55,51 @@ export const BOT_TARGETS: TogetherTarget[] = [
     name: "Rum & Cola",
     glass: "Rocks glass",
     ingredients: [bar("rum"), bar("cola"), bar("mint"), bar("orange_peel")],
+  },
+  {
+    name: "Margarita",
+    glass: "Coupe glass",
+    ingredients: [bar("tequila"), bar("triple_sec"), bar("lime"), bar("salt")],
+  },
+  {
+    name: "Old Fashioned",
+    glass: "Rocks glass",
+    ingredients: [bar("bourbon"), bar("simple_syrup"), bar("bitters"), bar("orange_peel")],
+  },
+  {
+    name: "Cosmopolitan",
+    glass: "Martini glass",
+    ingredients: [bar("vodka"), bar("triple_sec"), bar("cranberry"), bar("lime")],
+  },
+  {
+    name: "Aperol Spritz",
+    glass: "Highball glass",
+    ingredients: [bar("prosecco"), bar("aperol"), bar("soda"), bar("orange_peel")],
+  },
+  {
+    name: "Tom Collins",
+    glass: "Highball glass",
+    ingredients: [bar("gin"), bar("lemon"), bar("simple_syrup"), bar("soda")],
+  },
+  {
+    name: "Espresso Martini",
+    glass: "Martini glass",
+    ingredients: [bar("vodka"), bar("coffee_liqueur"), bar("espresso"), bar("simple_syrup")],
+  },
+  {
+    name: "Coffee Colada",
+    glass: "Highball glass",
+    ingredients: [bar("rum"), bar("coffee_liqueur"), bar("pineapple"), bar("coconut")],
+  },
+  {
+    name: "Espresso Tonic",
+    glass: "Highball glass",
+    ingredients: [bar("gin"), bar("coffee_liqueur"), bar("espresso"), bar("tonic")],
+  },
+  {
+    name: "Pineapple Spritz",
+    glass: "Highball glass",
+    ingredients: [bar("prosecco"), bar("aperol"), bar("pineapple"), bar("soda")],
   },
 ];
 

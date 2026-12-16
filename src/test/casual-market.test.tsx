@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PourApp } from "@/components/pour/PourApp";
 import { POINTS } from "@/lib/points";
+import { DRINKS, orderWeight } from "@/lib/speed-pour";
 import { seedCommunity } from "./community-fixture";
 
 beforeEach(() => {
@@ -21,6 +22,19 @@ const renderApp = () =>
   render(
     <PourApp drinkId="" filter="all" onPick={() => {}} onHome={() => {}} onFilter={() => {}} />,
   );
+
+// Pick Whiskey Cherry from the weighted order book for the full bar.
+const pickWhiskeyCherry = () => {
+  const index = DRINKS.findIndex((drink) => drink.id === "whiskey-cherry");
+  let before = 0;
+  let total = 0;
+  DRINKS.forEach((drink, at) => {
+    const weight = orderWeight(drink);
+    if (at < index) before += weight;
+    total += weight;
+  });
+  vi.spyOn(Math, "random").mockReturnValue((before + orderWeight(DRINKS[index]!) / 2) / total);
+};
 
 const openTogether = () => {
   fireEvent.click(screen.getAllByRole("button", { name: "Pour Together" })[0]!);
@@ -232,7 +246,7 @@ describe("casual pour", () => {
   it("charges time and points for a wrong casual tap, and drops the perfect bonus", () => {
     vi.useFakeTimers();
     // Whiskey Cherry is the fifth order book drink: two whiskeys and a cherry.
-    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    pickWhiskeyCherry();
     renderApp();
     startCasual();
 
@@ -270,7 +284,7 @@ describe("casual pour", () => {
 
   it("counts an overpour as a mistake and dumps the glass", () => {
     vi.useFakeTimers();
-    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    pickWhiskeyCherry();
     renderApp();
     startCasual();
 
@@ -289,7 +303,7 @@ describe("casual pour", () => {
 
   it("counts serving early as an underpour mistake", () => {
     vi.useFakeTimers();
-    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    pickWhiskeyCherry();
     renderApp();
     startCasual();
 
@@ -307,7 +321,7 @@ describe("casual pour", () => {
   it("keeps a repeated bottle live until its second tap", () => {
     vi.useFakeTimers();
     // Whiskey Cherry is the fifth order book drink: two whiskeys and a cherry.
-    vi.spyOn(Math, "random").mockReturnValue(0.2);
+    pickWhiskeyCherry();
     renderApp();
     startCasual();
 

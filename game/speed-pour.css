@@ -133,15 +133,6 @@
   gap: 6px;
 }
 
-.sp-order-no {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(233, 223, 207, 0.62);
-  white-space: nowrap;
-}
-
 .sp-clock {
   min-width: 50px;
   text-align: center;
@@ -406,6 +397,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  height: 40px;
 }
 
 .sp-avatar {
@@ -431,10 +423,13 @@
 
 .sp-ticket-drink {
   margin: 1px 0 0;
+  overflow: hidden;
   font-size: clamp(19px, 5.4vw, 23px);
   line-height: 1.04;
   font-weight: 800;
   letter-spacing: -0.015em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: #2a190f;
 }
 
@@ -467,14 +462,18 @@
 .sp-chips {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: 5px;
+  height: 53px;
   margin-top: 8px;
   padding-top: 8px;
+  overflow: hidden;
   border-top: 1px dashed rgba(42, 25, 15, 0.3);
 }
 
 .sp-chip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 5px;
   padding: 3px 7px 3px 6px;
@@ -529,12 +528,6 @@
   position: relative;
   flex: none;
   height: var(--sp-stage-h);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 14px 10px 6px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   overflow: hidden;
@@ -542,6 +535,16 @@
   box-shadow:
     0 14px 28px rgba(0, 0, 0, 0.38),
     inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+/* The scene fills the stage behind the labels. It is a size container so the
+   glass can lock to the counter top at every stage size and crop. */
+.sp-stage-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  container-type: size;
+  pointer-events: none;
 }
 
 /* The player's stage uses the same bar room as the rival's panel. */
@@ -594,6 +597,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The glass base sits at y = 100 on the 360 by 126 bar scene: on the counter
+   top strip, between its back edge (96) and front edge (104). The scene uses
+   "slice", so the same point is found from the larger of its width and height
+   scale. 37 = 100 - 63 (the scene centre). */
+.sp-glass-slot {
+  position: absolute;
+  left: 50%;
+  top: 79.37%;
+  z-index: 1;
+  transform: translate(-50%, -100%);
+}
+
+@supports (top: 1cqw) {
+  .sp-glass-slot {
+    top: calc(50% + max(10.278cqw, 29.365cqh));
+  }
+}
+
 .sp-glass-wrap {
   --gh: var(--sp-jug);
   --rim: 0.1;
@@ -603,6 +624,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  width: max-content;
   z-index: 1;
   transition: height 0.2s ease;
 }
@@ -636,9 +658,9 @@
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -5px;
-  width: calc(100% + 34px);
-  height: 11px;
+  bottom: -3px;
+  width: calc(100% + 26px);
+  height: 8px;
   transform: translateX(-50%);
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
@@ -683,16 +705,21 @@
 }
 
 .sp-stage-note {
-  position: relative;
-  z-index: 2;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
   margin: 0;
   height: 15px;
   line-height: 15px;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  text-align: center;
   color: rgba(236, 226, 210, 0.55);
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .sp-stage-note.warn {
@@ -701,20 +728,22 @@
 }
 
 .sp-early {
-  flex: none;
-  position: relative;
-  z-index: 3;
-  align-self: center;
-  margin: 2px 0 4px;
-  padding: 6px 14px;
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  z-index: 4;
+  margin: 0;
+  padding: 5px 12px;
   border: 1px solid rgba(231, 182, 95, 0.55);
   border-radius: 999px;
   background: rgba(231, 182, 95, 0.12);
   color: #f4d79d;
   font: inherit;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
+  backdrop-filter: blur(4px);
 }
 
 .sp-early:hover,
@@ -728,30 +757,32 @@
   padding-top: 3px;
 }
 
+/* Each shelf holds the full core bar. Four bottles show at rest and the next
+   one peeks in from the right: swipe sideways, or use the mouse wheel. */
 .sp-row {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: end;
+  display: flex;
+  align-items: flex-end;
   gap: 0 2px;
   padding: 1px 0 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  background: linear-gradient(180deg, rgba(231, 182, 110, 0.26), rgba(120, 75, 38, 0.1)) 0 100% / 100% 2px
+    no-repeat;
 }
 
-.sp-row::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(231, 182, 110, 0.26), rgba(120, 75, 38, 0.1));
-  pointer-events: none;
+.sp-row::-webkit-scrollbar {
+  display: none;
 }
 
 .sp-item {
   appearance: none;
   -webkit-appearance: none;
+  position: relative;
   margin: 0;
   border: 0;
   background: transparent;
@@ -759,8 +790,10 @@
   flex-direction: column;
   align-items: center;
   gap: 1px;
+  flex: 0 0 calc((100% - 8px) / 4.5);
   min-width: 0;
   padding: 2px 0 3px;
+  scroll-snap-align: start;
   border-radius: 14px;
   cursor: pointer;
   user-select: none;
@@ -831,6 +864,47 @@
   pointer-events: none;
 }
 
+/* How many pours a repeated item needs, with the same badge as Pour Together. */
+.sp-item-need,
+.sp-item-done {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.sp-item-need {
+  background: #e7b65f;
+  color: #2a190f;
+}
+
+.sp-item-done {
+  width: 18px;
+  padding: 0;
+  background: var(--sp-you);
+  color: #06251c;
+}
+
+.sp-item.part {
+  background: rgba(231, 182, 95, 0.1);
+}
+
+.sp-item.done {
+  opacity: 0.36;
+}
+
 .sp-item.is-pouring .sp-art {
   animation-duration: 280ms;
   animation-timing-function: cubic-bezier(0.3, 0.7, 0.3, 1);
@@ -838,13 +912,11 @@
   transform-origin: 50% 92%;
 }
 
-.sp-row .sp-item:nth-child(1).is-pouring .sp-art,
-.sp-row .sp-item:nth-child(2).is-pouring .sp-art {
+.sp-row .sp-item:nth-child(odd).is-pouring .sp-art {
   animation-name: sp-tilt-r;
 }
 
-.sp-row .sp-item:nth-child(3).is-pouring .sp-art,
-.sp-row .sp-item:nth-child(4).is-pouring .sp-art {
+.sp-row .sp-item:nth-child(even).is-pouring .sp-art {
   animation-name: sp-tilt-l;
 }
 
@@ -854,6 +926,12 @@
   transform-box: fill-box;
   transform-origin: bottom;
   animation: sp-layer 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.sp-garnish {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sp-garnish-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
 /* Rival scene motion (SVG groups) */
@@ -1404,6 +1482,17 @@
   }
 }
 
+@keyframes sp-garnish-pop {
+  from {
+    transform: scale(0.35) rotate(-12deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
 @keyframes sp-stream {
   0% {
     transform: scaleY(0.15);
@@ -1575,7 +1664,7 @@
   }
 }
 
-@media (max-height: 740px) {
+@media (max-height: 760px) {
   .sp-frame {
     --sp-rival-h: clamp(92px, 15svh, 112px);
     --sp-shot: 36px;
@@ -1606,6 +1695,7 @@
 
   .sp-ticket-head {
     gap: 8px;
+    height: 36px;
   }
 
   .sp-ticket-drink {
@@ -1613,6 +1703,7 @@
   }
 
   .sp-chips {
+    height: 49px;
     margin-top: 6px;
     padding-top: 6px;
     gap: 4px;
@@ -1623,12 +1714,14 @@
     font-size: 11px;
   }
 
-  .sp-stage {
-    padding: 15px 8px 4px;
-  }
-
   .sp-station {
     padding-top: 5px;
+  }
+
+  .sp-early {
+    right: 7px;
+    bottom: 3px;
+    padding: 4px 10px;
   }
 
   .sp-item-name {
@@ -1673,6 +1766,113 @@
   .sp-start {
     padding: 11px 14px;
     font-size: 15px;
+  }
+}
+
+@media (max-height: 680px) {
+  .sp-frame {
+    --sp-rival-h: clamp(80px, 13svh, 96px);
+    --sp-shot: 34px;
+    --sp-rocks: 40px;
+    --sp-highball: 50px;
+    --sp-tall: 58px;
+    --sp-jug: 68px;
+    --sp-stage-h: calc(var(--sp-jug) + 36px);
+    --sp-art-spirit: 70px;
+    --sp-art-mixer: 54px;
+    --sp-art-garnish: 30px;
+    --sp-ticket-glass-h: 24px;
+  }
+}
+
+@media (max-height: 600px) {
+  .sp-frame {
+    --sp-rival-h: 72px;
+    --sp-shot: 32px;
+    --sp-rocks: 38px;
+    --sp-highball: 46px;
+    --sp-tall: 54px;
+    --sp-jug: 62px;
+    --sp-stage-h: calc(var(--sp-jug) + 40px);
+    --sp-art-spirit: 64px;
+    --sp-art-mixer: 48px;
+    --sp-art-garnish: 28px;
+    --sp-ticket-glass-h: 22px;
+  }
+
+  .sp-top {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .sp-scorebar {
+    min-height: 18px;
+    margin: 2px 6px 3px;
+  }
+
+  .sp-ticket {
+    padding: 6px 10px 7px;
+  }
+
+  .sp-ticket-head {
+    height: 32px;
+  }
+
+  .sp-ticket-drink {
+    font-size: 17px;
+  }
+
+  .sp-chips {
+    height: 47px;
+    margin-top: 4px;
+    padding-top: 5px;
+    gap: 3px;
+  }
+
+  .sp-chip {
+    padding: 2px 5px 2px 4px;
+    font-size: 10px;
+  }
+
+  .sp-station {
+    padding-top: 3px;
+  }
+
+  .sp-item-name {
+    font-size: 9.5px;
+  }
+
+  .sp-stage-note {
+    height: 13px;
+    line-height: 13px;
+    font-size: 9.5px;
+  }
+
+  .sp-early {
+    right: 7px;
+    bottom: 2px;
+    padding: 3px 9px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 430px) {
+  .sp-top-meta {
+    gap: 5px;
+  }
+
+  .sp-brand {
+    gap: 5px;
+    font-size: 13.5px;
+  }
+
+  .sp-brand em {
+    padding: 2px 4px;
+    font-size: 8px;
+  }
+
+  .sp-exit span {
+    display: none;
   }
 }
 
@@ -1744,11 +1944,6 @@
     display: none;
   }
 
-  .sp-order-no {
-    font-size: 9px;
-    letter-spacing: 0.04em;
-  }
-
   .sp-clock {
     min-width: 44px;
     padding: 3px 5px;
@@ -1776,6 +1971,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sp-layer,
+  .sp-garnish,
   .sp-stream,
   .sp-callout,
   .sp-result,

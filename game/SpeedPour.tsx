@@ -1,7 +1,7 @@
 // Speed Pour: the screen for the bar-rush playtest. The rules live in
 // src/lib/speed-pour.ts; this file draws the game and runs the clock.
 
-import { useEffect, useReducer, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useReducer, useRef, useState, type MouseEvent, type WheelEvent } from "react";
 
 import "./speed-pour.css";
 
@@ -23,23 +23,28 @@ import {
 import { newEventId } from "@/lib/points";
 import {
   BAR_BY_ID,
+  BOT_PACE_DRINKS,
+  BOT_PACE_MAX,
+  BOT_PACE_START,
   GAME_GLASSES,
   barItemsIn,
   botGlassAt,
   botJustDumped,
+  botPaceFromDrinks,
   defaultWin,
   formatSeconds,
   isComplete,
   makeOrderRun,
   orderPours,
   pickRivalName,
-  planBot,
+  planBotForPace,
   recipeChips,
   totalPours,
   type BarItem,
   type BotPlan,
   type GlassKey,
   type ItemId,
+  type RecipeChip,
   type ShiftOrder,
   type Side,
 } from "@/lib/speed-pour";
@@ -89,6 +94,8 @@ type Play = {
   /** Mistakes on the current drink, for the clean-pour bonus. */
   orderMistakes: number;
   plan: BotPlan;
+  /** Player pace for each of the first three rounds, in ms per pour. */
+  paceSamples: number[];
   results: RoundResult[];
   /** Set when a player leaves early: the other side wins by default. */
   forfeit: Side | null;
@@ -130,21 +137,37 @@ function newPlay(shift: ShiftOrder[], plan: BotPlan, now: number): Play {
     roundPenaltyMs: 0,
     orderMistakes: 0,
     plan,
+    paceSamples: [],
     results: [],
     forfeit: null,
     pausedAt: null,
   };
 }
 
+/** The player's pace for this round, in milliseconds per pour. */
+function playerPaceForRound(play: Play, order: ShiftOrder, winner: Winner, ms: number): number {
+  if (winner === "you") return Math.max(1, ms) / Math.max(1, totalPours(order));
+  // The rival served first: use the player's progress as a lower-bound pace.
+  const done = recipeChips(order, play.youPours).reduce((sum, chip) => sum + chip.done, 0);
+  if (done > 0) return Math.max(1, play.plan.serveAt) / done;
+  // The player had not poured a correct item yet: treat this round as slow.
+  return BOT_PACE_MAX;
+}
+
 function finishedRound(play: Play, order: ShiftOrder, winner: Winner, ms: number): Play {
   const youPoints = winner === "you" ? pointsForDrink(play.orderMistakes) : 0;
   const rivalPoints = winner === "rival" ? DRINK_POINTS : 0;
+  const paceSamples =
+    play.paceSamples.length >= BOT_PACE_DRINKS
+      ? play.paceSamples
+      : [...play.paceSamples, playerPaceForRound(play, order, winner, ms)];
   return {
     ...play,
     winner,
     winMs: ms,
     you: play.you + youPoints,
     rival: play.rival + rivalPoints,
+    paceSamples,
     results: [
       ...play.results,
       {
@@ -327,7 +350,7 @@ export function SpeedPour({
   const [askExit, setAskExit] = useState(false);
   // The player's picture is picked in the Pour profile panel; both share one saved pick.
   const [profileIcon] = useState<ProfileIconId>(() => loadProfileIcon());
-  const [rivalIcon, setRivalIcon] = useState<ProfileIconId>("landlady");
+  const [rivalIcon, setRivalIcon] = useState<ProfileIconId>("crown");
   const [rivalName, setRivalName] = useState<string>(() => pickRivalName());
   const pulseCount = useRef(0);
   const roundId = useRef("");
@@ -377,10 +400,14 @@ export function SpeedPour({
   // Hold the callout for a beat, then bring in the next order (or the result).
   useEffect(() => {
     if (!playing || !play || !winner || paused) return;
-    // Each order the rival gets a level harder: order 1 is easy, then hard at order 5.
-    const nextRound = play.index + 2;
+    // The first three rounds set the rival's pace for the rest of the minute.
+    const pace = botPaceFromDrinks(play.paceSamples) ?? BOT_PACE_START;
     const timer = window.setTimeout(() => {
-      dispatch({ type: "advance", now: Date.now(), plan: nextOrder ? planBot(nextOrder, Math.random, nextRound) : null });
+      dispatch({
+        type: "advance",
+        now: Date.now(),
+        plan: nextOrder ? planBotForPace(nextOrder, pace, Math.random) : null,
+      });
     }, 900);
     return () => window.clearTimeout(timer);
   }, [playing, winner, nextOrder, paused]);
@@ -420,13 +447,13 @@ export function SpeedPour({
     const at = Date.now();
     // The rival takes a different name and profile icon for every new round.
     const pool = PROFILE_ICONS.filter((icon) => icon.id !== profileIcon);
-    setRivalIcon(pool[Math.floor(Math.random() * pool.length)]?.id ?? "landlady");
+    setRivalIcon(pool[Math.floor(Math.random() * pool.length)]?.id ?? "crown");
     setRivalName(pickRivalName());
     setNow(at);
     setPulse(null);
     roundId.current = newEventId("robot-round");
     awardedRound.current = null;
-    dispatch({ type: "start", shift, plan: planBot(shift[0]!, Math.random, 1), now: at });
+    dispatch({ type: "start", shift, plan: planBotForPace(shift[0]!, BOT_PACE_START, Math.random), now: at });
   }
 
   function pour(item: ItemId) {
@@ -574,7 +601,7 @@ export function SpeedPour({
 /* ---------------------------------------------------------------------- intro */
 
 function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (event: MouseEvent<HTMLAnchorElement>) => void }) {
-  const spirits = barItemsIn("spirit");
+  const spirits = barItemsIn("spirit").slice(0, 4);
   return (
     <section className="sp-intro" aria-labelledby="sp-intro-title">
       <header className="sp-intro-brand">
@@ -630,7 +657,7 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
         </li>
         <li>
           <b>5</b>
-          <span>Serve more points than the robot in 60 seconds. The robot gets faster each drink. Leave early and it wins by default.</span>
+          <span>Serve more points than the robot in 60 seconds. The robot matches your pace after your first three drinks. Leave early and it wins by default.</span>
         </li>
       </ol>
 
@@ -638,7 +665,8 @@ function Intro({ onStart, onExitClick }: { onStart: () => void; onExitClick: (ev
         Start the shift <span aria-hidden="true">→</span>
       </button>
       <p className="sp-intro-note">
-        Competitive Pour · Race a robot · 60-second score rush · 4 pourer bottles · 4 mixers · 4 garnishes
+        Competitive Pour · Race a robot · 60-second score rush · {barItemsIn("spirit").length} bottles ·{" "}
+        {barItemsIn("mixer").length} mixers · {barItemsIn("garnish").length} garnishes
       </p>
     </section>
   );
@@ -661,7 +689,6 @@ function TopBar({
         <em>robot race</em>
       </div>
       <div className="sp-top-meta">
-        <span className="sp-order-no">60-second rush</span>
         <span className="sp-clock" aria-label={`Time left: ${formatGameClock(remaining)}`}>
           {formatGameClock(remaining)}
         </span>
@@ -692,7 +719,11 @@ function RivalPanel({
   rivalIcon: ProfileIconId;
   winner: Winner | null;
 }) {
-  const layers = botGlassAt(plan, elapsed).map((id) => BAR_BY_ID[id].color);
+  const rivalPours = botGlassAt(plan, elapsed);
+  const layers = rivalPours
+    .filter((id) => BAR_BY_ID[id].group !== "garnish")
+    .map((id) => BAR_BY_ID[id].color);
+  const garnishes = rivalPours.filter((id) => BAR_BY_ID[id].group === "garnish");
   const dumped = botJustDumped(plan, elapsed) && winner === null;
   const served = winner === "rival";
   return (
@@ -701,6 +732,7 @@ function RivalPanel({
         glass={order.glass}
         layers={layers}
         total={totalPours(order)}
+        garnishes={garnishes}
         dumped={dumped}
       />
       <div className="sp-rival-top">
@@ -819,20 +851,46 @@ function Station({
 }) {
   const glass = GAME_GLASSES[order.glass];
   const total = totalPours(order);
-  const layers = pours.map((id) => BAR_BY_ID[id].color);
+  const layers = pours.filter((id) => BAR_BY_ID[id].group !== "garnish").map((id) => BAR_BY_ID[id].color);
+  const garnishes = pours.filter((id) => BAR_BY_ID[id].group === "garnish");
   const last = pours.length ? BAR_BY_ID[pours[pours.length - 1]!] : null;
   const shape = GLASS_SHAPES[order.glass];
+  const chipById = new Map(recipeChips(order, pours).map((chip) => [chip.item.id, chip]));
   return (
     <section className={`sp-station${locked ? " is-locked" : ""}`} aria-label="Your bar">
       <div className="sp-stage">
-        <svg
-          className="sp-stage-bar"
-          viewBox="0 0 360 126"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <BarBackdrop />
-        </svg>
+        <div className="sp-stage-scene">
+          <svg
+            className="sp-stage-bar"
+            viewBox="0 0 360 126"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <BarBackdrop />
+          </svg>
+          <div className="sp-glass-slot">
+            <div
+              className={`sp-glass-wrap sp-glass-${order.glass}${dumping ? " is-dumping" : ""}${winner === "you" ? " is-served" : ""}`}
+              style={{ aspectRatio: String(shape.aspect) }}
+            >
+              {last && last.group !== "garnish" && !dumping ? (
+                <span key={`${pours.length}-${last.id}`} className="sp-stream" style={{ background: last.color }} aria-hidden="true" />
+              ) : null}
+              <GlassSvg
+                glass={order.glass}
+                layers={layers}
+                total={total}
+                garnishes={garnishes}
+                height="100%"
+                label={
+                  dumping
+                    ? "Ruined glass"
+                    : `Your ${glass.name}: ${Math.min(pours.length, total)} of ${total} pours`
+                }
+              />
+            </div>
+          </div>
+        </div>
         <span className="sp-you-tag">
           <ProfileIcon id={youIcon} size={30} className="sp-score-icon" />
           You <b>{youScore}</b>
@@ -840,25 +898,6 @@ function Station({
         <span className="sp-fill-tag" aria-hidden="true">
           {Math.min(pours.length, total)} / {total}
         </span>
-        <div
-          className={`sp-glass-wrap sp-glass-${order.glass}${dumping ? " is-dumping" : ""}${winner === "you" ? " is-served" : ""}`}
-          style={{ aspectRatio: String(shape.aspect) }}
-        >
-          {last && !dumping ? (
-            <span key={`${pours.length}-${last.id}`} className="sp-stream" style={{ background: last.color }} aria-hidden="true" />
-          ) : null}
-          <GlassSvg
-            glass={order.glass}
-            layers={layers}
-            total={total}
-            height="100%"
-            label={
-              dumping
-                ? "Ruined glass"
-                : `Your ${glass.name}: ${Math.min(pours.length, total)} of ${total} pours`
-            }
-          />
-        </div>
         <p className={`sp-stage-note${dumping ? " warn" : ""}`} role="status">
           {dumping
             ? mistakeKind
@@ -870,28 +909,63 @@ function Station({
                 ? "Keep pouring"
                 : "Tap an item to pour"}
         </p>
+        {pours.length > 0 && !winner && !locked ? (
+          <button type="button" className="sp-early" onClick={onServeEarly}>
+            Serve early
+          </button>
+        ) : null}
       </div>
 
-      {pours.length > 0 && !winner && !locked ? (
-        <button type="button" className="sp-early" onClick={onServeEarly}>
-          Serve early
-        </button>
-      ) : null}
-
       <div className="sp-bar">
-        <div className="sp-row sp-row-spirit" role="group" aria-label="Spirit bottles with speed pourers">
+        <div
+          className="sp-row sp-row-spirit"
+          role="group"
+          aria-label="Spirit bottles with speed pourers. Swipe sideways for more."
+          onWheel={scrollShelf}
+        >
           {barItemsIn("spirit").map((item) => (
-            <BarButton key={item.id} item={item} locked={locked} pouring={pulse === item.id} onPour={onPour} />
+            <BarButton
+              key={item.id}
+              item={item}
+              need={chipById.get(item.id)}
+              locked={locked}
+              pouring={pulse === item.id}
+              onPour={onPour}
+            />
           ))}
         </div>
-        <div className="sp-row sp-row-mixer" role="group" aria-label="Mixers">
+        <div
+          className="sp-row sp-row-mixer"
+          role="group"
+          aria-label="Mixers and ingredients. Swipe sideways for more."
+          onWheel={scrollShelf}
+        >
           {barItemsIn("mixer").map((item) => (
-            <BarButton key={item.id} item={item} locked={locked} pouring={pulse === item.id} onPour={onPour} />
+            <BarButton
+              key={item.id}
+              item={item}
+              need={chipById.get(item.id)}
+              locked={locked}
+              pouring={pulse === item.id}
+              onPour={onPour}
+            />
           ))}
         </div>
-        <div className="sp-row sp-row-garnish" role="group" aria-label="Garnishes">
+        <div
+          className="sp-row sp-row-garnish"
+          role="group"
+          aria-label="Garnishes. Swipe sideways for more."
+          onWheel={scrollShelf}
+        >
           {barItemsIn("garnish").map((item) => (
-            <BarButton key={item.id} item={item} locked={locked} pouring={pulse === item.id} onPour={onPour} />
+            <BarButton
+              key={item.id}
+              item={item}
+              need={chipById.get(item.id)}
+              locked={locked}
+              pouring={pulse === item.id}
+              onPour={onPour}
+            />
           ))}
         </div>
       </div>
@@ -899,21 +973,34 @@ function Station({
   );
 }
 
+/** On a mouse wheel, a sideways swipe over a shelf moves that shelf. */
+function scrollShelf(event: WheelEvent<HTMLDivElement>) {
+  const shelf = event.currentTarget;
+  if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) shelf.scrollLeft += event.deltaY;
+}
+
 function BarButton({
   item,
+  need,
   locked,
   pouring,
   onPour,
 }: {
   item: BarItem;
+  need?: RecipeChip | undefined;
   locked: boolean;
   pouring: boolean;
   onPour: (item: ItemId) => void;
 }) {
+  const total = need?.total ?? 0;
+  const got = need ? Math.min(need.done, total) : 0;
+  const done = Boolean(need && need.left === 0 && total > 0);
+  const partial = total > 1 && got > 0 && !done;
+  const state = done ? " done" : partial ? " part" : "";
   return (
     <button
       type="button"
-      className={`sp-item sp-item-${item.group}${pouring ? " is-pouring" : ""}`}
+      className={`sp-item sp-item-${item.group}${pouring ? " is-pouring" : ""}${state}`}
       onClick={() => onPour(item.id)}
       disabled={locked}
       aria-label={`${item.group === "garnish" ? "Add" : "Pour"} ${item.name}`}
@@ -927,6 +1014,13 @@ function BarButton({
           <GarnishBowlArt item={item} />
         )}
       </span>
+      {done ? (
+        <b className="sp-item-done" aria-hidden="true">✓</b>
+      ) : total > 1 ? (
+        <em className="sp-item-need" aria-hidden="true">
+          {got > 0 ? `${got}/${total}` : `×${total}`}
+        </em>
+      ) : null}
       <span className="sp-item-name" aria-hidden="true">
         {item.short}
       </span>

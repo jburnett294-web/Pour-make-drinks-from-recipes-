@@ -151,6 +151,54 @@ describe("live race", () => {
     });
   });
 
+  it("shows how many pours a repeated ingredient needs in a live room", async () => {
+    const cherry: TogetherTarget = {
+      name: "Whiskey Cherry",
+      glass: "Rocks glass",
+      ingredients: [
+        { name: "Whiskey", color: "#D49233" },
+        { name: "Whiskey", color: "#D49233" },
+        { name: "Cherry", color: "#C22C43" },
+      ],
+    };
+    const current = makeRoom({
+      target: cherry,
+      picks: { host: [], guest: [] },
+      wrongs: { host: 0, guest: 0 },
+      penalties: { host: 0, guest: 0 },
+      scores: { host: 0, guest: 0 },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const json = (body: unknown) =>
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        if (url === "/api/together/create") return json({ code: "ABCD" });
+        if (url.startsWith("/api/together/room")) return json({ room: { ...current, now: Date.now() } });
+        if (url.endsWith("/api/realtime/ticket")) return new Response(null, { status: 401 });
+        if (url === "/api/wallet") return json({ points: 0, bought: [], fromGames: 0, fromSales: 0 });
+        return new Response(null, { status: 404 });
+      }),
+    );
+    renderApp();
+    openCreateRoom();
+
+    await waitFor(() => {
+      expect(document.querySelector(".together-code")?.textContent).toBe("ABCD");
+      expect(screen.getByRole("group", { name: "Ingredients" })).toBeTruthy();
+    });
+    const bar = screen.getByRole("group", { name: "Ingredients" });
+    const whiskey = Array.from(bar.querySelectorAll("button")).find((button) =>
+      (button.textContent ?? "").includes("Whiskey"),
+    )!;
+    expect(whiskey.querySelector(".together-tile-need")?.textContent).toBe("×2");
+    expect(document.querySelector(".together-recipe")?.textContent).toContain("×2");
+  });
+
   it("ends at 60 seconds and shows the final score and banked points", async () => {
     const now = Date.now();
     const current = makeRoom({

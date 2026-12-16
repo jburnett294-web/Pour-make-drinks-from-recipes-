@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   BAR_BY_ID,
   BAR_ITEMS,
+  BOT_PACE_DRINKS,
+  BOT_PACE_MAX,
+  BOT_PACE_MIN,
+  BOT_PACE_START,
   CUSTOMERS,
   DRINKS,
   GAME_GLASSES,
@@ -12,8 +16,12 @@ import {
   SHIFT_ORDERS,
   barItemsIn,
   botDifficulty,
+  botDifficultyForPace,
   botGlassAt,
+  botPaceFromDrinks,
   defaultWin,
+  drinkSpirit,
+  drinkSpread,
   botIsPouring,
   botJustDumped,
   formatSeconds,
@@ -22,9 +30,12 @@ import {
   makeShift,
   needsPour,
   orderPours,
+  orderWeight,
   pickRivalName,
   planBot,
+  planBotForPace,
   pouredCount,
+  randomOrderDrink,
   recipeChips,
   totalPours,
   type ItemId,
@@ -40,12 +51,51 @@ function seeded(seed: number): () => number {
 }
 
 describe("the bar", () => {
-  it("has four speed-pour bottles, four mixers and four garnishes", () => {
-    expect(BAR_ITEMS).toHaveLength(12);
-    expect(barItemsIn("spirit").map((item) => item.name)).toEqual(["Vodka", "Gin", "Whiskey", "Rum"]);
-    expect(barItemsIn("mixer")).toHaveLength(4);
-    expect(barItemsIn("garnish")).toHaveLength(4);
-    expect(new Set(BAR_ITEMS.map((item) => item.id)).size).toBe(12);
+  it("has the core bar: 14 bottles, 14 mixers and 8 garnishes", () => {
+    expect(BAR_ITEMS).toHaveLength(36);
+    expect(barItemsIn("spirit").map((item) => item.name)).toEqual([
+      "Vodka",
+      "Gin",
+      "Whiskey",
+      "Rum",
+      "Bourbon",
+      "Tequila",
+      "Brandy",
+      "Triple sec",
+      "Campari",
+      "Sweet vermouth",
+      "Dry vermouth",
+      "Aperol",
+      "Prosecco",
+      "Coffee liqueur",
+    ]);
+    expect(barItemsIn("mixer").map((item) => item.name)).toEqual([
+      "Cola",
+      "Tonic",
+      "Orange juice",
+      "Lime juice",
+      "Soda water",
+      "Ginger beer",
+      "Cranberry juice",
+      "Lemon juice",
+      "Simple syrup",
+      "Aromatic bitters",
+      "Grenadine",
+      "Pineapple juice",
+      "Coconut cream",
+      "Espresso",
+    ]);
+    expect(barItemsIn("garnish").map((item) => item.name)).toEqual([
+      "Lime wedge",
+      "Mint",
+      "Cherry",
+      "Orange peel",
+      "Lemon wedge",
+      "Olive",
+      "Salt rim",
+      "Sugar rim",
+    ]);
+    expect(new Set(BAR_ITEMS.map((item) => item.id)).size).toBe(36);
     for (const item of BAR_ITEMS) {
       expect(BAR_BY_ID[item.id]).toBe(item);
       expect(item.color).toMatch(/^#[0-9A-F]{6}$/i);
@@ -88,7 +138,7 @@ describe("the order book", () => {
     expect(DRINKS.some((drink) => drink.parts.length === 2)).toBe(true);
     expect(DRINKS.some((drink) => drink.parts.length === 3)).toBe(true);
     expect(DRINKS.some((drink) => drink.parts.length >= 5)).toBe(true);
-    // No drink asks for all twelve items, and none uses all four of everything.
+    // No drink asks for the whole bar, and every drink stays to five parts.
     expect(Math.max(...DRINKS.map((drink) => drink.parts.length))).toBeLessThan(BAR_ITEMS.length);
   });
 
@@ -98,10 +148,65 @@ describe("the order book", () => {
     }
   });
 
-  it("puts every one of the twelve bar items in at least one order", () => {
+  it("puts every one of the 36 bar items in at least one order", () => {
     const used = new Set<ItemId>();
     for (const drink of DRINKS) for (const part of drink.parts) used.add(part.item);
     expect(used.size).toBe(BAR_ITEMS.length);
+  });
+
+  it("serves the classic cocktails from the core bar", () => {
+    const negroni = DRINKS.find((drink) => drink.id === "negroni")!;
+    expect(negroni.parts.map((part) => part.item)).toEqual(["gin", "campari", "sweet_vermouth"]);
+    const martini = DRINKS.find((drink) => drink.id === "dry-martini")!;
+    expect(martini.parts.map((part) => part.item)).toEqual(["gin", "dry_vermouth", "olive"]);
+    const espresso = DRINKS.find((drink) => drink.id === "espresso-martini")!;
+    expect(espresso.parts.map((part) => part.item)).toEqual([
+      "vodka",
+      "coffee_liqueur",
+      "espresso",
+      "simple_syrup",
+    ]);
+    for (const id of [
+      "margarita",
+      "mojito",
+      "old-fashioned",
+      "manhattan",
+      "daiquiri",
+      "whiskey-sour",
+      "cosmopolitan",
+      "moscow-mule",
+      "sidecar",
+      "aperol-spritz",
+      "tequila-sunrise",
+      "pina-colada",
+      "tom-collins",
+      "lemon-drop",
+    ]) {
+      expect(DRINKS.some((drink) => drink.id === id)).toBe(true);
+    }
+  });
+
+  it("adds bar-scatter drinks that reach the far ends of the shelves", () => {
+    const scatterIds = [
+      "coffee-kick",
+      "campari-soda",
+      "coffee-colada",
+      "espresso-tonic",
+      "pineapple-spritz",
+      "pineapple-margarita",
+      "coconut-hurricane",
+      "prosecco-punch",
+    ];
+    for (const id of scatterIds) {
+      const drink = DRINKS.find((entry) => entry.id === id);
+      expect(drink).toBeDefined();
+      expect(drinkSpread(drink!)).toBeGreaterThanOrEqual(15);
+    }
+    // Basic drinks stay in the book with a short reach.
+    const basic = DRINKS.find((drink) => drink.id === "vodka-tonic")!;
+    const scatter = DRINKS.find((drink) => drink.id === "prosecco-punch")!;
+    expect(drinkSpread(basic)).toBeLessThanOrEqual(3);
+    expect(orderWeight(scatter)).toBeGreaterThan(orderWeight(basic) * 3);
   });
 
   it("spreads orderPours out in ticket order and counts to the glass", () => {
@@ -180,7 +285,7 @@ describe("a shift", () => {
     expect(first).toHaveLength(SHIFT_ORDERS);
   });
 
-  it("builds a one-minute run of random orders without the same drink twice in a row", () => {
+  it("builds a one-minute run of varied orders without the same drink twice in a row", () => {
     const run = makeOrderRun(seeded(42));
     expect(run).toHaveLength(RUN_ORDERS);
     expect(RUN_ORDERS).toBeGreaterThanOrEqual(30);
@@ -188,9 +293,42 @@ describe("a shift", () => {
       const order = run[index]!;
       expect(DRINKS).toContainEqual({ id: order.id, name: order.name, glass: order.glass, parts: order.parts });
       expect(CUSTOMERS).toContainEqual(order.customer);
-      if (index > 0) expect(order.name).not.toBe(run[index - 1]!.name);
+      if (index > 0) {
+        expect(order.name).not.toBe(run[index - 1]!.name);
+        expect(order.glass).not.toBe(run[index - 1]!.glass);
+        expect(drinkSpirit(order)).not.toBe(drinkSpirit(run[index - 1]!));
+      }
     }
     expect(makeOrderRun(seeded(7), 3)).toHaveLength(3);
+  });
+
+  it("brings far-scattered drinks up more often while simple drinks still appear", () => {
+    const random = seeded(123);
+    let previous = "";
+    let scattered = 0;
+    let simple = 0;
+    const samples = 400;
+    for (let index = 0; index < samples; index += 1) {
+      const drink = randomOrderDrink(previous || undefined, random);
+      if (drinkSpread(drink) >= 14) scattered += 1;
+      if (drinkSpread(drink) <= 5) simple += 1;
+      previous = drink.name;
+    }
+    expect(scattered / samples).toBeGreaterThan(0.55);
+    expect(scattered / samples).toBeLessThan(0.95);
+    expect(simple).toBeGreaterThan(5);
+  });
+
+  it("changes the glass and base spirit for the next order when it can", () => {
+    const random = seeded(321);
+    let previous = randomOrderDrink(undefined, random);
+    for (let step = 0; step < 12; step += 1) {
+      const next = randomOrderDrink(previous.name, random);
+      expect(next.name).not.toBe(previous.name);
+      expect(next.glass).not.toBe(previous.glass);
+      expect(drinkSpirit(next)).not.toBe(drinkSpirit(previous));
+      previous = next;
+    }
   });
 });
 
@@ -357,6 +495,64 @@ describe("the rival", () => {
     const jugTotal = Array.from({ length: 20 }, (_, seed) => planBot(jug, seeded(seed + 500)).serveAt);
     const avg = (list: number[]) => list.reduce((sum, value) => sum + value, 0) / list.length;
     expect(avg(jugTotal)).toBeGreaterThan(avg(shotTotal) + 2500);
+  });
+});
+
+describe("the rival's pace", () => {
+  it("uses the player's first three drinks, stays in range and waits for three samples", () => {
+    expect(BOT_PACE_DRINKS).toBe(3);
+    expect(botPaceFromDrinks([])).toBeNull();
+    expect(botPaceFromDrinks([1200, 1600])).toBeNull();
+    expect(botPaceFromDrinks([1200, 1600, 2000])).toBe(1600);
+    // A fourth sample does not move the setting.
+    expect(botPaceFromDrinks([1200, 1600, 2000, 9000])).toBe(1600);
+    expect(botPaceFromDrinks([100, 200, 300])).toBe(BOT_PACE_MIN);
+    expect(botPaceFromDrinks([9000, 9000, 9000])).toBe(BOT_PACE_MAX);
+    expect(botPaceFromDrinks([1200, 0, 2000])).toBeNull();
+  });
+
+  it("gets faster and steadier as the player's pace gets faster", () => {
+    const paces = [BOT_PACE_MIN, 1000, BOT_PACE_START, 2800, BOT_PACE_MAX];
+    const levels = paces.map((pace) => botDifficultyForPace(pace));
+    for (let index = 1; index < levels.length; index += 1) {
+      const fast = levels[index - 1]!;
+      const slow = levels[index]!;
+      expect(fast.readMin).toBeLessThan(slow.readMin);
+      expect(fast.readMax).toBeLessThan(slow.readMax);
+      expect(fast.gapMin).toBeLessThan(slow.gapMin);
+      expect(fast.gapMax).toBeLessThan(slow.gapMax);
+      expect(fast.pauseMin).toBeLessThan(slow.pauseMin);
+      expect(fast.pauseMax).toBeLessThan(slow.pauseMax);
+      expect(fast.fumbleChance).toBeLessThan(slow.fumbleChance);
+      expect(fast.hesitationChance).toBeLessThan(slow.hesitationChance);
+    }
+    // Values outside the range use the nearest end.
+    expect(botDifficultyForPace(0)).toEqual(botDifficultyForPace(BOT_PACE_MIN));
+    expect(botDifficultyForPace(99999)).toEqual(botDifficultyForPace(BOT_PACE_MAX));
+    expect(botDifficultyForPace(Number.NaN)).toEqual(botDifficultyForPace(BOT_PACE_START));
+  });
+
+  it("plans the same drink faster for a fast player and slower for a slow player", () => {
+    const tall = DRINKS.find((drink) => drink.id === "rum-runner")!;
+    const avgServe = (pace: number) => {
+      let total = 0;
+      for (let seed = 0; seed < 80; seed += 1) total += planBotForPace(tall, pace, seeded(seed + 400)).serveAt;
+      return total / 80;
+    };
+    const fast = avgServe(800);
+    const medium = avgServe(1900);
+    const slow = avgServe(3200);
+    expect(fast).toBeLessThan(medium - 1000);
+    expect(medium).toBeLessThan(slow - 2000);
+    // Plans still pour the recipe cleanly and serve on the last pour.
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const plan = planBotForPace(tall, 1500, seeded(seed));
+      const last = plan.events[plan.events.length - 1]!;
+      expect(last.kind).toBe("pour");
+      expect(plan.serveAt).toBe(last.at);
+      expect(isComplete(tall, botGlassAt(plan, plan.serveAt + 1))).toBe(true);
+      expect(plan.events.filter((event) => event.kind === "dump").length).toBeLessThanOrEqual(1);
+    }
   });
 });
 

@@ -3,6 +3,8 @@
 // Pour bottle and garnish art, and every other ingredient gets a bottle in
 // its own pour colour.
 
+import type { WheelEvent } from "react";
+
 import { BAR_BY_ID, type BarItem, type ItemId } from "@/lib/speed-pour";
 import { TOGETHER_BAR, type TogetherIngredient } from "@/lib/together";
 import { GarnishBowlArt, MixerBottleArt, SpiritBottleArt } from "../../../game/art";
@@ -14,14 +16,38 @@ const BAR_MATCH: { test: RegExp; id: ItemId }[] = [
   { test: /^gin\b/i, id: "gin" },
   { test: /^whisk(e)?y/i, id: "whiskey" },
   { test: /^rum\b/i, id: "rum" },
+  { test: /^bourbon/i, id: "bourbon" },
+  { test: /^tequila/i, id: "tequila" },
+  { test: /^brandy/i, id: "brandy" },
+  { test: /^triple sec/i, id: "triple_sec" },
+  { test: /^campari/i, id: "campari" },
+  { test: /^sweet verm/i, id: "sweet_vermouth" },
+  { test: /^dry verm/i, id: "dry_vermouth" },
+  { test: /^aperol/i, id: "aperol" },
+  { test: /^prosecco/i, id: "prosecco" },
+  { test: /^coffee (liq|liqueur)/i, id: "coffee_liqueur" },
   { test: /^cola/i, id: "cola" },
   { test: /^tonic/i, id: "tonic" },
   { test: /^orange peel/i, id: "orange_peel" },
   { test: /^orange/i, id: "orange" },
   { test: /^lime wedge/i, id: "lime_wedge" },
   { test: /^lime/i, id: "lime" },
+  { test: /^lemon wedge/i, id: "lemon_wedge" },
+  { test: /^lemon/i, id: "lemon" },
   { test: /^mint/i, id: "mint" },
   { test: /^cherry/i, id: "cherry" },
+  { test: /^soda/i, id: "soda" },
+  { test: /^ginger beer/i, id: "ginger_beer" },
+  { test: /^cranberry/i, id: "cranberry" },
+  { test: /^simple syrup/i, id: "simple_syrup" },
+  { test: /^(aromatic )?bitters/i, id: "bitters" },
+  { test: /^grenadine/i, id: "grenadine" },
+  { test: /^pineapple/i, id: "pineapple" },
+  { test: /^coconut/i, id: "coconut" },
+  { test: /^espresso/i, id: "espresso" },
+  { test: /^olive/i, id: "olive" },
+  { test: /^salt/i, id: "salt" },
+  { test: /^sugar/i, id: "sugar" },
 ];
 
 function barItemFor(name: string): BarItem | null {
@@ -32,6 +58,12 @@ function barItemFor(name: string): BarItem | null {
 /** The tile size group for an ingredient: spirit bottle, mixer bottle or bowl. */
 export function ingredientKind(name: string): IngredientKind {
   return barItemFor(name)?.group ?? "mixer";
+}
+
+/** The bar garnish for an ingredient name, or null for a liquid. */
+export function garnishIdFor(name: string): ItemId | null {
+  const item = barItemFor(name);
+  return item?.group === "garnish" ? item.id : null;
 }
 
 function parseHex(hex: string): [number, number, number] | null {
@@ -107,16 +139,22 @@ export function IngredientArt({ name, color }: { name: string; color: string }) 
 }
 
 const BAR_ROWS: { kind: IngredientKind; label: string }[] = [
-  { kind: "spirit", label: "Spirit bottles" },
-  { kind: "mixer", label: "Mixers" },
+  { kind: "spirit", label: "Bottles" },
+  { kind: "mixer", label: "Mixers and ingredients" },
   { kind: "garnish", label: "Garnishes" },
 ];
 
+/** On a mouse wheel, a sideways swipe over a shelf moves that shelf. */
+function scrollShelf(event: WheelEvent<HTMLDivElement>) {
+  const shelf = event.currentTarget;
+  if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) shelf.scrollLeft += event.deltaY;
+}
+
 /**
- * The bar for every Pour Together mode: three rows of four, in Speed Pour
- * order. Four pourer bottles on top, four mixers in the middle and four
- * garnishes below. A done item dims and shows a check but stays tappable: a
- * tap on a done item is an overpour. A wrong tap flashes red.
+ * The bar for every Pour Together mode: three shelves in Speed Pour order.
+ * Each shelf scrolls sideways through the core bar (bottles, mixers and
+ * garnishes). A done item dims and shows a check but stays tappable: a tap on
+ * a done item is an overpour. A wrong tap flashes red.
  */
 export function TogetherTileBar({
   picks,
@@ -138,7 +176,13 @@ export function TogetherTileBar({
   return (
     <div className={className ? `together-tiles ${className}` : "together-tiles"} role="group" aria-label="Ingredients">
       {BAR_ROWS.map((row) => (
-        <div key={row.kind} className={`together-tile-row together-tile-row-${row.kind}`}>
+        <div
+          key={row.kind}
+          className={`together-tile-row together-tile-row-${row.kind}`}
+          role="group"
+          aria-label={`${row.label}. Swipe sideways for more.`}
+          onWheel={scrollShelf}
+        >
           {TOGETHER_BAR.filter((tile) => ingredientKind(tile.name) === row.kind).map((tile) => {
             const need = counts ? (counts[tile.name] ?? 0) : 1;
             const got = picks.filter((pick) => pick === tile.name).length;

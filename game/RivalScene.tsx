@@ -6,7 +6,7 @@
 
 import { useId, type ReactNode } from "react";
 
-import type { GlassKey } from "@/lib/speed-pour";
+import type { GlassKey, ItemId } from "@/lib/speed-pour";
 
 import { GlassBody, GLASS_SHAPES } from "./art";
 
@@ -156,12 +156,15 @@ export function RivalScene({
   glass,
   layers,
   total,
+  garnishes = [],
   dumped,
 }: {
   glass: GlassKey;
   /** Colours from the bottom of the rival's glass up. */
   layers: string[];
   total: number;
+  /** Garnishes in the rival's drink. */
+  garnishes?: ItemId[];
   /** The rival just ruined a glass. */
   dumped: boolean;
 }) {
@@ -182,8 +185,16 @@ export function RivalScene({
       <BarBackdrop>
         {/* Bar mat and the rival's glass */}
         <ellipse cx={cx} cy="96.5" rx={gw / 2 + 4} ry="3.2" fill="#000000" opacity=".38" />
-        <svg x={gx} y={gy} width={gw} height={gh} viewBox="0 0 100 100" preserveAspectRatio="none">
-          <GlassBody glass={glass} layers={layers} total={total} />
+        <svg
+          x={gx}
+          y={gy}
+          width={gw}
+          height={gh}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={{ overflow: "visible" }}
+        >
+          <GlassBody glass={glass} layers={layers} total={total} garnishes={garnishes} />
         </svg>
 
         {/* A splash ring on a fumble */}

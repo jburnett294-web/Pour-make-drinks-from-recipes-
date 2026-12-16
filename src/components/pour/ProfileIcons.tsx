@@ -1,27 +1,50 @@
 // Profile pictures for Pour, drawn in one bold-outline style: a white round
-// badge, flat colours and thick near-black lines. People pick one in the Pour
-// profile panel; the choice is saved in this browser. Speed Pour reads the same
-// saved pick, and gives the rival a different picture for each shift.
+// badge, flat colours and thick near-black lines.
+// People now use the custom bartender maker. The old people icons and the
+// standalone drink glass pictures are gone. Only shop badge pictures remain.
 
 import { useId, type ReactNode } from "react";
 
+import { BartenderAvatar } from "./BartenderAvatar";
+import type { BartenderLook } from "@/lib/bartender";
+
 const INK = "#1a130f";
 
-export type ProfileIconId = "bartender" | "landlady" | "beard" | "glasses" | "cap" | "veteran" | "martini" | "shaker";
+export type ProfileIconId =
+  | "bartender"
+  | "crown"
+  | "pineapple"
+  | "flamingo"
+  | "tiki"
+  | "disco"
+  | "ace";
 
-export const PROFILE_ICONS: { id: ProfileIconId; name: string }[] = [
-  { id: "bartender", name: "Bow-tie bartender" },
-  { id: "landlady", name: "Barkeep with a bun" },
-  { id: "beard", name: "Bearded bartender" },
-  { id: "glasses", name: "Bartender with glasses" },
-  { id: "cap", name: "Bartender in a cap" },
-  { id: "veteran", name: "Old-school barkeep" },
-  { id: "martini", name: "Martini glass" },
-  { id: "shaker", name: "Cocktail shaker" },
+export type ProfileIconMeta = {
+  id: ProfileIconId;
+  name: string;
+  /** 0 for a free icon; a point price for a Community shop icon. */
+  price: number;
+  blurb?: string;
+};
+
+/** "bartender" is the custom bartender look, so it is not in this grid. */
+export const PROFILE_ICONS: ProfileIconMeta[] = [
+  { id: "crown", name: "Crown keeper", price: 80, blurb: "A gold crown for a bar regular." },
+  { id: "pineapple", name: "Pineapple club", price: 80, blurb: "A bright pineapple with a tropical twist." },
+  { id: "flamingo", name: "Flamingo hour", price: 100, blurb: "A pink flamingo for slow afternoons." },
+  { id: "tiki", name: "Tiki mug", price: 100, blurb: "A carved tiki mug with a bold grin." },
+  { id: "disco", name: "Disco ball", price: 120, blurb: "A mirror-ball icon for party nights." },
+  { id: "ace", name: "Lucky ace", price: 120, blurb: "A lucky card for the high roller." },
 ];
 
+/** The custom bartender is free; no other picture comes free any more. */
+export const FREE_PROFILE_ICONS = PROFILE_ICONS.filter((icon) => icon.price === 0);
+
 export function isProfileIconId(value: unknown): value is ProfileIconId {
-  return typeof value === "string" && PROFILE_ICONS.some((icon) => icon.id === value);
+  return (
+    value === "bartender" ||
+    (typeof value === "string" && PROFILE_ICONS.some((icon) => icon.id === value))
+  );
 }
 
 /** The saved profile picture key, shared by the Pour app and Speed Pour. */
@@ -48,360 +71,186 @@ export function saveProfileIcon(id: ProfileIconId) {
   }
 }
 
-/* ------------------------------------------------------------- shared parts */
-
-type PersonProps = {
-  skin: string;
-  shirt: string;
-  vest: string;
-  bow?: string;
-  button?: string;
-  earrings?: string;
-  hairBack?: ReactNode;
-  hairFront: ReactNode;
-  mouth?: "smile" | "none";
-  over?: ReactNode;
-  prop?: ReactNode;
-};
-
-function Person({ skin, shirt, vest, bow, button, earrings, hairBack, hairFront, mouth = "smile", over, prop }: PersonProps) {
-  return (
-    <>
-      {hairBack}
-      {/* neck, behind the shirt */}
-      <rect x="27.5" y="32" width="9" height="17" fill={skin} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
-      {/* shirt shoulders */}
-      <path
-        d="M4 69 C4 55.4 12.6 49.2 24 47.4 L40 47.4 C51.4 49.2 60 55.4 60 69 Z"
-        fill={shirt}
-        stroke={INK}
-        strokeWidth="2.8"
-        strokeLinejoin="round"
-      />
-      {/* vest with a V neck */}
-      <path
-        d="M18.6 48.6 L26.8 51 L32 62 L37.2 51 L45.4 48.6 L49.4 69 L14.6 69 Z"
-        fill={vest}
-        stroke={INK}
-        strokeWidth="2.6"
-        strokeLinejoin="round"
-      />
-      {/* ears */}
-      <circle cx="20.2" cy="26.4" r="3.3" fill={skin} stroke={INK} strokeWidth="2.6" />
-      <circle cx="43.8" cy="26.4" r="3.3" fill={skin} stroke={INK} strokeWidth="2.6" />
-      {earrings ? (
-        <>
-          <circle cx="20" cy="30.6" r="1.8" fill={earrings} stroke={INK} strokeWidth="1.6" />
-          <circle cx="44" cy="30.6" r="1.8" fill={earrings} stroke={INK} strokeWidth="1.6" />
-        </>
-      ) : null}
-      {/* head */}
-      <path
-        d="M21.3 24.4 C21.3 15.2 25.6 10.6 32 10.6 C38.4 10.6 42.7 15.2 42.7 24.4 L42.7 28 C42.7 33.6 38.2 37.2 32 37.2 C25.8 37.2 21.3 33.6 21.3 28 Z"
-        fill={skin}
-        stroke={INK}
-        strokeWidth="2.8"
-        strokeLinejoin="round"
-      />
-      {hairFront}
-      <circle cx="27.6" cy="25.4" r="1.75" fill={INK} />
-      <circle cx="36.4" cy="25.4" r="1.75" fill={INK} />
-      {mouth === "smile" ? (
-        <path d="M28.2 30.2 Q32 33.8 35.8 30.2" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-      ) : null}
-      {over}
-      {bow ? (
-        <>
-          <path d="M32 51 L23.4 46.6 L23.4 55.4 Z" fill={bow} stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M32 51 L40.6 46.6 L40.6 55.4 Z" fill={bow} stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-          <circle cx="32" cy="51" r="2.7" fill={bow} stroke={INK} strokeWidth="2.2" />
-        </>
-      ) : null}
-      {button ? <circle cx="32" cy="61.4" r="2.3" fill={button} stroke={INK} strokeWidth="2" /> : null}
-      {prop}
-    </>
-  );
-}
-
-/* -------------------------------------------------------------------- props */
-
-function BottleProp({ glass, cap, label }: { glass: string; cap: string; label: string }) {
-  return (
-    <g>
-      <rect x="47.3" y="24" width="6.4" height="12" fill={glass} stroke={INK} strokeWidth="2.4" />
-      <rect x="45.4" y="19.6" width="10.2" height="5.4" rx="2" fill={cap} stroke={INK} strokeWidth="2.4" />
-      <path
-        d="M45.6 34 C42 37 40.6 41.4 40.6 47 L40.6 69 L60.4 69 L60.4 47 C60.4 41.4 59 37 55.4 34 Z"
-        fill={glass}
-        stroke={INK}
-        strokeWidth="2.6"
-        strokeLinejoin="round"
-      />
-      <rect x="44.4" y="44.6" width="12.2" height="12.4" rx="1.8" fill={label} stroke={INK} strokeWidth="2" />
-      <path d="M47.4 50.8 H53.6" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
-    </g>
-  );
-}
-
-function CoupeProp({ drink }: { drink: string }) {
-  return (
-    <g>
-      <path d="M43 33 H59 C59 42 55.6 47 51 47 C46.4 47 43 42 43 33 Z" fill={drink} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M51 47 V62.4" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      <path d="M44.4 63.4 H57.6" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      <circle cx="51" cy="31.4" r="2.6" fill="#e6296b" stroke={INK} strokeWidth="2" />
-    </g>
-  );
-}
-
-function HighballProp({ drink, straw }: { drink: string; straw: string }) {
-  return (
-    <g>
-      <path d="M51.2 30.6 L55 19.4" fill="none" stroke={straw} strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M44.4 30.6 H57.6 L56.2 66 H45.8 Z" fill={drink} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M46.8 36.6 H55.4" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
-    </g>
-  );
-}
-
-function RocksProp({ drink }: { drink: string }) {
-  return (
-    <g>
-      <path
-        d="M43.6 37 H58.4 L57 65.4 C56.9 66.6 55.9 67.4 54.8 67.4 H47.2 C46.1 67.4 45.1 66.6 45 65.4 Z"
-        fill={drink}
-        stroke={INK}
-        strokeWidth="2.6"
-        strokeLinejoin="round"
-      />
-      <rect x="47.2" y="45.6" width="6.6" height="6.6" rx="1.3" fill="#f6dfb8" stroke={INK} strokeWidth="2" transform="rotate(-9 50.5 48.9)" />
-      <rect x="50.4" y="54.4" width="5.6" height="5.6" rx="1.2" fill="#f6dfb8" stroke={INK} strokeWidth="2" transform="rotate(11 53.2 57.2)" />
-    </g>
-  );
-}
-
 /* ------------------------------------------------------------------ icons */
 
-function BartenderIcon() {
-  return (
-    <Person
-      skin="#f7d0a8"
-      shirt="#cfe6f5"
-      vest="#6f5a8c"
-      bow="#e6296b"
-      button="#f4b62f"
-      hairFront={
-        <>
-          <path
-            d="M20.9 25.8 C20.3 14.6 25.2 9.2 32.4 9.2 C39.2 9.2 43.7 14 43.6 23.2 C41.4 18.6 37.8 16.4 33.6 16.4 C29 16.4 24.8 19.2 20.9 25.8 Z"
-            fill="#a8623a"
-            stroke={INK}
-            strokeWidth="2.8"
-            strokeLinejoin="round"
-          />
-          <path d="M28 13.2 C31.4 11.2 35.8 11.4 39 14" fill="none" stroke="#8a4a28" strokeWidth="1.8" strokeLinecap="round" />
-        </>
-      }
-      prop={<BottleProp glass="#6f5a8c" cap="#f4b62f" label="#f4ead6" />}
-    />
-  );
-}
-
-function LandladyIcon() {
-  return (
-    <Person
-      skin="#c98455"
-      shirt="#f6b39a"
-      vest="#2f8f84"
-      earrings="#f4b62f"
-      button="#f4b62f"
-      hairBack={<circle cx="32" cy="8.2" r="5.2" fill="#2c211d" stroke={INK} strokeWidth="2.8" />}
-      hairFront={
-        <path
-          d="M20.9 26 C20.3 14.8 25.2 9.6 32 9.6 C38.8 9.6 43.7 14.8 43.1 26 C41 20.6 37.6 18.6 32 18.6 C26.4 18.6 23 20.6 20.9 26 Z"
-          fill="#2c211d"
-          stroke={INK}
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-      }
-      prop={<CoupeProp drink="#f4b62f" />}
-    />
-  );
-}
-
-function BeardIcon() {
-  return (
-    <Person
-      skin="#8a5533"
-      shirt="#dfe9f2"
-      vest="#3a4f7a"
-      button="#f4b62f"
-      mouth="none"
-      hairFront={
-        <path
-          d="M20.9 25.8 C20.3 14.6 25.2 9.2 32 9.2 C38.8 9.2 43.7 14.6 43.1 25.8 L43.1 21.6 C40.6 18.2 37 16.6 32 16.6 C27 16.6 23.4 18.2 20.9 21.6 Z"
-          fill="#2a211c"
-          stroke={INK}
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-      }
-      over={
-        <>
-          <path
-            d="M21.6 26.4 C21.6 33.4 26.2 37.5 32 37.5 C37.8 37.5 42.4 33.4 42.4 26.4 C41 30.2 39 31.4 36.8 31.8 L32 32.8 L27.2 31.8 C25 31.4 23 30.2 21.6 26.4 Z"
-            fill="#2a211c"
-            stroke={INK}
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M26.2 29.2 C27.8 27.8 30.4 27.8 32 29.4 C33.6 27.8 36.2 27.8 37.8 29.2 C36.4 31.6 33.6 31.6 32 30.4 C30.4 31.6 27.6 31.6 26.2 29.2 Z"
-            fill="#2a211c"
-            stroke={INK}
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
-        </>
-      }
-      prop={<BottleProp glass="#c9772b" cap="#f4b62f" label="#f4ead6" />}
-    />
-  );
-}
-
-function GlassesIcon() {
-  return (
-    <Person
-      skin="#f2c49c"
-      shirt="#d9d2f0"
-      vest="#a8435a"
-      button="#f4b62f"
-      hairFront={
-        <path
-          d="M20.8 26.2 C20 15 25 9.2 32 9.2 C39 9.2 44 15 43.2 26.2 C41.8 22 40.4 19.6 38.6 18.4 C37.2 20.8 34.8 21.6 32.6 18.2 C30.6 21.2 27.8 22.2 25 19 C23.6 20.8 22 23.2 20.8 26.2 Z"
-          fill="#c5542f"
-          stroke={INK}
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-      }
-      over={
-        <>
-          <path d="M22.6 24.8 L20.2 23.4 M41.4 24.8 L43.8 23.4" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="27" cy="25.4" r="4.4" fill="rgba(255,255,255,0.28)" stroke={INK} strokeWidth="2.2" />
-          <circle cx="37" cy="25.4" r="4.4" fill="rgba(255,255,255,0.28)" stroke={INK} strokeWidth="2.2" />
-          <path d="M31.4 25.4 H32.6" fill="none" stroke={INK} strokeWidth="2.2" />
-        </>
-      }
-      prop={<HighballProp drink="#bfe9df" straw="#e6296b" />}
-    />
-  );
-}
-
-function CapIcon() {
-  return (
-    <Person
-      skin="#f7d3ad"
-      shirt="#f3ead8"
-      vest="#3c4a5c"
-      button="#f4b62f"
-      hairFront={
-        <>
-          <path d="M21.4 24.6 C21 22 21.4 20 22.6 18.4 L25 25.4 Z" fill="#e8b85a" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M42.6 24.6 C43 22 42.6 20 41.4 18.4 L39 25.4 Z" fill="#e8b85a" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M20.8 22 L9.8 24.6 C8.4 25 8.6 27.2 10.2 27.2 L21.6 26 Z" fill="#2f8f84" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" />
-          <path
-            d="M20.4 22.2 C20.4 12.4 25.2 7.8 32 7.8 C38.8 7.8 43.6 12.4 43.6 22.2 Z"
-            fill="#2f8f84"
-            stroke={INK}
-            strokeWidth="2.8"
-            strokeLinejoin="round"
-          />
-          <circle cx="32" cy="9" r="2" fill="#f4b62f" stroke={INK} strokeWidth="2.2" />
-        </>
-      }
-    />
-  );
-}
-
-function VeteranIcon() {
-  return (
-    <Person
-      skin="#e7b28a"
-      shirt="#f3ead8"
-      vest="#6f7f45"
-      bow="#f4b62f"
-      mouth="none"
-      hairFront={
-        <path
-          d="M20.9 25.8 C20.3 14.8 25.2 9.2 32 9.2 C38.8 9.2 43.7 14.8 43.1 25.8 L43.1 22 C40.6 18 37 16.2 32 16.2 C27 16.2 23.4 18 20.9 22 Z"
-          fill="#c5c9d2"
-          stroke={INK}
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-      }
-      over={
-        <path
-          d="M26 29.2 C27.8 27.6 30.4 27.6 32 29.4 C33.6 27.6 36.2 27.6 38 29.2 C36.6 31.6 33.6 31.6 32 30.4 C30.4 31.6 27.4 31.6 26 29.2 Z"
-          fill="#c5c9d2"
-          stroke={INK}
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-      }
-      prop={<RocksProp drink="#c9772b" />}
-    />
-  );
-}
-
-function MartiniIcon() {
-  return (
-    <>
-      <path d="M11.6 13 H52.4 L32 38 Z" fill="#ffffff" stroke={INK} strokeWidth="3.2" strokeLinejoin="round" />
-      <path d="M17.8 18.6 H46.2 L32 36 Z" fill="#f28fa8" />
-      <path d="M27.6 19.4 L37.6 33.4" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="34.6" cy="29.2" r="3.8" fill="#9bcf4e" stroke={INK} strokeWidth="2.2" />
-      <circle cx="33.6" cy="28.4" r="1.1" fill="#e6296b" />
-      <path d="M32 38 V54.6" fill="none" stroke={INK} strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M19.4 56.6 H44.6" fill="none" stroke={INK} strokeWidth="3.2" strokeLinecap="round" />
-    </>
-  );
-}
-
-function ShakerIcon() {
+function CrownIcon() {
   return (
     <>
       <path
-        d="M20.6 31 H43.4 L41 57.4 C40.7 60 38.8 62 36.2 62 H27.8 C25.2 62 23.3 60 23 57.4 Z"
-        fill="#2f8f84"
+        d="M11.8 21.8 L21.2 28.8 L26.6 13.8 L32 23.8 L37.4 13.8 L42.8 28.8 L52.2 21.8 L47.2 48.2 H16.8 Z"
+        fill="#f4b62f"
         stroke={INK}
         strokeWidth="3.2"
         strokeLinejoin="round"
       />
-      <path d="M26 36.6 V53.6" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" opacity="0.45" />
-      <path d="M22.4 31 L26.2 22.6 H37.8 L41.6 31 Z" fill="#dfe5ea" stroke={INK} strokeWidth="3.2" strokeLinejoin="round" />
-      <rect x="27.2" y="15.4" width="9.6" height="7.2" rx="2" fill="#cfd6dc" stroke={INK} strokeWidth="3.2" />
+      <path d="M22.8 27.8 L25.8 20.4" fill="none" stroke="#ffd97a" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
+      <rect x="16.4" y="47.4" width="31.2" height="8" rx="2.6" fill="#e29a1f" stroke={INK} strokeWidth="3" />
+      <circle cx="26.2" cy="28" r="2.5" fill="#e6296b" stroke={INK} strokeWidth="2" />
+      <circle cx="37.8" cy="28" r="2.5" fill="#2f8f84" stroke={INK} strokeWidth="2" />
+      <circle cx="32" cy="36.2" r="2.7" fill="#f4ead6" stroke={INK} strokeWidth="2" />
+      <circle cx="23" cy="51.4" r="1.2" fill="#fff0c4" />
+      <circle cx="32" cy="51.4" r="1.2" fill="#fff0c4" />
+      <circle cx="41" cy="51.4" r="1.2" fill="#fff0c4" />
     </>
   );
 }
 
-const ICONS: Record<ProfileIconId, ReactNode> = {
-  bartender: <BartenderIcon />,
-  landlady: <LandladyIcon />,
-  beard: <BeardIcon />,
-  glasses: <GlassesIcon />,
-  cap: <CapIcon />,
-  veteran: <VeteranIcon />,
-  martini: <MartiniIcon />,
-  shaker: <ShakerIcon />,
+function PineappleIcon() {
+  return (
+    <>
+      <path d="M32 24.6 C26.4 19 23 12.8 24.8 6.4 C29 10.8 31.8 16.8 32 24.6 Z" fill="#42a86b" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" />
+      <path d="M32 24.6 C37.6 19 41 12.8 39.2 6.4 C35 10.8 32.2 16.8 32 24.6 Z" fill="#2f8f84" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" />
+      <path d="M32 24.8 C31.2 17 30.6 10.8 32 5 C33.8 10.8 33.8 17.4 32 24.8 Z" fill="#7bd47d" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" />
+      <rect x="18.6" y="23.2" width="26.8" height="33" rx="12" fill="#f2bf3a" stroke={INK} strokeWidth="3.2" />
+      <path
+        d="M21.8 33.2 L42.2 43.2 M21.4 43.4 L35.8 50.4 M42.2 33.2 L25.2 46 M42.8 43.4 L31.2 49.8"
+        fill="none"
+        stroke="#a86317"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path d="M22.4 28.2 C22.8 25.8 24.8 24.4 27 24.2" fill="none" stroke="#ffe08a" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
+      <circle cx="27" cy="30" r="1.7" fill={INK} />
+      <circle cx="37" cy="30" r="1.7" fill={INK} />
+      <path d="M28 34 Q32 37 36 34" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  );
+}
+
+function FlamingoIcon() {
+  return (
+    <>
+      <path d="M34.8 48.6 V57.4" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M24.4 58.4 H41.6" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+      <path
+        d="M32.4 36 C27.4 32.2 26.8 26.6 29.4 22 C31.4 18.6 33.6 15.8 36.4 13.8"
+        fill="none"
+        stroke={INK}
+        strokeWidth="8.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M32.4 36 C27.4 32.2 26.8 26.6 29.4 22 C31.4 18.6 33.6 15.8 36.4 13.8"
+        fill="none"
+        stroke="#f28fa8"
+        strokeWidth="5.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M24.8 40 C24.8 34.8 29.6 31.8 35.8 31.8 C42.8 31.8 48.4 35.4 48.4 40.6 C48.4 45.8 42.6 49 36 49 C29.4 49 24.8 45.2 24.8 40 Z"
+        fill="#f28fa8"
+        stroke={INK}
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M28.6 37.4 C33.4 34.2 41.2 35.4 44.2 39.8 C40.8 44 34.2 44.2 29.4 41.6 Z"
+        fill="#e66f91"
+        stroke={INK}
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <circle cx="37" cy="12.8" r="5.5" fill="#f28fa8" stroke={INK} strokeWidth="2.8" />
+      <path d="M41.4 11.4 L51.2 14.2 L42.2 16.8 Z" fill="#f4b62f" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M48 13.4 L51.2 14.2 L48.4 15.8 Z" fill={INK} />
+      <circle cx="39" cy="11.6" r="1.5" fill={INK} />
+      <path d="M34.4 8.8 C35.8 7.8 37.6 7.8 39 8.6" fill="none" stroke="#ffc4d4" strokeWidth="1.7" strokeLinecap="round" opacity="0.8" />
+    </>
+  );
+}
+
+function TikiIcon() {
+  return (
+    <>
+      <path d="M18.4 21.2 C16.4 17 17.6 13.4 20.4 11.6 C22.6 14.8 22 18.2 20.8 21.4 Z" fill="#42a86b" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+      <path
+        d="M18 21.4 H46 L43.2 53.6 C42.8 57.8 39.8 60.4 36 60.4 H28 C24.2 60.4 21.2 57.8 20.8 53.6 Z"
+        fill="#d79548"
+        stroke={INK}
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      <path d="M17 21.2 H47" fill="none" stroke={INK} strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M24.6 29.4 L30.4 32.8 M39.4 29.4 L33.6 32.8" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="27.4" cy="34.4" r="1.6" fill={INK} />
+      <circle cx="36.6" cy="34.4" r="1.6" fill={INK} />
+      <path d="M32 34 L29 39.6 H35 Z" fill="#b2732f" stroke={INK} strokeWidth="2.1" strokeLinejoin="round" />
+      <path d="M25.6 42.4 H38.4 C38 46.8 35.6 49.4 32 49.4 C28.4 49.4 26 46.8 25.6 42.4 Z" fill={INK} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M29.2 42.8 V45.4 M34.8 42.8 V45.4" fill="none" stroke="#f4ead6" strokeWidth="2" strokeLinecap="round" />
+      <path d="M22.6 52.4 H41.4" fill="none" stroke="#f4b62f" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M24 55.6 H40" fill="none" stroke="#b2732f" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+    </>
+  );
+}
+
+function DiscoIcon() {
+  return (
+    <>
+      <rect x="28.4" y="6.4" width="7.2" height="8.4" rx="2.2" fill="#dfe5ea" stroke={INK} strokeWidth="2.6" />
+      <path d="M32 6.4 C32 4 36 3.8 36.6 6.4" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="32" cy="34.6" r="19.4" fill="#b9a7ff" stroke={INK} strokeWidth="3.2" />
+      <path d="M32 15.2 V54" fill="none" stroke={INK} strokeWidth="1.8" opacity="0.35" />
+      <path d="M12.8 34.6 H51.2 M16.4 24.2 H47.6 M16.4 45 H47.6" fill="none" stroke={INK} strokeWidth="1.8" opacity="0.35" />
+      <path d="M23.4 17.6 C19.4 27 19.4 42.2 23.4 51.6 M40.6 17.6 C44.6 27 44.6 42.2 40.6 51.6" fill="none" stroke={INK} strokeWidth="1.8" opacity="0.35" />
+      <path
+        d="M22.2 21.8 L26 25.6 M38.6 42 L42.4 45.8 M39.8 22.8 L36.6 26"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        opacity="0.88"
+      />
+      <path d="M12.4 31.4 L18 30.6 L17.2 36.2 Z" fill="#f4b62f" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M45.2 47 L50.4 46.2 L49.6 51.4 Z" fill="#f28fa8" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="46.8" cy="18.6" r="2.2" fill="#2f8f84" stroke={INK} strokeWidth="1.8" />
+    </>
+  );
+}
+
+function AceIcon() {
+  return (
+    <>
+      <g transform="rotate(-7 32 32)">
+        <rect x="17" y="9" width="30" height="46" rx="6" fill="#fffdf7" stroke={INK} strokeWidth="3.2" />
+        <rect x="20.2" y="12.2" width="23.6" height="39.6" rx="3.6" fill="none" stroke="#eadfc9" strokeWidth="1.4" />
+        <path
+          d="M32 18.6 C28.2 24 23.4 27.2 23.4 31.8 C23.4 35.4 27.2 37 29.8 35.2 L28.4 41 H35.6 L34.2 35.2 C36.8 37 40.6 35.4 40.6 31.8 C40.6 27.2 35.8 24 32 18.6 Z"
+          fill={INK}
+        />
+        <path d="M23 15.4 H26.4 M23 18 H25" fill="none" stroke="#e6296b" strokeWidth="2.3" strokeLinecap="round" />
+        <path d="M37.6 44 H41 M39 46.6 H41" fill="none" stroke="#e6296b" strokeWidth="2.3" strokeLinecap="round" />
+        <path d="M36.6 14.2 l1.4 1.4 -1.4 1.4 -1.4 -1.4 z" fill="#f4b62f" />
+      </g>
+    </>
+  );
+}
+
+const ICONS: Record<Exclude<ProfileIconId, "bartender">, ReactNode> = {
+  crown: <CrownIcon />,
+  pineapple: <PineappleIcon />,
+  flamingo: <FlamingoIcon />,
+  tiki: <TikiIcon />,
+  disco: <DiscoIcon />,
+  ace: <AceIcon />,
 };
 
 /* ------------------------------------------------------------------ badge */
 
-export function ProfileIcon({ id, size = 40, className }: { id: ProfileIconId; size?: number; className?: string }) {
+export function ProfileIcon({
+  id,
+  size = 40,
+  className,
+  bartender,
+}: {
+  id: ProfileIconId;
+  size?: number;
+  className?: string | undefined;
+  bartender?: BartenderLook | undefined;
+}) {
   const clipId = `pf-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  if (id === "bartender") {
+    return <BartenderAvatar look={bartender} size={size} className={className} />;
+  }
   return (
     <svg
       viewBox="0 0 64 64"

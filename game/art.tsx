@@ -4,7 +4,7 @@
 
 import { useId } from "react";
 
-import type { BarItem, Customer, GlassKey } from "@/lib/speed-pour";
+import type { BarItem, Customer, GlassKey, ItemId } from "@/lib/speed-pour";
 
 /* ------------------------------------------------------------------ pourer */
 
@@ -53,6 +53,16 @@ const SPIRIT_TINT: Record<string, { glass: string; deep: string; label: string }
   gin: { glass: "#bfe0d2", deep: "#79b7a0", label: "#2f8f7a" },
   whiskey: { glass: "#cf8a35", deep: "#95571a", label: "#7a4a1c" },
   rum: { glass: "#b76a30", deep: "#83431b", label: "#6b3e1d" },
+  bourbon: { glass: "#d18d3d", deep: "#96561b", label: "#7c4818" },
+  tequila: { glass: "#e0d6a4", deep: "#a89d66", label: "#87783a" },
+  brandy: { glass: "#b56a3e", deep: "#7e4020", label: "#6b351b" },
+  triple_sec: { glass: "#e9b13e", deep: "#b07a1e", label: "#a36a12" },
+  campari: { glass: "#d83a48", deep: "#9c1c2b", label: "#9c1f2c" },
+  sweet_vermouth: { glass: "#984650", deep: "#64262e", label: "#66272e" },
+  dry_vermouth: { glass: "#dcd6ad", deep: "#a9a173", label: "#8a824c" },
+  aperol: { glass: "#f28842", deep: "#bd5118", label: "#ae4e18" },
+  prosecco: { glass: "#ece2ae", deep: "#bdb176", label: "#8e8247" },
+  coffee_liqueur: { glass: "#754b35", deep: "#46281a", label: "#4c2c1c" },
 };
 
 /** One of the four spirit bottles, with the chrome speed pourer in its neck. */
@@ -133,6 +143,16 @@ const MIXER_TINT: Record<string, { glass: string; deep: string; cap: string }> =
   tonic: { glass: "#cdeae4", deep: "#8fbfb7", cap: "#2f8f7a" },
   orange: { glass: "#f2a030", deep: "#c97812", cap: "#d97a18" },
   lime: { glass: "#b3cd4e", deep: "#7f9a2a", cap: "#5c8c2c" },
+  soda: { glass: "#d7eff5", deep: "#9bcbd7", cap: "#5c99ab" },
+  ginger_beer: { glass: "#d09a46", deep: "#976520", cap: "#7a4a18" },
+  cranberry: { glass: "#bf304d", deep: "#871a32", cap: "#6e1528" },
+  lemon: { glass: "#f7e471", deep: "#cdb433", cap: "#b09522" },
+  simple_syrup: { glass: "#efe3bd", deep: "#c7b588", cap: "#99865a" },
+  bitters: { glass: "#7f3c2b", deep: "#531f13", cap: "#3c150d" },
+  grenadine: { glass: "#ce243f", deep: "#931127", cap: "#74101f" },
+  pineapple: { glass: "#f5d663", deep: "#caa936", cap: "#ae8c25" },
+  coconut: { glass: "#f0e6cc", deep: "#c9bc99", cap: "#9b8a66" },
+  espresso: { glass: "#634232", deep: "#3a2419", cap: "#2a1911" },
 };
 
 /** One of the four mixer bottles. They have screw caps, not pourers. */
@@ -174,55 +194,101 @@ export function MixerBottleArt({ item }: { item: BarItem }) {
   );
 }
 
+/** The four garnish drawings, without a bowl. Drawn in a 60 by 54 box. */
+export function GarnishGlyph({ id }: { id: ItemId }) {
+  return (
+    <g>
+      {id === "lime_wedge" ? (
+        <g transform="rotate(-10 30 26)">
+          <path d="M13 30 A17 17 0 0 1 47 30 Z" fill="#5c9a30" />
+          <path d="M17 30 A13 13 0 0 1 43 30 Z" fill="#b7d95c" />
+          <path d="M18 28 A12 12 0 0 1 42 28" fill="none" stroke="#f2f7d6" strokeWidth="1.6" />
+          <path d="M30 30 L21 22 M30 30 L30 17 M30 30 L39 22" stroke="#8cbb3e" strokeWidth="1.3" />
+        </g>
+      ) : null}
+      {id === "mint" ? (
+        <g>
+          <path d="M30 34 C29 25 32 16 36 9" fill="none" stroke="#2f7a4c" strokeWidth="2" strokeLinecap="round" />
+          <ellipse cx="22" cy="24" rx="7.5" ry="3.6" transform="rotate(-32 22 24)" fill="#3fa568" />
+          <ellipse cx="38" cy="22" rx="7.5" ry="3.6" transform="rotate(28 38 22)" fill="#37975f" />
+          <ellipse cx="25" cy="15" rx="6.5" ry="3.2" transform="rotate(-22 25 15)" fill="#58bd7d" />
+          <ellipse cx="39" cy="13" rx="6.5" ry="3.2" transform="rotate(38 39 13)" fill="#4fb175" />
+          <ellipse cx="31" cy="8" rx="5.5" ry="2.8" transform="rotate(4 31 8)" fill="#62c588" />
+        </g>
+      ) : null}
+      {id === "cherry" ? (
+        <g>
+          <path d="M29 16 C31 9 36 6 41 7" fill="none" stroke="#6b3f1f" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M35 9 C39 5 44 6 45 10 C41 13 37 12 35 9 Z" fill="#4f9e52" />
+          <circle cx="36" cy="26" r="6.8" fill="#9f1f33" />
+          <circle cx="26" cy="23" r="8.6" fill="#c22c43" />
+          <circle cx="23" cy="20" r="2.3" fill="#f08a98" opacity=".85" />
+        </g>
+      ) : null}
+      {id === "orange_peel" ? (
+        <g fill="none" strokeLinecap="round">
+          <path
+            d="M16 33 C11 22 21 10 30 16 C38 21 31 33 24 28 C18 23 26 13 37 12 C42 12 46 15 47 19"
+            stroke="#d96a12"
+            strokeWidth="5"
+          />
+          <path
+            d="M16 33 C11 22 21 10 30 16 C38 21 31 33 24 28 C18 23 26 13 37 12 C42 12 46 15 47 19"
+            stroke="#f8a24a"
+            strokeWidth="1.6"
+          />
+          <path d="M40 9 C43 8 46 10 47 13" stroke="#f8a24a" strokeWidth="3" />
+        </g>
+      ) : null}
+      {id === "lemon_wedge" ? (
+        <g transform="rotate(8 30 26)">
+          <path d="M13 30 A17 17 0 0 1 47 30 Z" fill="#d3a51e" />
+          <path d="M17 30 A13 13 0 0 1 43 30 Z" fill="#f5df5d" />
+          <path d="M18 28 A12 12 0 0 1 42 28" fill="none" stroke="#fff5bd" strokeWidth="1.6" />
+          <path d="M30 30 L21 22 M30 30 L30 17 M30 30 L39 22" stroke="#dcb934" strokeWidth="1.3" />
+        </g>
+      ) : null}
+      {id === "olive" ? (
+        <g>
+          <path d="M13 9 L47 42" fill="none" stroke="#c7a36a" strokeWidth="1.8" strokeLinecap="round" />
+          <ellipse cx="24" cy="23" rx="9" ry="7" transform="rotate(42 24 23)" fill="#73873f" />
+          <ellipse cx="38" cy="35" rx="9" ry="7" transform="rotate(42 38 35)" fill="#93a452" />
+          <circle cx="24" cy="23" r="2.2" fill="#c84a3c" />
+          <circle cx="38" cy="35" r="2.2" fill="#c84a3c" />
+          <path d="M18 19 C20 16 23 15 26 16" fill="none" stroke="#b4c56e" strokeWidth="1.3" strokeLinecap="round" opacity=".8" />
+        </g>
+      ) : null}
+      {id === "salt" ? (
+        <g>
+          <path d="M11 34 C13 25 20 20 30 20 C40 20 47 25 49 34 Z" fill="#f8f5ec" stroke="#c8c3b4" strokeWidth="1.4" />
+          <path d="M15 37 H45" stroke="#a6b3bc" strokeWidth="2.2" strokeLinecap="round" opacity=".7" />
+          <g fill="#ffffff">
+            <circle cx="21" cy="26" r="1.6" />
+            <circle cx="27" cy="23" r="1.4" />
+            <circle cx="33" cy="25" r="1.7" />
+            <circle cx="39" cy="28" r="1.5" />
+            <circle cx="29" cy="30" r="1.3" />
+          </g>
+        </g>
+      ) : null}
+      {id === "sugar" ? (
+        <g>
+          <rect x="14" y="27" width="14" height="12" rx="2" fill="#f7edc4" stroke="#cbb983" strokeWidth="1.3" />
+          <rect x="27" y="21" width="15" height="13" rx="2" fill="#fcf6dc" stroke="#cbb983" strokeWidth="1.3" />
+          <rect x="24" y="33" width="14" height="12" rx="2" fill="#f2e3ac" stroke="#cbb983" strokeWidth="1.3" />
+          <path d="M29 25 H40 M16 31 H25 M27 37 H36" stroke="#e6d6a0" strokeWidth="1" strokeLinecap="round" />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
 /** One of the four garnish bowls. */
 export function GarnishBowlArt({ item }: { item: BarItem }) {
   return (
     <svg viewBox="0 0 60 54" className="sp-art-svg" aria-hidden="true">
       <ellipse cx="30" cy="47" rx="21" ry="3.6" fill="#000000" opacity=".3" />
-      <g>
-        {item.id === "lime_wedge" ? (
-          <g transform="rotate(-10 30 26)">
-            <path d="M13 30 A17 17 0 0 1 47 30 Z" fill="#5c9a30" />
-            <path d="M17 30 A13 13 0 0 1 43 30 Z" fill="#b7d95c" />
-            <path d="M18 28 A12 12 0 0 1 42 28" fill="none" stroke="#f2f7d6" strokeWidth="1.6" />
-            <path d="M30 30 L21 22 M30 30 L30 17 M30 30 L39 22" stroke="#8cbb3e" strokeWidth="1.3" />
-          </g>
-        ) : null}
-        {item.id === "mint" ? (
-          <g>
-            <path d="M30 34 C29 25 32 16 36 9" fill="none" stroke="#2f7a4c" strokeWidth="2" strokeLinecap="round" />
-            <ellipse cx="22" cy="24" rx="7.5" ry="3.6" transform="rotate(-32 22 24)" fill="#3fa568" />
-            <ellipse cx="38" cy="22" rx="7.5" ry="3.6" transform="rotate(28 38 22)" fill="#37975f" />
-            <ellipse cx="25" cy="15" rx="6.5" ry="3.2" transform="rotate(-22 25 15)" fill="#58bd7d" />
-            <ellipse cx="39" cy="13" rx="6.5" ry="3.2" transform="rotate(38 39 13)" fill="#4fb175" />
-            <ellipse cx="31" cy="8" rx="5.5" ry="2.8" transform="rotate(4 31 8)" fill="#62c588" />
-          </g>
-        ) : null}
-        {item.id === "cherry" ? (
-          <g>
-            <path d="M29 16 C31 9 36 6 41 7" fill="none" stroke="#6b3f1f" strokeWidth="1.8" strokeLinecap="round" />
-            <path d="M35 9 C39 5 44 6 45 10 C41 13 37 12 35 9 Z" fill="#4f9e52" />
-            <circle cx="36" cy="26" r="6.8" fill="#9f1f33" />
-            <circle cx="26" cy="23" r="8.6" fill="#c22c43" />
-            <circle cx="23" cy="20" r="2.3" fill="#f08a98" opacity=".85" />
-          </g>
-        ) : null}
-        {item.id === "orange_peel" ? (
-          <g fill="none" strokeLinecap="round">
-            <path
-              d="M16 33 C11 22 21 10 30 16 C38 21 31 33 24 28 C18 23 26 13 37 12 C42 12 46 15 47 19"
-              stroke="#d96a12"
-              strokeWidth="5"
-            />
-            <path
-              d="M16 33 C11 22 21 10 30 16 C38 21 31 33 24 28 C18 23 26 13 37 12 C42 12 46 15 47 19"
-              stroke="#f8a24a"
-              strokeWidth="1.6"
-            />
-            <path d="M40 9 C43 8 46 10 47 13" stroke="#f8a24a" strokeWidth="3" />
-          </g>
-        ) : null}
-      </g>
+      <GarnishGlyph id={item.id} />
       <path d="M8 28 C8 41 17 49 30 49 C43 49 52 41 52 28 Z" fill="#ffffff" fillOpacity=".08" stroke="#e9f1f5" strokeOpacity=".65" strokeWidth="1.4" />
       <ellipse cx="30" cy="28" rx="22" ry="4.6" fill="#ffffff" fillOpacity=".05" stroke="#e9f1f5" strokeOpacity=".72" strokeWidth="1.4" />
     </svg>
@@ -297,17 +363,60 @@ export const GLASS_SHAPES: Record<GlassKey, GlassShape> = {
   },
 };
 
+/** Where a garnish rests in the 100 by 100 glass box. */
+function garnishPlacement(id: ItemId, glass: GlassKey): { x: number; y: number; size: number } | null {
+  const rim = GLASS_SHAPES[glass].rim;
+  const jug = glass === "jug";
+  switch (id) {
+    case "lime_wedge":
+      return { x: jug ? 66 : 76, y: rim - 3, size: 0.8 };
+    case "mint":
+      return { x: jug ? 48 : 50, y: rim + 10, size: 0.82 };
+    case "cherry":
+      return { x: jug ? 53 : 56, y: rim + 16, size: 0.82 };
+    case "orange_peel":
+      return { x: jug ? 36 : 22, y: rim + 2, size: 0.82 };
+    case "lemon_wedge":
+      return { x: jug ? 66 : 76, y: rim - 3, size: 0.8 };
+    case "olive":
+      return { x: jug ? 48 : 50, y: rim + 10, size: 0.82 };
+    case "salt":
+      return { x: jug ? 34 : 22, y: rim + 2, size: 0.78 };
+    case "sugar":
+      return { x: jug ? 66 : 78, y: rim + 2, size: 0.78 };
+    default:
+      return null;
+  }
+}
+
+/** A garnish drawn as real fruit or herbs on the glass, not a liquid layer. */
+function GlassGarnish({ id, glass }: { id: ItemId; glass: GlassKey }) {
+  const place = garnishPlacement(id, glass);
+  if (!place) return null;
+  const aspect = GLASS_SHAPES[glass].aspect;
+  return (
+    <g transform={`translate(${place.x} ${place.y}) scale(${place.size / aspect} ${place.size}) translate(-30 -27)`}>
+      <g className="sp-garnish" data-garnish={id}>
+        <GarnishGlyph id={id} />
+      </g>
+    </g>
+  );
+}
+
 /** The inside of a glass: body tint, clipped liquid layers, then the lines. */
 export function GlassBody({
   glass,
   layers,
   total,
+  garnishes = [],
 }: {
   glass: GlassKey;
-  /** Colours from the bottom of the glass up. */
+  /** Colours from the bottom of the glass up. Garnishes are not layers. */
   layers: string[];
-  /** How many pours fill the glass. */
+  /** How many pours fill the glass, including garnishes. */
   total: number;
+  /** Garnishes added to the drink, drawn as fruit or herbs on the glass. */
+  garnishes?: ItemId[];
 }) {
   const shape = GLASS_SHAPES[glass];
   const clipId = `sp-glass-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -361,6 +470,9 @@ export function GlassBody({
           vectorEffect="non-scaling-stroke"
         />
       ))}
+      {garnishes.map((id, index) => (
+        <GlassGarnish key={`${id}-${index}`} id={id} glass={glass} />
+      ))}
     </>
   );
 }
@@ -372,6 +484,7 @@ export function GlassSvg({
   total,
   height,
   label,
+  garnishes = [],
 }: {
   glass: GlassKey;
   layers: string[];
@@ -380,6 +493,8 @@ export function GlassSvg({
   height: number | string;
   /** When set, the glass is readable by a screen reader. */
   label?: string;
+  /** Garnishes added to the drink, drawn as fruit or herbs on the glass. */
+  garnishes?: ItemId[];
 }) {
   const shape = GLASS_SHAPES[glass];
   return (
@@ -392,7 +507,7 @@ export function GlassSvg({
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <GlassBody glass={glass} layers={layers} total={total} />
+      <GlassBody glass={glass} layers={layers} total={total} garnishes={garnishes} />
     </svg>
   );
 }

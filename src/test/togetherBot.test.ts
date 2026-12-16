@@ -1,39 +1,50 @@
 import { expect, it } from "vitest";
 
-import { BAR_BY_ID } from "@/lib/speed-pour";
+import { BAR_ITEMS } from "@/lib/speed-pour";
 import { TOGETHER_BAR, TOGETHER_PENALTY_MS } from "@/lib/together";
 import { BOT_TARGETS, botPicksAt, botPlan, botTarget } from "@/lib/togetherBot";
 
-it("puts the twelve Speed Pour bar items on the bar, in bar order", () => {
-  // Four pourer bottles, four mixers and four garnishes, as in Speed Pour.
+it("puts the 36 core bar items on the shelves, in bar order", () => {
+  expect(TOGETHER_BAR).toHaveLength(36);
   expect(TOGETHER_BAR.map((item) => item.name)).toEqual([
     "Vodka",
     "Gin",
     "Whiskey",
     "Rum",
+    "Bourbon",
+    "Tequila",
+    "Brandy",
+    "Triple sec",
+    "Campari",
+    "Sweet verm.",
+    "Dry verm.",
+    "Aperol",
+    "Prosecco",
+    "Coffee liq.",
     "Cola",
     "Tonic",
     "Orange",
     "Lime",
+    "Soda",
+    "Ginger beer",
+    "Cranberry",
+    "Lemon",
+    "Simple syrup",
+    "Bitters",
+    "Grenadine",
+    "Pineapple",
+    "Coconut",
+    "Espresso",
     "Lime wedge",
     "Mint",
     "Cherry",
     "Orange peel",
+    "Lemon wedge",
+    "Olive",
+    "Salt",
+    "Sugar",
   ]);
-  expect(TOGETHER_BAR.map((item) => item.color)).toEqual([
-    BAR_BY_ID.vodka.color,
-    BAR_BY_ID.gin.color,
-    BAR_BY_ID.whiskey.color,
-    BAR_BY_ID.rum.color,
-    BAR_BY_ID.cola.color,
-    BAR_BY_ID.tonic.color,
-    BAR_BY_ID.orange.color,
-    BAR_BY_ID.lime.color,
-    BAR_BY_ID.lime_wedge.color,
-    BAR_BY_ID.mint.color,
-    BAR_BY_ID.cherry.color,
-    BAR_BY_ID.orange_peel.color,
-  ]);
+  expect(TOGETHER_BAR.map((item) => item.color)).toEqual(BAR_ITEMS.map((item) => item.color));
 });
 
 it("builds every robot drink from four different bar items in recipe order", () => {
@@ -47,6 +58,9 @@ it("builds every robot drink from four different bar items in recipe order", () 
   }
   // The first drink keeps its build order: step 1 to step 4.
   expect(BOT_TARGETS[0]!.ingredients.map((item) => item.name)).toEqual(["Vodka", "Lime", "Tonic", "Mint"]);
+  // Classic cocktails from the core bar are in the robot's order book too.
+  expect(BOT_TARGETS.some((target) => target.name === "Margarita")).toBe(true);
+  expect(BOT_TARGETS.some((target) => target.name === "Espresso Martini")).toBe(true);
 });
 
 it("gives the robot four taps in recipe order and a serve after them", () => {

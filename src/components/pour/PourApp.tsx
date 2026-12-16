@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Hand, LogOut, Plus, Search } from "lucide-react";
+import { BookOpen, Hand, LogOut, Plus, Search, ShoppingBag, UserRound, Users } from "lucide-react";
 
 import { SpeedPour, type SpeedPourBackHandler } from "../../../game/SpeedPour";
 
@@ -46,6 +46,15 @@ import { AdvancedAssistantError, requestAdvancedAnswer } from "@/lib/advanced-as
 import { DEFAULT_FILTER, PLAYGROUND_DRINK, cleanSearch, showsPlayground } from "@/lib/pour-view";
 import {
   buyMarketRecipe,
+  buyShopItem,
+  fetchFriends,
+  fetchMyProfile,
+  fetchUserProfile,
+  fetchUsers,
+  removeFriend,
+  respondFriendRequest,
+  saveCloudProfile,
+  sendFriendRequest,
   claimPoints,
   claimScorePoints,
   cloudDrinksFromCache,
@@ -56,6 +65,8 @@ import {
   shareDrinkToCloud,
   signOut,
   type CloudDrink,
+  type CloudFriends,
+  type CloudPublicProfile,
 } from "@/lib/cloud";
 import {
   canAfford,
@@ -80,7 +91,53 @@ import {
   type Recipe,
 } from "@/lib/recipes";
 import { CheersIcon, TogetherGame, type TogetherBackHandler } from "./Together";
+import { BartenderAvatar } from "./BartenderAvatar";
+import { BartenderCreator } from "./BartenderCreator";
 import { loadProfileIcon, PROFILE_ICONS, ProfileIcon, saveProfileIcon, type ProfileIconId } from "./ProfileIcons";
+import { PeopleDirectory } from "./PeopleDirectory";
+import {
+  flairById,
+  loadBartenderLook,
+  outfitById,
+  saveBartenderLook,
+  type BartenderLook,
+  type FlairId,
+  type OutfitId,
+} from "@/lib/bartender";
+import { PublicProfileCard } from "./PublicProfileCard";
+import { ShopPanel } from "./ShopPanel";
+import {
+  findShopItem,
+  GLASS_SKINS,
+  glassSkinById,
+  loadGlassSkin,
+  loadProfileBio,
+  loadProfileTheme,
+  ownsLookItem,
+  ownsShopItem,
+  PROFILE_BIO_MAX,
+  PROFILE_THEMES,
+  profileThemeById,
+  saveGlassSkin,
+  saveProfileBio,
+  saveProfileTheme,
+  shopItemId,
+  type GlassSkinId,
+  type ProfileLook,
+  type ProfileThemeId,
+  type ShopItem,
+} from "@/lib/shop";
+import {
+  derivedProfileFor,
+  loadGuestFriends,
+  nameFromHandle,
+  normalizeHandle,
+  relationshipFor,
+  saveGuestFriends,
+  type PersonProfile,
+  type PublicProfileRecord,
+  type Relationship,
+} from "@/lib/social";
 
 // "paid" hides the chip from the book row; "locked" keeps it and asks for Pour Plus.
 type FilterOption = { id: string; label: string; paid: boolean; locked?: boolean; builtin?: boolean; sub?: string };
@@ -2825,6 +2882,26 @@ const CandyIcon = () => (
   </svg>
 );
 
+type CommunityTab =
+  | "recipes"
+  | "bartender"
+  | "wardrobe"
+  | "flair"
+  | "glass-skins"
+  | "profile-icons"
+  | "profile-themes"
+  | "friends";
+type CommunitySection = "recipes" | "bartender" | "shop" | "friends";
+const BARTENDER_COMMUNITY_TABS: readonly CommunityTab[] = ["bartender", "wardrobe", "flair"];
+const SHOP_COMMUNITY_TABS: readonly CommunityTab[] = ["glass-skins", "profile-icons", "profile-themes"];
+
+function communitySectionFor(tab: CommunityTab): CommunitySection {
+  if (tab === "recipes") return "recipes";
+  if (tab === "friends") return "friends";
+  if (BARTENDER_COMMUNITY_TABS.includes(tab)) return "bartender";
+  return "shop";
+}
+
 export function PourApp({
   drinkId,
   filter,
@@ -2893,6 +2970,10 @@ export function PourApp({
   const [profileOpen, setProfileOpen] = useState(false);
   // The community market: the recipe being bought, and the fun receipt after.
   const [marketTargetId, setMarketTargetId] = useState<string | null>(null);
+  // The Community shop: the item in the buy card, and whether the card is buying or done.
+  const [shopTargetId, setShopTargetId] = useState<string | null>(null);
+  const [shopStage, setShopStage] = useState<"confirm" | "buying" | "done">("confirm");
+  const [shopError, setShopError] = useState<string | null>(null);
   const [marketStage, setMarketStage] = useState<"confirm" | "buying" | "done">("confirm");
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketReceipt, setMarketReceipt] = useState<{ creator: string; points: number } | null>(null);
@@ -2901,6 +2982,8 @@ export function PourApp({
   const [wallet, setWallet] = useState<WalletInfo>(() => loadGuestWallet());
   // A shared drink's maker has a small public profile of their own.
   const [creatorHandle, setCreatorHandle] = useState<string | null>(null);
+  // The public profile read from the server for the maker card, when there is one.
+  const [creatorProfile, setCreatorProfile] = useState<CloudPublicProfile | null>(null);
   const creatorDialogRef = useRef<HTMLDivElement>(null);
   const creatorCloseButton = useRef<HTMLButtonElement>(null);
   // The handle that opened the card, so focus can go back to it on close.
@@ -2913,6 +2996,14 @@ export function PourApp({
   });
   // The profile picture is kept in this browser; Speed Pour reads the same saved pick.
   const [profilePic, setProfilePic] = useState<ProfileIconId>(() => loadProfileIcon());
+  // The custom bartender is the main profile picture now. The draft holds edits until the user taps Save.
+  const [bartenderLook, setBartenderLook] = useState<BartenderLook>(() => loadBartenderLook());
+  const [bartenderDraft, setBartenderDraft] = useState<BartenderLook | null>(null);
+  const [bartenderJustSaved, setBartenderJustSaved] = useState(false);
+  // The rest of the look: a shop theme, a glass skin and a short bio.
+  const [profileTheme, setProfileTheme] = useState<ProfileThemeId>(() => loadProfileTheme());
+  const [glassSkin, setGlassSkin] = useState<GlassSkinId>(() => loadGlassSkin());
+  const [profileBio, setProfileBio] = useState<string>(() => loadProfileBio());
   const profilePageRef = useRef<HTMLDivElement>(null);
   const [ingredientsMenuOpen, setIngredientsMenuOpen] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -2994,6 +3085,18 @@ export function PourApp({
   // How many of the ranked drinks the board holds. It starts at ten and grows by
   // twenty-five when “Show more” is tapped, so a hundred drinks cost nothing until asked for.
   const [communityShown, setCommunityShown] = useState(10);
+  // The Community sections: recipes, Bartender studio, shop shelves, and friends.
+  const [communityTab, setCommunityTab] = useState<CommunityTab>("recipes");
+  const communitySection = communitySectionFor(communityTab);
+  // People from Pour accounts, read from the server when Community opens.
+  const [peopleUsers, setPeopleUsers] = useState<CloudPublicProfile[]>([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [peopleQuery, setPeopleQuery] = useState("");
+  // Friends on the server for a signed-in person, or in this browser for a guest.
+  const [friendsState, setFriendsState] = useState<CloudFriends>({ friends: [], incoming: [], outgoing: [] });
+  const [guestFriends, setGuestFriends] = useState<string[]>(() => loadGuestFriends());
+  const [friendBusy, setFriendBusy] = useState<string | null>(null);
+  const [friendError, setFriendError] = useState<string | null>(null);
   const showMoreCommunityDrinks = () => setCommunityShown((count) => count + 25);
   // A new ranking starts again from the top ten, or the board would open scrolled away.
   const chooseCommunitySort = (sort: "loved" | "rising" | "downloaded" | "recent") => {
@@ -3049,6 +3152,7 @@ export function PourApp({
     | { kind: "profile" }
     | { kind: "pay"; mode: PayMode }
     | { kind: "market"; drinkId: string }
+    | { kind: "shop"; itemId: string }
     | { kind: "pinPicker" }
     | { kind: "unpinCustom"; drink: CommunityMadeDrink }
     | { kind: "unpinRecipe"; recipe: { id: string; name: string } }
@@ -3093,6 +3197,8 @@ export function PourApp({
           ? { kind: "pay", mode: pay }
           : marketTargetId
             ? { kind: "market", drinkId: marketTargetId }
+            : shopTargetId
+              ? { kind: "shop", itemId: shopTargetId }
             : profileOpen
               ? { kind: "profile" }
               : saveDialogOpen
@@ -3377,6 +3483,13 @@ export function PourApp({
     popNavIfTop((top) => top.overlay?.kind === "market");
   }, [popNavIfTop]);
 
+  const closeShopModal = useCallback(() => {
+    setShopTargetId(null);
+    setShopStage("confirm");
+    setShopError(null);
+    popNavIfTop((top) => top.overlay?.kind === "shop");
+  }, [popNavIfTop]);
+
   // Quitting Speed Pour closes the game layer and lands back on the game
   // selection screen (Pour Together), never on the website's download page.
   const exitSpeedPour = () => {
@@ -3428,6 +3541,8 @@ export function PourApp({
       // A control that its own click removed is still part of the panel.
       if (!target.isConnected) return;
       if (target.closest(".profile-page") || target.closest(".profile-button")) return;
+      // A shop or maker card that sits above the profile is not an outside tap.
+      if (target.closest(".modal")) return;
       closeProfilePanel();
     };
     document.addEventListener("pointerdown", onOutside);
@@ -3482,7 +3597,7 @@ export function PourApp({
     if (!box) return;
     return attachDock(box, ".community-made-row");
     // The board mounts when the screen opens and re-ranks, so the dock starts again.
-  }, [communityOpen, communitySort, communityShown]);
+  }, [communityOpen, communitySort, communityShown, communityTab]);
 
   // The category honeycomb scrolls too, so it wears the same lens: its bubbles grow
   // as they cross the middle of the menu.
@@ -3627,6 +3742,10 @@ export function PourApp({
         closeMarket();
         return;
       }
+      if (shopTargetId) {
+        closeShopModal();
+        return;
+      }
       if (pay) {
         closePayModal();
         return;
@@ -3637,7 +3756,7 @@ export function PourApp({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [customDrinkToUnpin, recipeToUnpin, pinPickerOpen, creatorHandle, marketTargetId, pay, profileOpen, closePinPickerPanel, closeCreatorProfile, closeMarket, closePayModal, closeProfilePanel, popNavIfTop]);
+  }, [customDrinkToUnpin, recipeToUnpin, pinPickerOpen, creatorHandle, marketTargetId, shopTargetId, pay, profileOpen, closePinPickerPanel, closeCreatorProfile, closeMarket, closeShopModal, closePayModal, closeProfilePanel, popNavIfTop]);
 
   useEffect(() => {
     if (!listOpen) return;
@@ -3899,6 +4018,103 @@ export function PourApp({
     if (!profileOpen) return;
     void refreshWallet();
   }, [profileOpen, refreshWallet]);
+
+  // A signed-in person keeps their look on the server, so other people see it.
+  const persistProfileLook = useCallback(
+    (look: ProfileLook) => {
+      if (!cloudAccount) return;
+      void saveCloudProfile(look).catch(() => {
+        // The local pick still holds for this visit.
+      });
+    },
+    [cloudAccount],
+  );
+
+  const refreshFriends = useCallback(async () => {
+    if (!cloudAccount) return;
+    try {
+      setFriendsState(await fetchFriends());
+    } catch {
+      // Keep the last known friend list when the server cannot answer.
+    }
+  }, [cloudAccount]);
+
+  // Load the saved look once for a signed-in account.
+  useEffect(() => {
+    if (!cloudAccount) return;
+    let alive = true;
+    void fetchMyProfile()
+      .then((profile) => {
+        if (!alive || !profile) return;
+        setProfilePic(profile.icon);
+        saveProfileIcon(profile.icon);
+        setBartenderLook(profile.bartender);
+        setBartenderDraft(null);
+        setBartenderJustSaved(false);
+        saveBartenderLook(profile.bartender);
+        setProfileTheme(profile.theme);
+        saveProfileTheme(profile.theme);
+        setGlassSkin(profile.glassSkin);
+        saveGlassSkin(profile.glassSkin);
+        setProfileBio(profile.bio);
+        saveProfileBio(profile.bio);
+      })
+      .catch(() => {
+        // Offline: the look saved in this browser stands in.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [cloudAccount]);
+
+  useEffect(() => {
+    if (!cloudAccount) return;
+    void refreshFriends();
+  }, [cloudAccount, refreshFriends]);
+
+  // The Friends section reads Pour accounts and their saved looks from the server.
+  useEffect(() => {
+    if (!communityOpen || communityTab !== "friends") return;
+    let alive = true;
+    setPeopleLoading(true);
+    setFriendError(null);
+    void fetchUsers()
+      .then((users) => {
+        if (alive) setPeopleUsers(users);
+      })
+      .catch(() => {
+        // The local community makers still fill the People shelf.
+      })
+      .finally(() => {
+        if (alive) setPeopleLoading(false);
+      });
+    if (cloudAccount) void refreshFriends();
+    return () => {
+      alive = false;
+    };
+  }, [communityOpen, communityTab, cloudAccount, refreshFriends]);
+
+  // Open one maker's public profile. A real account fills its saved look here;
+  // a maker without an account keeps the steady look picked from their handle.
+  useEffect(() => {
+    if (!creatorHandle) {
+      setCreatorProfile(null);
+      setFriendError(null);
+      return;
+    }
+    let alive = true;
+    setFriendError(null);
+    void fetchUserProfile(creatorHandle)
+      .then((profile) => {
+        if (alive) setCreatorProfile(profile);
+      })
+      .catch(() => {
+        if (alive) setCreatorProfile(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [creatorHandle]);
 
   // One game reward goes to the wallet. A guest banks it here at once; for a
   // signed-in person the server adds it once per reward id.
@@ -4288,6 +4504,17 @@ export function PourApp({
     onFilter(id);
   };
 
+  // Jump from the profile panel to one shelf of the Community sections.
+  const openCommunityTab = (tab: CommunityTab) => {
+    setCommunityTab(tab);
+    if (!communityOpen) {
+      chooseFilter("comm");
+      return;
+    }
+    setProfileOpen(false);
+    popNavIfTop((top) => top.overlay?.kind === "profile");
+  };
+
   // The phone's back step closes one open layer, the top layer first. It does not use
   // the page history, so it still works after the app is reopened on a drink.
   // The first window of a side menu category has no layer: there, back leaves the app.
@@ -4362,6 +4589,15 @@ export function PourApp({
         setMarketStage("confirm");
         setMarketError(null);
         setMarketReceipt(null);
+      },
+    },
+    {
+      open: Boolean(shopTargetId),
+      close: () => closeShopModal(),
+      clear: () => {
+        setShopTargetId(null);
+        setShopStage("confirm");
+        setShopError(null);
       },
     },
     {
@@ -4486,6 +4722,9 @@ export function PourApp({
     setPinPickerOpen(incoming.overlay?.kind === "pinPicker");
     setPay(incoming.overlay?.kind === "pay" ? incoming.overlay.mode : null);
     setMarketTargetId(incoming.overlay?.kind === "market" ? incoming.overlay.drinkId : null);
+    setShopTargetId(incoming.overlay?.kind === "shop" ? incoming.overlay.itemId : null);
+    setShopStage("confirm");
+    setShopError(null);
     setCreatorHandle(incoming.overlay?.kind === "maker" ? incoming.overlay.handle : null);
     setProfileOpen(incoming.overlay?.kind === "profile");
     setSpeedPourOpen(incoming.overlay?.kind === "speedPour");
@@ -4805,11 +5044,278 @@ export function PourApp({
   // and the downloads they have earned. It is read-only.
   const creatorDrinks = creatorHandle
     ? [...communityEntries]
-        .filter((entry) => entry.by === creatorHandle)
+        .filter((entry) => normalizeHandle(entry.by ?? "") === normalizeHandle(creatorHandle))
         .sort((a, b) => b.likes - a.likes || a.id.localeCompare(b.id))
     : [];
   const creatorHearts = creatorDrinks.reduce((sum, entry) => sum + entry.likes, 0);
   const creatorDownloads = creatorDrinks.reduce((sum, entry) => sum + downloadsFor(entry), 0);
+
+  // The shop. A purchase spends points once, then the item goes straight on
+  // the profile. A signed-in person pays on the server; a guest pays locally.
+  const shopTarget = shopTargetId ? findShopItem(shopTargetId) : null;
+
+  const applyIcon = (icon: ProfileIconId) => {
+    setProfilePic(icon);
+    saveProfileIcon(icon);
+    persistProfileLook({ icon, theme: profileTheme, glassSkin, bio: profileBio, bartender: bartenderLook });
+  };
+
+  const applyBartenderLook = (next: BartenderLook) => {
+    setBartenderLook(next);
+    setBartenderDraft(null);
+    setBartenderJustSaved(false);
+    saveBartenderLook(next);
+    persistProfileLook({ icon: profilePic, theme: profileTheme, glassSkin, bio: profileBio, bartender: next });
+  };
+
+  const changeBartenderDraft = (next: BartenderLook) => {
+    setBartenderDraft(next);
+    setBartenderJustSaved(false);
+  };
+
+  const saveBartenderDraft = () => {
+    applyBartenderLook(bartenderDraft ?? bartenderLook);
+    setBartenderJustSaved(true);
+  };
+
+  const applyTheme = (theme: ProfileThemeId) => {
+    setProfileTheme(theme);
+    saveProfileTheme(theme);
+    persistProfileLook({ icon: profilePic, theme, glassSkin, bio: profileBio, bartender: bartenderLook });
+  };
+
+  const applyGlassSkin = (skin: GlassSkinId) => {
+    setGlassSkin(skin);
+    saveGlassSkin(skin);
+    persistProfileLook({ icon: profilePic, theme: profileTheme, glassSkin: skin, bio: profileBio, bartender: bartenderLook });
+  };
+
+  const applyBio = (bio: string) => {
+    const next = bio.slice(0, PROFILE_BIO_MAX);
+    setProfileBio(next);
+    saveProfileBio(next);
+  };
+
+  const saveBioToCloud = () => {
+    persistProfileLook({ icon: profilePic, theme: profileTheme, glassSkin, bio: profileBio, bartender: bartenderLook });
+  };
+
+  const applyShopItem = (item: ShopItem) => {
+    if (item.kind === "skin") applyGlassSkin(item.refId as GlassSkinId);
+    else if (item.kind === "icon") applyIcon(item.refId as ProfileIconId);
+    else if (item.kind === "theme") applyTheme(item.refId as ProfileThemeId);
+    else if (item.kind === "flair") applyBartenderLook({ ...bartenderLook, flair: item.refId as FlairId });
+    else applyBartenderLook({ ...bartenderLook, outfit: item.refId as OutfitId });
+  };
+
+  const equipShopItem = (item: ShopItem) => {
+    if (!ownsShopItem(wallet.bought, item.id)) return;
+    applyShopItem(item);
+  };
+
+  const openShopBuy = (item: ShopItem) => {
+    if (ownsShopItem(wallet.bought, item.id)) {
+      applyShopItem(item);
+      return;
+    }
+    setShopTargetId(item.id);
+    setShopStage("confirm");
+    setShopError(null);
+    pushNav({ overlay: { kind: "shop", itemId: item.id } });
+  };
+
+  const confirmShopBuy = async () => {
+    if (!shopTarget || shopStage === "buying") return;
+    if (ownsShopItem(wallet.bought, shopTarget.id)) {
+      applyShopItem(shopTarget);
+      setShopStage("done");
+      return;
+    }
+    if (!canAfford(wallet.points, shopTarget.price)) {
+      setShopError(
+        `You need ${pointsShort(wallet.points, shopTarget.price)} more points for this item.`,
+      );
+      return;
+    }
+    setShopError(null);
+    if (cloudAccount) {
+      setShopStage("buying");
+      try {
+        const answer = await buyShopItem(shopTarget.id);
+        setWallet(answer.wallet);
+        applyShopItem(shopTarget);
+        setShopStage("done");
+      } catch (reason) {
+        setShopStage("confirm");
+        setShopError(
+          reason instanceof Error ? reason.message : "The purchase did not go through. Try again.",
+        );
+      }
+      return;
+    }
+    const next = walletAfterBuy(wallet, shopTarget.id, shopTarget.price);
+    if (!next) {
+      setShopError("You do not have enough points for this item.");
+      return;
+    }
+    saveGuestWallet(next);
+    setWallet(next);
+    applyShopItem(shopTarget);
+    setShopStage("done");
+  };
+
+  // From a short wallet: close the shop and open the games to earn points.
+  const earnFromShop = () => {
+    setShopTargetId(null);
+    setShopStage("confirm");
+    setShopError(null);
+    goEarnPoints();
+  };
+
+  // Friends: a signed-in person uses the server, a guest uses this browser.
+  const friendLists = cloudAccount
+    ? {
+        friends: friendsState.friends.map((person) => normalizeHandle(person.handle)).filter(Boolean),
+        incoming: friendsState.incoming.map((person) => normalizeHandle(person.handle)).filter(Boolean),
+        outgoing: friendsState.outgoing.map((person) => normalizeHandle(person.handle)).filter(Boolean),
+      }
+    : { friends: guestFriends, incoming: [], outgoing: [] };
+  const selfHandle = cloudAccount ? normalizeHandle(`@${cloudAccount.handle}`) : undefined;
+  const relationshipOf = (handle: string): Relationship =>
+    relationshipFor(handle, friendLists, selfHandle);
+  const friendsCount = cloudAccount ? friendsState.friends.length : guestFriends.length;
+  const incomingCount = cloudAccount ? friendsState.incoming.length : 0;
+
+  // Everyone you can visit: Pour accounts first, then the makers on the board.
+  const peopleMap = new Map<string, PersonProfile>();
+  for (const entry of communityEntries) {
+    const handle = normalizeHandle(entry.by ?? "");
+    if (!handle) continue;
+    const prev = peopleMap.get(handle);
+    const base: PersonProfile =
+      prev ?? { ...derivedProfileFor(handle), drinks: 0, hearts: 0, downloads: 0, friends: 0 };
+    peopleMap.set(handle, {
+      ...base,
+      drinks: base.drinks + 1,
+      hearts: base.hearts + entry.likes,
+      downloads: base.downloads + downloadsFor(entry),
+    });
+  }
+  for (const real of peopleUsers) {
+    const handle = normalizeHandle(real.handle);
+    if (!handle) continue;
+    const prev = peopleMap.get(handle);
+    peopleMap.set(handle, {
+      handle,
+      name: real.name || prev?.name || nameFromHandle(handle),
+      icon: real.icon,
+      bartender: real.bartender,
+      theme: real.theme,
+      glassSkin: real.glassSkin,
+      bio: real.bio || prev?.bio || "Sharing drinks on Pour.",
+      real: true,
+      drinks: Math.max(real.drinks, prev?.drinks ?? 0),
+      hearts: Math.max(real.hearts, prev?.hearts ?? 0),
+      downloads: Math.max(real.downloads, prev?.downloads ?? 0),
+      friends: Math.max(real.friends, prev?.friends ?? 0),
+    });
+  }
+  if (selfHandle) peopleMap.delete(selfHandle);
+  const peopleDirectory = [...peopleMap.values()].sort(
+    (a, b) =>
+      Number(Boolean(b.real)) - Number(Boolean(a.real)) ||
+      b.drinks - a.drinks ||
+      a.name.localeCompare(b.name),
+  );
+
+  const respondToFriend = (rawHandle: string, accept: boolean) => {
+    const handle = normalizeHandle(rawHandle);
+    if (!handle || !cloudAccount) return;
+    setFriendBusy(handle);
+    setFriendError(null);
+    void respondFriendRequest(handle, accept)
+      .then(() => refreshFriends())
+      .catch((reason) =>
+        setFriendError(
+          reason instanceof Error ? reason.message : "The friend request did not go through.",
+        ),
+      )
+      .finally(() => setFriendBusy(null));
+  };
+
+  const handleFriendAction = (rawHandle: string) => {
+    const handle = normalizeHandle(rawHandle);
+    if (!handle) return;
+    const relationship = relationshipOf(handle);
+    if (relationship === "self") return;
+    if (!cloudAccount) {
+      setGuestFriends((current) => {
+        const next = current.includes(handle)
+          ? current.filter((item) => item !== handle)
+          : [...current, handle];
+        saveGuestFriends(next);
+        return next;
+      });
+      return;
+    }
+    if (relationship === "incoming") {
+      respondToFriend(handle, true);
+      return;
+    }
+    setFriendBusy(handle);
+    setFriendError(null);
+    const request =
+      relationship === "outgoing" || relationship === "friends"
+        ? removeFriend(handle)
+        : sendFriendRequest(handle);
+    void request
+      .then(() => refreshFriends())
+      .catch((reason) =>
+        setFriendError(
+          reason instanceof Error ? reason.message : "The friend action did not go through.",
+        ),
+      )
+      .finally(() => setFriendBusy(null));
+  };
+
+  const declineFriend = (rawHandle: string) => {
+    const handle = normalizeHandle(rawHandle);
+    if (!handle) return;
+    respondToFriend(handle, false);
+  };
+
+  // The public card for the open maker: server look when present, else the
+  // steady look made from their handle, always with their board stats.
+  const activeCreator: PersonProfile | null = creatorHandle
+    ? (() => {
+        const handle = normalizeHandle(creatorHandle);
+        const listed = peopleDirectory.find((person) => person.handle === handle);
+        if (creatorProfile && normalizeHandle(creatorProfile.handle) === handle) {
+          return {
+            handle,
+            name: creatorProfile.name || listed?.name || nameFromHandle(handle),
+            icon: creatorProfile.icon,
+            bartender: creatorProfile.bartender,
+            theme: creatorProfile.theme,
+            glassSkin: creatorProfile.glassSkin,
+            bio: creatorProfile.bio || listed?.bio || "Sharing drinks on Pour.",
+            real: true,
+            drinks: Math.max(creatorProfile.drinks, creatorDrinks.length),
+            hearts: Math.max(creatorProfile.hearts, creatorHearts),
+            downloads: Math.max(creatorProfile.downloads, creatorDownloads),
+            friends: Math.max(creatorProfile.friends, listed?.friends ?? 0),
+          };
+        }
+        const derived = derivedProfileFor(handle);
+        return {
+          ...derived,
+          drinks: Math.max(creatorDrinks.length, listed?.drinks ?? 0),
+          hearts: Math.max(creatorHearts, listed?.hearts ?? 0),
+          downloads: Math.max(creatorDownloads, listed?.downloads ?? 0),
+          friends: listed?.friends ?? 0,
+        };
+      })()
+    : null;
   // Ties fall back to the id, never the name, so nothing here sorts alphabetically.
   const communityLoved = [...communityEntries].sort((a, b) => b.likes - a.likes || a.id.localeCompare(b.id));
   const communityDownloaded = [...communityEntries].sort(
@@ -5060,6 +5566,7 @@ export function PourApp({
         showingBook || showingCommunity || customOpen || togetherOpen || recipeOpen ? "frame-open" : "",
         recipeOpen ? "drink-open" : "",
       ].filter(Boolean).join(" ")}
+      data-glass-skin={glassSkin}
     >
       <div className={sideOpen ? "scrim open" : "scrim"} onClick={() => setSideOpen(false)} />
       <div
@@ -5198,110 +5705,167 @@ export function PourApp({
         </div>
       ) : null}
 
-      {creatorHandle ? (
+      {shopTarget ? (
         <div
-          className="modal open creator-modal"
+          className="modal open shop-modal"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="creator-title"
-          ref={creatorDialogRef}
-          onKeyDown={(event) => {
-            if (event.key !== "Tab") return;
-            const buttons = creatorDialogRef.current?.querySelectorAll<HTMLElement>("button:not([disabled])");
-            if (!buttons || buttons.length === 0) return;
-            const first = buttons[0]!;
-            const last = buttons[buttons.length - 1]!;
-            if (event.shiftKey && document.activeElement === first) {
-              event.preventDefault();
-              last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-              event.preventDefault();
-              first.focus();
-            }
-          }}
+          aria-labelledby="shop-buy-title"
           onClick={(e) => {
-            if (e.target === e.currentTarget) closeCreatorProfile();
+            if (e.target === e.currentTarget && shopStage !== "buying") closeShopModal();
           }}
         >
-          <div className="mbox maker-card">
-            <button
-              type="button"
-              className="maker-close"
-              aria-label="Close maker profile"
-              ref={creatorCloseButton}
-              onClick={closeCreatorProfile}
-            >
-              ×
-            </button>
-            <header className="maker-head">
-              <span
-                className="maker-avatar"
-                aria-hidden="true"
-                style={{
-                  background: `oklch(0.87 0.055 ${handleHue(creatorHandle)})`,
-                  color: `oklch(0.33 0.05 ${handleHue(creatorHandle)})`,
-                }}
-              >
-                {handleInitials(creatorHandle)}
-              </span>
-              <div>
-                <h2 id="creator-title">{creatorHandle}</h2>
-                <p>Community maker</p>
-              </div>
-            </header>
-            <dl className="maker-stats">
-              <div>
-                <dt>Drinks</dt>
-                <dd>{creatorDrinks.length}</dd>
-              </div>
-              <div>
-                <dt>Hearts</dt>
-                <dd>{creatorHearts}</dd>
-              </div>
-              <div>
-                <dt>Downloads</dt>
-                <dd>{creatorDownloads}</dd>
-              </div>
-            </dl>
-            <h3 className="maker-list-title">Their drinks</h3>
-            <ul className="maker-drinks">
-              {creatorDrinks.map((entry) => (
-                <li key={entry.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreatorHandle(null);
-                      entry.open();
-                    }}
-                    title={`Open ${entry.name}`}
-                  >
-                    <span className="maker-drink-copy">
-                      <strong>{entry.name}</strong>
-                      <small>{entry.detail}</small>
-                    </span>
-                    <span className="maker-drink-hearts">
-                      <HeartIcon filled={likedDrinks.includes(entry.id)} />
-                      <span>{entry.likes}</span>
-                    </span>
+          <div className="mbox market-box shop-box">
+            {shopStage === "done" ? (
+              <div className="market-win shop-win" role="status">
+                <p className="market-kicker">Community shop</p>
+                <h2 id="shop-buy-title">Added to your collection!</h2>
+                <div className="market-burst" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <span className="market-coin">+1</span>
+                </div>
+                <p className="market-win-name">{shopTarget.name} is now yours and ready to use.</p>
+                <p className="mmsg">
+                  {shopTarget.kind === "skin"
+                    ? "Your glasses wear the new skin on every menu."
+                    : shopTarget.kind === "icon"
+                      ? "Your new profile icon is on every menu."
+                      : shopTarget.kind === "flair"
+                        ? "Your bartender wears the new flair, and your profile shines with it."
+                        : shopTarget.kind === "outfit"
+                          ? "Your bartender changes into the new outfit on your profile."
+                          : "Your profile wears the new theme. Other people see it when they open your card."}
+                </p>
+                <div className="mrow">
+                  <button type="button" className="buy market-done" onClick={closeShopModal}>
+                    Keep browsing
                   </button>
-                </li>
-              ))}
-            </ul>
+                </div>
+              </div>
+            ) : (
+              (() => {
+                const owned = ownsShopItem(wallet.bought, shopTarget.id);
+                const affordable = canAfford(wallet.points, shopTarget.price);
+                const short = pointsShort(wallet.points, shopTarget.price);
+                return (
+                  <>
+                    <p className="market-kicker">Community shop</p>
+                    <h2 id="shop-buy-title">{shopTarget.name}</h2>
+                    <p className="market-by">
+                      {shopTarget.kind === "skin"
+                        ? "Glass skin"
+                        : shopTarget.kind === "icon"
+                          ? "Custom profile icon"
+                          : shopTarget.kind === "flair"
+                            ? "Bartender flair"
+                            : shopTarget.kind === "outfit"
+                              ? "Bartender clothing"
+                              : "Profile theme"}
+                    </p>
+                    <p className="market-price">
+                      <CoinIcon /> {shopTarget.price} <small>points</small>
+                    </p>
+                    <p className="mmsg">
+                      {owned
+                        ? "This item is already yours."
+                        : `${shopTarget.blurb} You have ${wallet.points} points in your wallet.`}
+                    </p>
+                    {!owned && !affordable ? (
+                      <p className="market-error" role="alert">
+                        You need {short} more points. Play a game to earn points, then come back.
+                      </p>
+                    ) : null}
+                    {shopError ? (
+                      <p className="market-error" role="alert">
+                        {shopError}
+                      </p>
+                    ) : null}
+                    <div className="mrow">
+                      <button
+                        type="button"
+                        className="chip"
+                        onClick={closeShopModal}
+                        disabled={shopStage === "buying"}
+                      >
+                        Keep browsing
+                      </button>
+                      {owned ? (
+                        <button
+                          type="button"
+                          className="buy"
+                          onClick={() => {
+                            equipShopItem(shopTarget);
+                            closeShopModal();
+                          }}
+                        >
+                          Equip
+                        </button>
+                      ) : affordable ? (
+                        <button
+                          type="button"
+                          className="buy"
+                          disabled={shopStage === "buying"}
+                          onClick={() => void confirmShopBuy()}
+                        >
+                          {shopStage === "buying"
+                            ? "Sending points…"
+                            : `Buy for ${shopTarget.price} points`}
+                        </button>
+                      ) : (
+                        <button type="button" className="buy market-earn" onClick={earnFromShop}>
+                          Earn points
+                        </button>
+                      )}
+                    </div>
+                  </>
+                );
+              })()
+            )}
           </div>
         </div>
+      ) : null}
+
+      {creatorHandle && activeCreator ? (
+        <PublicProfileCard
+          handle={creatorHandle}
+          profile={activeCreator}
+          relationship={relationshipOf(creatorHandle)}
+          guest={!cloudAccount}
+          friendBusy={friendBusy === normalizeHandle(creatorHandle)}
+          friendError={friendError}
+          drinks={creatorDrinks.map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            detail: entry.detail,
+            likes: entry.likes,
+            liked: likedDrinks.includes(entry.id),
+            open: entry.open,
+          }))}
+          onFriendAction={handleFriendAction}
+          onDeclineFriend={declineFriend}
+          onClose={closeCreatorProfile}
+          onOpenDrink={(entry) => {
+            setCreatorHandle(null);
+            entry.open();
+          }}
+          dialogRef={creatorDialogRef}
+          closeButtonRef={creatorCloseButton}
+        />
       ) : null}
 
       {communityOpen && !togetherOpen && access.unlocked ? (
       <div
           className="community-screen"
           role="region"
-          aria-labelledby="community-title"
+          aria-label="Community: recipes, bartender studio, shop and friends"
         >
           <div className="community-menu">
             <header className="community-heading">
               <p>Pour</p>
-              <h1 id="community-title">Community recipes</h1>
-              <span>Drinks shared by the community</span>
+              <h1 id="community-title">Community</h1>
+              <span>Recipes, bartender studio, shop and friends.</span>
               <p className="community-market-note">
                 Community market: every recipe costs {RECIPE_PRICE} points, and all {RECIPE_PRICE} go to its maker.
               </p>
@@ -5311,7 +5875,109 @@ export function PourApp({
                 <span>points</span>
               </div>
             </header>
+            <div className="community-sections" role="tablist" aria-label="Community sections">
+              {(
+                [
+                  { id: "recipes", label: "Recipes", blurb: "Community drinks", Icon: BookOpen },
+                  { id: "bartender", label: "Bartender", blurb: "Create your look", Icon: UserRound },
+                  { id: "shop", label: "Shop", blurb: "Skins, icons and themes", Icon: ShoppingBag },
+                  { id: "friends", label: "Friends", blurb: "People and requests", Icon: Users },
+                ] as const
+              ).map(({ id, label, blurb, Icon }) => {
+                const active = communitySection === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`community-section-${id}`}
+                    className={active ? "community-section-tab active" : "community-section-tab"}
+                    aria-label={label}
+                    aria-selected={active}
+                    aria-controls="community-tab-panel"
+                    onClick={() => {
+                      if (id === "recipes") setCommunityTab("recipes");
+                      else if (id === "bartender") {
+                        setCommunityTab(
+                          BARTENDER_COMMUNITY_TABS.includes(communityTab) ? communityTab : "bartender",
+                        );
+                      } else if (id === "shop") {
+                        setCommunityTab(
+                          SHOP_COMMUNITY_TABS.includes(communityTab) ? communityTab : "glass-skins",
+                        );
+                      } else {
+                        setCommunityTab("friends");
+                      }
+                    }}
+                  >
+                    <span className="community-section-icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <span className="community-section-copy">
+                      <strong>{label}</strong>
+                      <small>{blurb}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {communitySection === "bartender" ? (
+              <div className="community-subtabs" role="tablist" aria-label="Bartender sections">
+                {(
+                  [
+                    { id: "bartender", label: "Creator" },
+                    { id: "wardrobe", label: "Wardrobe" },
+                    { id: "flair", label: "Flair" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    id={`community-tab-${tab.id}`}
+                    className={communityTab === tab.id ? "community-subtab active" : "community-subtab"}
+                    aria-selected={communityTab === tab.id}
+                    aria-controls="community-tab-panel"
+                    onClick={() => setCommunityTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {communitySection === "shop" ? (
+              <div className="community-subtabs" role="tablist" aria-label="Shop sections">
+                {(
+                  [
+                    { id: "glass-skins", label: "Glass skins" },
+                    { id: "profile-icons", label: "Profile icons" },
+                    { id: "profile-themes", label: "Profile themes" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    id={`community-tab-${tab.id}`}
+                    className={communityTab === tab.id ? "community-subtab active" : "community-subtab"}
+                    aria-selected={communityTab === tab.id}
+                    aria-controls="community-tab-panel"
+                    onClick={() => setCommunityTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div
+              className="community-tab-panel"
+              id="community-tab-panel"
+              role="tabpanel"
+              aria-labelledby={`community-section-${communitySection}`}
+            >
+            {communityTab === "recipes" ? (
             <section className="community-top-rated" aria-labelledby="community-top-title">
+              <h2 className="community-section-heading" id="community-recipes-title">Community recipes</h2>
               <h2 id="community-top-title">
                 {communitySort === "recent"
                   ? "Most recent"
@@ -5476,6 +6142,82 @@ export function PourApp({
                 ) : null}
               </div>
             </section>
+            ) : null}
+            {communityTab === "bartender" ? (
+              <BartenderCreator
+                look={bartenderDraft ?? bartenderLook}
+                savedLook={bartenderLook}
+                justSaved={bartenderJustSaved}
+                bought={wallet.bought}
+                onChange={changeBartenderDraft}
+                onSave={saveBartenderDraft}
+                onOpenFlairShop={() => setCommunityTab("flair")}
+                onOpenWardrobeShop={() => setCommunityTab("wardrobe")}
+              />
+            ) : null}
+            {communityTab === "wardrobe" ? (
+              <ShopPanel
+                kind="outfit"
+                wallet={wallet}
+                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
+                onBuy={openShopBuy}
+                onEquip={equipShopItem}
+              />
+            ) : null}
+            {communityTab === "flair" ? (
+              <ShopPanel
+                kind="flair"
+                wallet={wallet}
+                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
+                onBuy={openShopBuy}
+                onEquip={equipShopItem}
+              />
+            ) : null}
+            {communityTab === "glass-skins" ? (
+              <ShopPanel
+                kind="skin"
+                wallet={wallet}
+                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
+                onBuy={openShopBuy}
+                onEquip={equipShopItem}
+              />
+            ) : null}
+            {communityTab === "profile-icons" ? (
+              <ShopPanel
+                kind="icon"
+                wallet={wallet}
+                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
+                onBuy={openShopBuy}
+                onEquip={equipShopItem}
+              />
+            ) : null}
+            {communityTab === "profile-themes" ? (
+              <ShopPanel
+                kind="theme"
+                wallet={wallet}
+                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
+                onBuy={openShopBuy}
+                onEquip={equipShopItem}
+              />
+            ) : null}
+            {communityTab === "friends" ? (
+              <PeopleDirectory
+                people={peopleDirectory}
+                query={peopleQuery}
+                onQuery={setPeopleQuery}
+                friendsCount={cloudAccount ? friendsState.friends.length : guestFriends.length}
+                incomingCount={cloudAccount ? friendsState.incoming.length : 0}
+                guest={!cloudAccount}
+                relationshipOf={relationshipOf}
+                onOpenProfile={openCreatorProfile}
+                onFriendAction={handleFriendAction}
+                onDeclineFriend={declineFriend}
+                friendBusy={friendBusy}
+                friendError={friendError}
+                loading={peopleLoading}
+              />
+            ) : null}
+            </div>
           </div>
         </div>
       ) : null}
@@ -6132,13 +6874,14 @@ export function PourApp({
             aria-controls="profile-panel"
             aria-label={profileOpen ? "Minimise your profile" : "Open your profile"}
             title={profileOpen ? "Minimise your profile" : "Your profile"}
+            data-flair={bartenderLook.flair}
           >
-            <ProfileIcon id={profilePic} size={30} className="profile-button-pic" />
+            <ProfileIcon id={profilePic} size={30} className="profile-button-pic" bartender={bartenderLook} />
           </button>
           {profileOpen ? (
-            <div className="profile-page" id="profile-panel" role="region" aria-labelledby="profile-title" ref={profilePageRef}>
+            <div className={`profile-page profile-theme-${profileTheme} profile-flair-${bartenderLook.flair}`} data-profile-theme={profileTheme} data-flair={bartenderLook.flair} id="profile-panel" role="region" aria-labelledby="profile-title" ref={profilePageRef}>
               <header className="profile-head">
-                <div className="profile-avatar" aria-hidden="true"><ProfileIcon id={profilePic} size={62} /></div>
+                <div className="profile-avatar" aria-hidden="true"><ProfileIcon id={profilePic} size={62} bartender={bartenderLook} /></div>
                 <div className="profile-head-copy">
                   <p>Your profile</p>
                   <h2 id="profile-title">{profileName}</h2>
@@ -6152,10 +6895,64 @@ export function PourApp({
                 </div>
               </header>
 
+              <section className="profile-section" aria-labelledby="profile-bartender-title">
+                <h3 id="profile-bartender-title">Your bartender</h3>
+                <div className="profile-bartender-row">
+                  <button
+                    type="button"
+                    className={profilePic === "bartender" ? "profile-bartender-use picked" : "profile-bartender-use"}
+                    aria-label="Use your bartender as your profile picture"
+                    aria-pressed={profilePic === "bartender"}
+                    title="Use your bartender"
+                    onClick={() => applyIcon("bartender")}
+                  >
+                    <BartenderAvatar look={bartenderLook} size={92} />
+                  </button>
+                  <div className="profile-bartender-copy">
+                    <p>
+                      {profilePic === "bartender"
+                        ? "Your bartender is your profile picture."
+                        : "Your bartender is ready when you want it back."}
+                    </p>
+                    <p className="profile-bartender-flair">
+                      Clothing: <strong>{outfitById(bartenderLook.outfit).name}</strong> · Flair:{" "}
+                      <strong>{flairById(bartenderLook.flair).name}</strong>
+                    </p>
+                    <div className="profile-bartender-actions">
+                      <button
+                        type="button"
+                        className="profile-shop-link"
+                        onClick={() => openCommunityTab("bartender")}
+                      >
+                        Customise bartender
+                      </button>
+                      <button
+                        type="button"
+                        className="profile-shop-link"
+                        onClick={() => openCommunityTab("flair")}
+                      >
+                        Browse flair
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
               <section className="profile-section" aria-labelledby="profile-pic-title">
-                <h3 id="profile-pic-title">Profile picture</h3>
+                <h3 id="profile-pic-title">More profile pictures</h3>
+                {PROFILE_ICONS.some(
+                  (icon) =>
+                    icon.id === profilePic ||
+                    icon.price === 0 ||
+                    ownsLookItem(wallet.bought, "icon", icon.id),
+                ) ? (
                 <div className="profile-pic-grid">
-                  {PROFILE_ICONS.map((icon) => {
+                  {PROFILE_ICONS.filter(
+                    (icon) =>
+                      icon.id === profilePic ||
+                      icon.price === 0 ||
+                      ownsLookItem(wallet.bought, "icon", icon.id),
+                  ).map((icon) => {
                     const picked = icon.id === profilePic;
                     return (
                       <button
@@ -6165,16 +6962,146 @@ export function PourApp({
                         aria-label={icon.name}
                         aria-pressed={picked}
                         title={icon.name}
-                        onClick={() => {
-                          setProfilePic(icon.id);
-                          saveProfileIcon(icon.id);
-                        }}
+                        onClick={() => applyIcon(icon.id)}
                       >
                         <ProfileIcon id={icon.id} />
                       </button>
                     );
                   })}
                 </div>
+                ) : null}
+                <button
+                  type="button"
+                  className="profile-shop-link"
+                  onClick={() => openCommunityTab("profile-icons")}
+                >
+                  Get more profile pictures in the shop
+                </button>
+              </section>
+
+              <section className="profile-section" aria-labelledby="profile-theme-title">
+                <h3 id="profile-theme-title">Profile theme</h3>
+                <div className="profile-theme-grid">
+                  {PROFILE_THEMES.map((theme) => {
+                    const locked = theme.price > 0 && !ownsLookItem(wallet.bought, "theme", theme.id);
+                    const picked = theme.id === profileTheme;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        className={`profile-theme-option profile-theme-${theme.id}${picked ? " picked" : ""}${locked ? " locked" : ""}`}
+                        aria-label={
+                          locked
+                            ? `${theme.name} theme, ${theme.price} points in the shop`
+                            : `${theme.name} theme`
+                        }
+                        aria-pressed={picked}
+                        title={locked ? `${theme.name} · ${theme.price} points in the shop` : theme.name}
+                        onClick={() => {
+                          if (locked) {
+                            const item = findShopItem(shopItemId("theme", theme.id));
+                            if (item) openShopBuy(item);
+                          } else {
+                            applyTheme(theme.id);
+                          }
+                        }}
+                      >
+                        <i className="profile-theme-swatch" aria-hidden="true" />
+                        <span>{theme.name}</span>
+                        {locked ? <small>{theme.price} pts</small> : picked ? <small>In use</small> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="profile-shop-link"
+                  onClick={() => openCommunityTab("profile-themes")}
+                >
+                  Browse profile themes
+                </button>
+              </section>
+
+              <section className="profile-section" aria-labelledby="profile-skin-title">
+                <h3 id="profile-skin-title">Glass skin</h3>
+                <div className="profile-skin-grid">
+                  {GLASS_SKINS.map((skin) => {
+                    const locked = skin.price > 0 && !ownsLookItem(wallet.bought, "skin", skin.id);
+                    const picked = skin.id === glassSkin;
+                    return (
+                      <button
+                        key={skin.id}
+                        type="button"
+                        className={`profile-skin-option${picked ? " picked" : ""}${locked ? " locked" : ""}`}
+                        aria-label={
+                          locked
+                            ? `${skin.name} glass skin, ${skin.price} points in the shop`
+                            : `${skin.name} glass skin`
+                        }
+                        aria-pressed={picked}
+                        title={locked ? `${skin.name} · ${skin.price} points in the shop` : skin.name}
+                        onClick={() => {
+                          if (locked) {
+                            const item = findShopItem(shopItemId("skin", skin.id));
+                            if (item) openShopBuy(item);
+                          } else {
+                            applyGlassSkin(skin.id);
+                          }
+                        }}
+                      >
+                        <i className={`skin-swatch skin-swatch-${skin.id}`} data-skin={skin.id} aria-hidden="true" />
+                        <span>{skin.name}</span>
+                        {locked ? <small>{skin.price} pts</small> : picked ? <small>In use</small> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="profile-shop-link"
+                  onClick={() => openCommunityTab("glass-skins")}
+                >
+                  Browse glass skins
+                </button>
+              </section>
+
+              <section className="profile-section" aria-labelledby="profile-bio-title">
+                <h3 id="profile-bio-title">About you</h3>
+                <label className="profile-bio-label" htmlFor="profile-bio">
+                  Profile bio
+                </label>
+                <textarea
+                  id="profile-bio"
+                  className="profile-bio-input"
+                  rows={2}
+                  maxLength={PROFILE_BIO_MAX}
+                  placeholder="Say a little about your bar."
+                  value={profileBio}
+                  onChange={(event) => applyBio(event.target.value)}
+                  onBlur={saveBioToCloud}
+                />
+                <small className="profile-bio-count">
+                  {profileBio.length}/{PROFILE_BIO_MAX}
+                </small>
+              </section>
+
+              <section
+                className="profile-section profile-people-section"
+                aria-labelledby="profile-friends-title"
+              >
+                <h3 id="profile-friends-title">Friends</h3>
+                <p className="profile-friends-note">
+                  {friendsCount === 0
+                    ? "No friends yet. Find people in the shop and send a request."
+                    : `${friendsCount} ${friendsCount === 1 ? "friend" : "friends"}${incomingCount > 0 ? ` · ${incomingCount} waiting for an answer` : ""}.`}
+                </p>
+                <button
+                  type="button"
+                  className="profile-shop-link"
+                  onClick={() => openCommunityTab("friends")}
+                >
+                  Open Friends
+                </button>
               </section>
 
               {cloudAccount ? (
