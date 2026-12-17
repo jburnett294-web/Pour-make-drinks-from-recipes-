@@ -15,40 +15,40 @@ export const FACE_IDS = [
   "sculpt",
 ] as const;
 export const MALE_HAIR_STYLE_IDS = [
-  "side-sweep",
-  "classic-side-part",
+  "classic-sweep",
   "messy-waves",
   "curly-top",
-  "short-spiky",
-  "quiff",
-  "crew-cut",
-  "buzz-cut",
-  "undercut",
-  "pompadour",
-  "medium-wavy",
-  "long-flow",
-  "man-bun",
-  "afro",
   "textured-crop",
+  "quiff",
+  "side-part",
+  "crew-cut",
+  "fade",
+  "pompadour",
+  "spiky-hair",
   "curtain-fringe",
+  "man-bun",
+  "long-flow",
+  "undercut",
+  "taper-fade",
+  "wavy-fringe",
 ] as const;
 export const FEMALE_HAIR_STYLE_IDS = [
   "long-waves",
+  "curly-cascade",
   "sleek-straight",
+  "messy-bun",
   "high-ponytail",
-  "blonde-waves",
+  "half-up-bun",
   "braided-crown",
-  "double-braids",
+  "beach-waves",
   "side-braid",
-  "voluminous-curls",
-  "dark-curls",
-  "natural-afro",
-  "space-buns",
-  "half-up-waves",
-  "top-knot",
-  "shaggy-layers",
-  "blonde-bob",
-  "auburn-pixie",
+  "double-buns",
+  "curtain-bangs",
+  "layered-cut",
+  "short-bob",
+  "pixie-cut",
+  "elegant-updo",
+  "high-bun",
 ] as const;
 export const HAIR_STYLE_IDS = [...MALE_HAIR_STYLE_IDS, ...FEMALE_HAIR_STYLE_IDS] as const;
 export const EYE_STYLE_IDS = [
@@ -221,76 +221,105 @@ export const BARTENDER_FACES: { id: FaceShapeId; name: string }[] = [
   { id: "soft", name: "Soft" },
 ];
 
-export type BartenderHairStyle = { id: HairStyleId; name: string; presentation: PresentationId };
-
-const HAIR_NAMES: Record<HairStyleId, string> = {
-  "classic-side-part": "Classic side part",
-  "messy-waves": "Messy waves",
-  "curly-top": "Curly top",
-  "short-spiky": "Short spiky",
-  quiff: "Quiff",
-  "crew-cut": "Crew cut",
-  "buzz-cut": "Buzz cut",
-  undercut: "Undercut",
-  pompadour: "Pompadour",
-  "medium-wavy": "Medium wavy",
-  "long-flow": "Long flow",
-  "man-bun": "Man bun",
-  afro: "Afro",
-  "side-sweep": "Side sweep",
-  "textured-crop": "Textured crop",
-  "curtain-fringe": "Curtain fringe",
-  "long-waves": "Long waves",
-  "sleek-straight": "Sleek straight",
-  "high-ponytail": "High ponytail",
-  "blonde-waves": "Blonde waves",
-  "braided-crown": "Braided crown",
-  "double-braids": "Double braids",
-  "side-braid": "Side braid",
-  "voluminous-curls": "Voluminous curls",
-  "dark-curls": "Dark curls",
-  "natural-afro": "Natural afro",
-  "space-buns": "Space buns",
-  "half-up-waves": "Half-up waves",
-  "top-knot": "Top knot",
-  "shaggy-layers": "Shaggy layers",
-  "blonde-bob": "Blonde bob",
-  "auburn-pixie": "Auburn pixie",
+export type BartenderHairStyle = {
+  id: HairStyleId;
+  name: string;
+  presentation: PresentationId;
 };
 
-// A previous version used "afro" for women. Migrate within the selected set.
+const HAIR_NAMES: Record<HairStyleId, string> = {
+  "classic-sweep": "Classic Sweep",
+  "messy-waves": "Messy Waves",
+  "curly-top": "Curly Top",
+  "textured-crop": "Textured Crop",
+  quiff: "Quiff",
+  "side-part": "Side Part",
+  "crew-cut": "Crew Cut",
+  fade: "Fade",
+  pompadour: "Pompadour",
+  "spiky-hair": "Spiky Hair",
+  "curtain-fringe": "Curtain Fringe",
+  "man-bun": "Man Bun",
+  "long-flow": "Long Flow",
+  undercut: "Undercut",
+  "taper-fade": "Taper Fade",
+  "wavy-fringe": "Wavy Fringe",
+  "long-waves": "Long Waves",
+  "curly-cascade": "Curly Cascade",
+  "sleek-straight": "Sleek Straight",
+  "messy-bun": "Messy Bun",
+  "high-ponytail": "High Ponytail",
+  "half-up-bun": "Half Up Bun",
+  "braided-crown": "Braided Crown",
+  "beach-waves": "Beach Waves",
+  "side-braid": "Side Braid",
+  "double-buns": "Double Buns",
+  "curtain-bangs": "Curtain Bangs",
+  "layered-cut": "Layered Cut",
+  "short-bob": "Short Bob",
+  "pixie-cut": "Pixie Cut",
+  "elegant-updo": "Elegant Updo",
+  "high-bun": "High Bun",
+};
+
+// Only these 32 cuts can be selected. Retired IDs are accepted on import.
 const LEGACY_CUTS: Record<PresentationId, Record<string, HairStyleId>> = {
   male: {
-    short: "classic-side-part",
-    buzz: "buzz-cut",
-    "side-part": "classic-side-part",
-    swept: "side-sweep",
+    short: "classic-sweep",
+    buzz: "crew-cut",
+    swept: "classic-sweep",
     textured: "textured-crop",
     slick: "undercut",
-    spiky: "short-spiky",
-    "wavy-short": "medium-wavy",
+    spiky: "spiky-hair",
+    "wavy-short": "wavy-fringe",
     mohawk: "quiff",
     dreadlocks: "long-flow",
     pomade: "pompadour",
     tousled: "messy-waves",
     flow: "curtain-fringe",
+    "classic-side-part": "classic-sweep",
+    "side-sweep": "classic-sweep",
+    "short-spiky": "spiky-hair",
+    "medium-wavy": "wavy-fringe",
+    "buzz-cut": "crew-cut",
+    afro: "curly-top",
   },
   female: {
     long: "sleek-straight",
     waves: "long-waves",
-    curls: "voluminous-curls",
-    bob: "blonde-bob",
-    pixie: "auburn-pixie",
+    curls: "curly-cascade",
+    bob: "short-bob",
+    pixie: "pixie-cut",
     ponytail: "high-ponytail",
-    bun: "top-knot",
-    "low-bun": "half-up-waves",
+    bun: "high-bun",
+    "low-bun": "elegant-updo",
     braids: "braided-crown",
-    afro: "natural-afro",
-    "twin-braids": "double-braids",
-    fringe: "shaggy-layers",
-    lob: "blonde-waves",
-    chignon: "top-knot",
+    afro: "curly-cascade",
+    "twin-braids": "side-braid",
+    fringe: "curtain-bangs",
+    lob: "layered-cut",
+    chignon: "elegant-updo",
+    "blonde-waves": "beach-waves",
+    "double-braids": "side-braid",
+    "voluminous-curls": "curly-cascade",
+    "dark-curls": "curly-cascade",
+    "natural-afro": "curly-cascade",
+    "space-buns": "double-buns",
+    "half-up-waves": "half-up-bun",
+    "top-knot": "high-bun",
+    "shaggy-layers": "layered-cut",
+    "blonde-bob": "short-bob",
+    "auburn-pixie": "pixie-cut",
   },
+};
+const RETIRED_TONES: Record<string, number> = {
+  "side-sweep": 36,
+  "blonde-bob": 60,
+  "auburn-pixie": 33,
+  "double-braids": 53,
+  "space-buns": 28,
+  "half-up-waves": 22,
+  "shaggy-layers": 17,
 };
 
 export const BARTENDER_HAIR_STYLES: BartenderHairStyle[] = HAIR_STYLE_IDS.map((id) => ({
@@ -310,23 +339,39 @@ export function hairStylesFor(presentation: PresentationId): BartenderHairStyle[
 }
 
 /** Slider positions that display the unmodified palette of each portrait. */
-const ORIGINAL_TONES: Partial<Record<HairStyleId, number>> = {
+const ORIGINAL_TONES: Record<HairStyleId, number> = {
+  "classic-sweep": 11,
+  "messy-waves": 6,
+  "curly-top": 6,
+  "textured-crop": 13,
+  quiff: 11,
+  "side-part": 10,
+  "crew-cut": 5,
+  fade: 2,
+  pompadour: 11,
+  "spiky-hair": 5,
+  "curtain-fringe": 11,
+  "man-bun": 4,
+  "long-flow": 11,
+  undercut: 9,
+  "taper-fade": 6,
+  "wavy-fringe": 3,
   "long-waves": 11,
+  "curly-cascade": 8,
   "sleek-straight": 3,
-  "high-ponytail": 15,
-  "blonde-waves": 54,
-  "braided-crown": 31,
-  "double-braids": 53,
-  "side-braid": 14,
-  "voluminous-curls": 11,
-  "dark-curls": 2,
-  "natural-afro": 6,
-  "space-buns": 28,
-  "half-up-waves": 22,
-  "top-knot": 5,
-  "shaggy-layers": 17,
-  "blonde-bob": 60,
-  "side-sweep": 36,
+  "messy-bun": 13,
+  "high-ponytail": 10,
+  "half-up-bun": 10,
+  "braided-crown": 12,
+  "beach-waves": 54,
+  "side-braid": 12,
+  "double-buns": 14,
+  "curtain-bangs": 11,
+  "layered-cut": 11,
+  "short-bob": 10,
+  "pixie-cut": 9,
+  "elegant-updo": 11,
+  "high-bun": 5,
 };
 export function originalHairTone(hair: HairStyleId) {
   return ORIGINAL_TONES[hair];
@@ -688,7 +733,7 @@ export const DEFAULT_BARTENDER_LOOK: BartenderLook = {
   skinTone: 34,
   backdropTone: 0,
   hair: defaultHairFor("male"),
-  hairTone: originalHairTone(defaultHairFor("male")) ?? 11,
+  hairTone: originalHairTone(defaultHairFor("male")),
   eyes: "soft",
   eyeTone: 8,
   expression: "smile",
@@ -754,8 +799,15 @@ export function sanitizeBartenderLook(input: unknown): BartenderLook {
         : DEFAULT_BARTENDER_LOOK.presentation;
   const rawHair = raw["hair"];
   const cuts = LEGACY_CUTS[presentation];
-  const hair =
+  const mappedHair =
     typeof rawHair === "string" && Object.hasOwn(cuts, rawHair) ? cuts[rawHair] : rawHair;
+  const hair = includes(HAIR_STYLE_IDS_BY_PRESENTATION[presentation], mappedHair)
+    ? mappedHair
+    : defaultHairFor(presentation);
+  const preset =
+    typeof rawHair === "string" &&
+    Object.hasOwn(RETIRED_TONES, rawHair) &&
+    raw["hairTone"] === RETIRED_TONES[rawHair];
   const rawEyes = raw["eyes"];
   const eyes =
     typeof rawEyes === "string" && rawEyes in LEGACY_EYE_STYLE_MAP
@@ -773,16 +825,10 @@ export function sanitizeBartenderLook(input: unknown): BartenderLook {
       "backdrop",
       LEGACY_BACKDROP_TONE,
     ),
-    hair: includes(HAIR_STYLE_IDS_BY_PRESENTATION[presentation], hair)
-      ? hair
-      : defaultHairFor(presentation),
-    hairTone: pickTone(
-      raw,
-      "hairTone",
-      DEFAULT_BARTENDER_LOOK.hairTone,
-      "hairColor",
-      LEGACY_HAIR_TONE,
-    ),
+    hair,
+    hairTone: preset
+      ? originalHairTone(hair)
+      : pickTone(raw, "hairTone", originalHairTone(hair), "hairColor", LEGACY_HAIR_TONE),
     eyes,
     eyeTone: pickTone(raw, "eyeTone", DEFAULT_BARTENDER_LOOK.eyeTone, "eyeColor", LEGACY_EYE_TONE),
     expression: pickField(raw, "expression", EXPRESSION_IDS, DEFAULT_BARTENDER_LOOK.expression),

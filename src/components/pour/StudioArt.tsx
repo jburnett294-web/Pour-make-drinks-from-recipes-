@@ -5,9 +5,8 @@ import { Gaze, Lips } from "./Illustration";
 
 const ink = "#100a09";
 const mirror = "translate(120 0) scale(-1 1)";
-export function StudioFace({ look: l }: { look: BartenderLook }) {
-  const id = useId().replace(/\W/g, "") + "portrait";
-  const s = skinColorFor(l);
+// Share the actual temple width with the hair layer, including slider adjustments.
+export function faceGeometry(l: BartenderLook) {
   // Temple, cheek, lower jaw, jaw height, chin width and chin height.
   const [temple, cheek, jaw, line, chin, length] = (
     {
@@ -30,6 +29,14 @@ export function StudioFace({ look: l }: { look: BartenderLook }) {
   const h = length + ((l.height ?? 50) - 50) * 0.057;
   const corner = l.face === "square" || l.face === "sculpt" ? 2 : 4.6;
   const path = `M60 17Q${60 + w} 17 ${60 + w} 49 C${60 + w} 61 ${60 + k} ${line - 5} ${60 + j} ${line} C${60 + j - corner} ${line + 4} ${60 + chin} ${h} 60 ${h} C${60 - chin} ${h} ${60 - j + corner} ${line + 4} ${60 - j} ${line} C${60 - k} ${line - 5} ${60 - w} 61 ${60 - w} 49Q${60 - w} 17 60 17Z`;
+
+  return { path, templeWidth: w };
+}
+
+export function StudioFace({ look: l }: { look: BartenderLook }) {
+  const id = useId().replace(/\W/g, "") + "portrait";
+  const s = skinColorFor(l);
+  const { path, templeWidth } = faceGeometry(l);
   const eyebrow = [
     "M38 48 Q43 42 53 46 C55.6 47 55.5 50.5 52 49 Q44 46 38 48",
     "M40 47 L54 46 Q57 50 52 49Z",
@@ -52,7 +59,7 @@ export function StudioFace({ look: l }: { look: BartenderLook }) {
         </radialGradient>
       </defs>
       {[0, 1].map((i) => (
-        <g key={i} transform={i ? mirror : undefined}>
+        <g key={i} transform={(i ? mirror : "") + " translate(" + (26 - templeWidth) + " 0)"}>
           <path
             d="M36 61 C30 48 25 63 34 69 Q38 71 40 68"
             fill={mixHex(s, "#c15029", 0.22)}

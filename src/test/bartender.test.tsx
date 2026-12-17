@@ -93,20 +93,94 @@ describe("bartender look", () => {
       defaultHairFor("male"),
     );
     expect(sanitizeBartenderLook({ presentation: "female", hair: "curls" }).hair).toBe(
-      "voluminous-curls",
+      "curly-cascade",
     );
+  });
+
+  it("matches the reference lists in order and preserves every style when saved", () => {
+    const expected = {
+      male: [
+        "Classic Sweep",
+        "Messy Waves",
+        "Curly Top",
+        "Textured Crop",
+        "Quiff",
+        "Side Part",
+        "Crew Cut",
+        "Fade",
+        "Pompadour",
+        "Spiky Hair",
+        "Curtain Fringe",
+        "Man Bun",
+        "Long Flow",
+        "Undercut",
+        "Taper Fade",
+        "Wavy Fringe",
+      ],
+      female: [
+        "Long Waves",
+        "Curly Cascade",
+        "Sleek Straight",
+        "Messy Bun",
+        "High Ponytail",
+        "Half Up Bun",
+        "Braided Crown",
+        "Beach Waves",
+        "Side Braid",
+        "Double Buns",
+        "Curtain Bangs",
+        "Layered Cut",
+        "Short Bob",
+        "Pixie Cut",
+        "Elegant Updo",
+        "High Bun",
+      ],
+    };
+    for (const presentation of ["male", "female"] as const) {
+      expect(hairStylesFor(presentation).map((s) => s.name)).toEqual(expected[presentation]);
+      for (const { id } of hairStylesFor(presentation)) {
+        const look = {
+          ...DEFAULT_BARTENDER_LOOK,
+          presentation,
+          hair: id,
+          hairTone: 31,
+        };
+        expect(sanitizeBartenderLook(look)).toEqual(look);
+      }
+    }
+    expect(
+      sanitizeBartenderLook({
+        presentation: "female",
+        hair: "blonde-bob",
+        hairTone: 60,
+      }),
+    ).toMatchObject({ hair: "short-bob", hairTone: 10 });
+    expect(
+      sanitizeBartenderLook({
+        presentation: "male",
+        hair: "side-sweep",
+        hairTone: 36,
+      }),
+    ).toMatchObject({ hair: "classic-sweep", hairTone: 11 });
+    expect(
+      sanitizeBartenderLook({
+        presentation: "male",
+        hair: "side-sweep",
+        hairTone: 72,
+      }),
+    ).toMatchObject({ hair: "classic-sweep", hairTone: 72 });
   });
 
   it("keeps legacy styles in the correct set when importing saved looks", () => {
     expect(sanitizeBartenderLook({ presentation: "female", hair: "afro" }).hair).toBe(
-      "natural-afro",
+      "curly-cascade",
     );
-    expect(sanitizeBartenderLook({ presentation: "male", hair: "afro" }).hair).toBe("afro");
+    expect(sanitizeBartenderLook({ presentation: "male", hair: "afro" }).hair).toBe("curly-top");
     expect(sanitizeBartenderLook({ presentation: "female", hair: "waves" }).hair).toBe(
       "long-waves",
     );
     expect(sanitizeBartenderLook({ presentation: "male", hair: "short" }).hair).toBe(
-      "classic-side-part",
+      "classic-sweep",
     );
     expect(sanitizeBartenderLook({ presentation: "female", hair: "__proto__" }).hair).toBe(
       "long-waves",
@@ -140,7 +214,9 @@ describe("bartender look", () => {
       presentation: "female",
       outfit: "vest",
     });
-    expect(sanitizeBartenderLook({ eyes: "round" })).toMatchObject({ eyes: "bright" });
+    expect(sanitizeBartenderLook({ eyes: "round" })).toMatchObject({
+      eyes: "bright",
+    });
   });
 
   it("starts with the male bartender in a tuxedo and offers both free outfits", () => {
@@ -162,7 +238,13 @@ describe("bartender look", () => {
     for (const { id: hair, presentation } of BARTENDER_HAIR_STYLES) {
       for (const eyes of ["almond", "doe", "siren", "hooded"] as const) {
         for (const face of ["taper", "peach", "sculpt"] as const) {
-          const look = { ...DEFAULT_BARTENDER_LOOK, hair, presentation, eyes, face };
+          const look = {
+            ...DEFAULT_BARTENDER_LOOK,
+            hair,
+            presentation,
+            eyes,
+            face,
+          };
           saveBartenderLook(look);
           expect(loadBartenderLook()).toEqual(look);
         }
@@ -212,13 +294,22 @@ describe("bartender look", () => {
   it("compares two looks field by field", () => {
     expect(sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK })).toBe(true);
     expect(
-      sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, skinTone: 35 }),
+      sameBartenderLook(DEFAULT_BARTENDER_LOOK, {
+        ...DEFAULT_BARTENDER_LOOK,
+        skinTone: 35,
+      }),
     ).toBe(false);
     expect(
-      sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, glasses: "tiny" }),
+      sameBartenderLook(DEFAULT_BARTENDER_LOOK, {
+        ...DEFAULT_BARTENDER_LOOK,
+        glasses: "tiny",
+      }),
     ).toBe(false);
     expect(
-      sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, expression: "grin" }),
+      sameBartenderLook(DEFAULT_BARTENDER_LOOK, {
+        ...DEFAULT_BARTENDER_LOOK,
+        expression: "grin",
+      }),
     ).toBe(false);
   });
 
@@ -230,7 +321,7 @@ describe("bartender look", () => {
       face: "soft",
       skinTone: 70,
       backdropTone: 33,
-      hair: "blonde-bob",
+      hair: "short-bob",
       hairTone: 44,
       eyes: "gentle",
       eyeTone: 61,
@@ -324,12 +415,21 @@ describe("bartender avatar", () => {
     for (const hair of BARTENDER_HAIR_STYLES) {
       rerender(
         <BartenderAvatar
-          look={{ ...DEFAULT_BARTENDER_LOOK, presentation: hair.presentation, hair: hair.id }}
+          look={{
+            ...DEFAULT_BARTENDER_LOOK,
+            presentation: hair.presentation,
+            hair: hair.id,
+          }}
         />,
       );
       const paths = container.querySelectorAll("[data-hair-layer] path");
       expect(container.querySelectorAll("[data-hair-layer]")).toHaveLength(2);
-      expect(paths.length).toBeGreaterThanOrEqual(2);
+      expect(paths.length).toBeGreaterThanOrEqual(10);
+      expect(container.querySelector("[data-hair-layer] image")).toBeNull();
+      expect(container.querySelector("[data-hair-layer=front]")).toHaveAttribute(
+        "data-style",
+        hair.id,
+      );
       silhouettes.add(Array.from(paths, (p) => p.getAttribute("d")).join(" "));
     }
     expect(silhouettes.size).toBe(BARTENDER_HAIR_STYLES.length);
@@ -392,7 +492,13 @@ describe("bartender avatar", () => {
     for (const eye of BARTENDER_EYE_STYLES) {
       if (eye.id === "happy" || eye.id === "wink") continue;
       rerender(
-        <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: eye.id, expression: "smile" }} />,
+        <BartenderAvatar
+          look={{
+            ...DEFAULT_BARTENDER_LOOK,
+            eyes: eye.id,
+            expression: "smile",
+          }}
+        />,
       );
       const [leftCenter, rightCenter] = centers[eye.id] ?? [47, 73];
       const eyeY = 59;
@@ -438,7 +544,7 @@ describe("bartender creator", () => {
   const male: BartenderLook = {
     ...DEFAULT_BARTENDER_LOOK,
     presentation: "male",
-    hair: "classic-side-part",
+    hair: "classic-sweep",
     hairTone: 11,
   };
   it("uses four feature tabs, groups related controls and changes every control", () => {
@@ -503,8 +609,12 @@ describe("bartender creator", () => {
       BARTENDER_FACIAL_HAIR.length,
     );
     openCategory("hair");
-    fireEvent.click(screen.getByRole("button", { name: "Hair: Side sweep" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...male, hair: "side-sweep", hairTone: 36 });
+    fireEvent.click(screen.getByRole("button", { name: "Hair: Side Part" }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...male,
+      hair: "side-part",
+      hairTone: 10,
+    });
 
     fireEvent.change(screen.getByRole("slider", { name: "Hair color" }), {
       target: { value: "84" },
@@ -560,7 +670,9 @@ describe("bartender creator", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...male, outfit: "hoodie" });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Clothing: Denim Jacket, 100 points in the shop" }),
+      screen.getByRole("button", {
+        name: "Clothing: Denim Jacket, 100 points in the shop",
+      }),
     );
     expect(onOpenWardrobeShop).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledTimes(13);
@@ -570,7 +682,9 @@ describe("bartender creator", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...male, flair: "crown" });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Flair: Disco Halo, 140 points in the shop" }),
+      screen.getByRole("button", {
+        name: "Flair: Disco Halo, 140 points in the shop",
+      }),
     );
     expect(onOpenFlairShop).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledTimes(14);
@@ -638,7 +752,7 @@ describe("bartender creator", () => {
     }
     const search = screen.getByRole("searchbox", { name: "Search hairstyles" });
     fireEvent.change(search, { target: { value: " CURLY " } });
-    expect(previewAvatar("Hair: Curly top", "data-bartender-hair")).toBe("curly-top");
+    expect(previewAvatar("Hair: Curly Top", "data-bartender-hair")).toBe("curly-top");
     expect(screen.queryByRole("button", { name: "Hair: Quiff" })).toBeNull();
     fireEvent.change(search, { target: { value: "no such style" } });
     expect(screen.getByText(/No matching hairstyles/)).toBeInTheDocument();
@@ -682,8 +796,9 @@ describe("bartender creator", () => {
     ).toHaveLength(BARTENDER_OUTFITS.length + BARTENDER_FLAIR.length);
     openCategory("clothing");
     expect(
-      screen.getByRole("button", { name: "Clothing: Denim Jacket, 100 points in the shop" })
-        .textContent,
+      screen.getByRole("button", {
+        name: "Clothing: Denim Jacket, 100 points in the shop",
+      }).textContent,
     ).toContain("100 pts");
   });
 
@@ -697,7 +812,7 @@ describe("bartender creator", () => {
           face: "diamond",
           skinTone: 88,
           backdropTone: 77,
-          hair: "voluminous-curls",
+          hair: "curly-cascade",
           hairTone: 90,
           eyes: "star",
           eyeTone: 95,
@@ -720,7 +835,7 @@ describe("bartender creator", () => {
 
   it("shows unsaved changes and lets the user save the draft", () => {
     const onSave = vi.fn();
-    const draft: BartenderLook = { ...male, hair: "side-sweep", hairTone: 55 };
+    const draft: BartenderLook = { ...male, hair: "side-part", hairTone: 55 };
     const { rerender } = render(
       <BartenderCreator
         look={draft}
@@ -796,8 +911,8 @@ describe("bartender creator", () => {
     expect(screen.getAllByRole("button", { name: /^Hair: / })).toHaveLength(
       hairStylesFor("male").length,
     );
-    expect(screen.queryByRole("button", { name: "Hair: Voluminous curls" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Hair: Classic side part" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hair: Curly Cascade" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Hair: Classic Sweep" })).toBeTruthy();
 
     openCategory("presentation");
     fireEvent.click(screen.getByRole("button", { name: "Bartender: Female" }));
@@ -829,8 +944,8 @@ describe("bartender creator", () => {
     expect(screen.getAllByRole("button", { name: /^Hair: / })).toHaveLength(
       hairStylesFor("female").length,
     );
-    expect(screen.getByRole("button", { name: "Hair: Voluminous curls" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Hair: Classic side part" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Hair: Curly Cascade" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hair: Classic Sweep" })).toBeNull();
 
     openCategory("presentation");
     fireEvent.click(screen.getByRole("button", { name: "Bartender: Male" }));
@@ -839,7 +954,7 @@ describe("bartender creator", () => {
       presentation: "male",
       outfit: "tuxedo",
       hair: defaultHairFor("male"),
-      hairTone: 36,
+      hairTone: 11,
     });
   });
 

@@ -57,12 +57,16 @@ it("shows the custom bartender with no glass pictures before any purchase", () =
   fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
   const page = screen.getByRole("region", { name: "Guest" });
   expect(
-    within(page).getByRole("button", { name: "Use your bartender as your profile picture" }),
+    within(page).getByRole("button", {
+      name: "Use your bartender as your profile picture",
+    }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(page.querySelectorAll(".profile-pic-option")).toHaveLength(0);
   expect(within(page).getByRole("heading", { name: "More profile pictures" })).toBeTruthy();
   expect(
-    within(page).getByRole("button", { name: "Get more profile pictures in the shop" }),
+    within(page).getByRole("button", {
+      name: "Get more profile pictures in the shop",
+    }),
   ).toBeTruthy();
   expect(page.textContent).not.toMatch(
     /Martini glass|Cocktail shaker|Wine glass|Beer mug|Female bartender|Male bartender/,
@@ -133,7 +137,9 @@ it("adds a guest friend and opens their themed public profile", async () => {
 
   const card = document.querySelector(".people-card") as HTMLElement;
   const handle = card.getAttribute("data-handle")!;
-  const add = within(card).getByRole("button", { name: `Add ${handle} as a friend` });
+  const add = within(card).getByRole("button", {
+    name: `Add ${handle} as a friend`,
+  });
   fireEvent.click(add);
   expect(within(card).getByRole("button", { name: `Remove ${handle} from friends` })).toBeTruthy();
   expect(window.localStorage.getItem("pourGuestFriends")).toContain(handle);
@@ -155,7 +161,9 @@ it("buys and wears a profile theme from your profile, with a bio", async () => {
   expect(page.getAttribute("data-profile-theme")).toBe("classic");
 
   fireEvent.click(
-    within(page).getByRole("button", { name: "Golden Hour theme, 120 points in the shop" }),
+    within(page).getByRole("button", {
+      name: "Golden Hour theme, 120 points in the shop",
+    }),
   );
   const dialog = screen.getByRole("dialog", { name: "Golden Hour" });
   fireEvent.click(within(dialog).getByRole("button", { name: "Buy for 120 points" }));
@@ -202,17 +210,23 @@ it("creates a custom bartender in Community and saves it on the profile", async 
     target: { value: "80" },
   });
   openCategory("skin-color");
-  fireEvent.change(screen.getByRole("slider", { name: "Skin color" }), { target: { value: "84" } });
+  fireEvent.change(screen.getByRole("slider", { name: "Skin color" }), {
+    target: { value: "84" },
+  });
   openCategory("face");
   fireEvent.click(screen.getByRole("button", { name: "Face: Heart" }));
   openCategory("hair");
-  fireEvent.click(screen.getByRole("button", { name: "Hair: Long waves" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hair: Long Waves" }));
   openCategory("hair-color");
-  fireEvent.change(screen.getByRole("slider", { name: "Hair color" }), { target: { value: "84" } });
+  fireEvent.change(screen.getByRole("slider", { name: "Hair color" }), {
+    target: { value: "84" },
+  });
   openCategory("eyes");
   fireEvent.click(screen.getByRole("button", { name: "Eyes: Sparkle" }));
   openCategory("eye-color");
-  fireEvent.change(screen.getByRole("slider", { name: "Eye color" }), { target: { value: "40" } });
+  fireEvent.change(screen.getByRole("slider", { name: "Eye color" }), {
+    target: { value: "40" },
+  });
   openCategory("expression");
   fireEvent.click(screen.getByRole("button", { name: "Expression: Grin" }));
   openCategory("glasses");
@@ -227,7 +241,7 @@ it("creates a custom bartender in Community and saves it on the profile", async 
   expect(saveButton).toHaveProperty("disabled", false);
   expect(
     document.querySelector(".profile-button .ba-badge")?.getAttribute("data-bartender-hair"),
-  ).toBe("classic-side-part");
+  ).toBe("classic-sweep");
   fireEvent.click(saveButton);
   expect(screen.getByRole("status").textContent).toContain("Saved! Your new bartender");
   expect(screen.getByRole("button", { name: "Save bartender" })).toHaveProperty("disabled", true);
@@ -276,7 +290,9 @@ it("opens the wardrobe shop from a locked outfit and buys a hoodie", async () =>
   openCategory("clothing");
 
   fireEvent.click(
-    screen.getByRole("button", { name: "Clothing: Denim Jacket, 100 points in the shop" }),
+    screen.getByRole("button", {
+      name: "Clothing: Denim Jacket, 100 points in the shop",
+    }),
   );
   expect(screen.getByRole("heading", { name: "Bartender wardrobe" })).toBeTruthy();
   expect(screen.getByRole("tab", { name: "Wardrobe" })).toHaveAttribute("aria-selected", "true");

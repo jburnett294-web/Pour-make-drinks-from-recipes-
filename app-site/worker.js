@@ -80,46 +80,105 @@ const PROFILE_ICON_IDS = new Set([
   "bartender", "crown", "pineapple", "flamingo", "tiki", "disco", "ace",
 ]);
 const BARTENDER_DEFAULTS = {
-  presentation: "male", face: "oval", skinTone: 34, backdropTone: 0, hair: "side-sweep", hairTone: 36,
+  presentation: "male", face: "oval", skinTone: 34, backdropTone: 0, hair: "classic-sweep", hairTone: 11,
   eyes: "soft", eyeTone: 8, expression: "smile", glasses: "none", facialHair: "none", outfit: "tuxedo", flair: "none",
 };
 const BARTENDER_HAIR_BY_PRESENTATION = {
-  male: new Set(["classic-side-part", "messy-waves", "curly-top", "short-spiky", "quiff", "crew-cut", "buzz-cut", "undercut", "pompadour", "medium-wavy", "long-flow", "man-bun", "afro", "side-sweep", "textured-crop", "curtain-fringe"]),
-  female: new Set(["long-waves", "sleek-straight", "high-ponytail", "blonde-waves", "braided-crown", "double-braids", "side-braid", "voluminous-curls", "dark-curls", "natural-afro", "space-buns", "half-up-waves", "top-knot", "shaggy-layers", "blonde-bob", "auburn-pixie"]),
+  male: new Set(["classic-sweep","messy-waves","curly-top","textured-crop","quiff","side-part","crew-cut","fade","pompadour","spiky-hair","curtain-fringe","man-bun","long-flow","undercut","taper-fade","wavy-fringe"]),
+  female: new Set(["long-waves","curly-cascade","sleek-straight","messy-bun","high-ponytail","half-up-bun","braided-crown","beach-waves","side-braid","double-buns","curtain-bangs","layered-cut","short-bob","pixie-cut","elegant-updo","high-bun"]),
 };
-const BARTENDER_DEFAULT_HAIR = { male: "side-sweep", female: "long-waves" };
+const BARTENDER_DEFAULT_HAIR = { male:"classic-sweep", female:"long-waves" };
 const BARTENDER_LEGACY_HAIR = {
   "male": {
-    "short": "classic-side-part",
-    "buzz": "buzz-cut",
-    "side-part": "classic-side-part",
-    "swept": "side-sweep",
+    "short": "classic-sweep",
+    "buzz": "crew-cut",
+    "swept": "classic-sweep",
     "textured": "textured-crop",
     "slick": "undercut",
-    "spiky": "short-spiky",
-    "wavy-short": "medium-wavy",
+    "spiky": "spiky-hair",
+    "wavy-short": "wavy-fringe",
     "mohawk": "quiff",
     "dreadlocks": "long-flow",
     "pomade": "pompadour",
     "tousled": "messy-waves",
-    "flow": "curtain-fringe"
+    "flow": "curtain-fringe",
+    "classic-side-part": "classic-sweep",
+    "side-sweep": "classic-sweep",
+    "short-spiky": "spiky-hair",
+    "medium-wavy": "wavy-fringe",
+    "buzz-cut": "crew-cut",
+    "afro": "curly-top"
   },
   "female": {
     "long": "sleek-straight",
     "waves": "long-waves",
-    "curls": "voluminous-curls",
-    "bob": "blonde-bob",
-    "pixie": "auburn-pixie",
+    "curls": "curly-cascade",
+    "bob": "short-bob",
+    "pixie": "pixie-cut",
     "ponytail": "high-ponytail",
-    "bun": "top-knot",
-    "low-bun": "half-up-waves",
+    "bun": "high-bun",
+    "low-bun": "elegant-updo",
     "braids": "braided-crown",
-    "afro": "natural-afro",
-    "twin-braids": "double-braids",
-    "fringe": "shaggy-layers",
-    "lob": "blonde-waves",
-    "chignon": "top-knot"
+    "afro": "curly-cascade",
+    "twin-braids": "side-braid",
+    "fringe": "curtain-bangs",
+    "lob": "layered-cut",
+    "chignon": "elegant-updo",
+    "blonde-waves": "beach-waves",
+    "double-braids": "side-braid",
+    "voluminous-curls": "curly-cascade",
+    "dark-curls": "curly-cascade",
+    "natural-afro": "curly-cascade",
+    "space-buns": "double-buns",
+    "half-up-waves": "half-up-bun",
+    "top-knot": "high-bun",
+    "shaggy-layers": "layered-cut",
+    "blonde-bob": "short-bob",
+    "auburn-pixie": "pixie-cut"
   }
+};
+const BARTENDER_HAIR_TONES = {
+  "classic-sweep": 11,
+  "messy-waves": 6,
+  "curly-top": 6,
+  "textured-crop": 13,
+  "quiff": 11,
+  "side-part": 10,
+  "crew-cut": 5,
+  "fade": 2,
+  "pompadour": 11,
+  "spiky-hair": 5,
+  "curtain-fringe": 11,
+  "man-bun": 4,
+  "long-flow": 11,
+  "undercut": 9,
+  "taper-fade": 6,
+  "wavy-fringe": 3,
+  "long-waves": 11,
+  "curly-cascade": 8,
+  "sleek-straight": 3,
+  "messy-bun": 13,
+  "high-ponytail": 10,
+  "half-up-bun": 10,
+  "braided-crown": 12,
+  "beach-waves": 54,
+  "side-braid": 12,
+  "double-buns": 14,
+  "curtain-bangs": 11,
+  "layered-cut": 11,
+  "short-bob": 10,
+  "pixie-cut": 9,
+  "elegant-updo": 11,
+  "high-bun": 5
+};
+const BARTENDER_OLD_TONES = {
+  "side-sweep": 36,
+  "blonde-bob": 60,
+  "auburn-pixie": 33,
+  "double-braids": 53,
+  "space-buns": 28,
+  "half-up-waves": 22,
+  "shaggy-layers": 17
 };
 const BARTENDER_OPTIONS = {
   presentation: new Set(["male", "female"]),
@@ -1146,6 +1205,10 @@ function cleanBartender(raw) {
     ? legacyHair[source.hair] : source.hair;
   clean.hair = BARTENDER_HAIR_BY_PRESENTATION[clean.presentation].has(hair)
     ? hair : BARTENDER_DEFAULT_HAIR[clean.presentation];
+  const oldPreset = typeof source.hair === "string" && Object.hasOwn(BARTENDER_OLD_TONES,source.hair)
+    && source.hairTone === BARTENDER_OLD_TONES[source.hair];
+  if (oldPreset || (!Number.isFinite(source.hairTone) && typeof source.hairColor !== "string"))
+    clean.hairTone = BARTENDER_HAIR_TONES[clean.hair];
   return clean;
 }
 

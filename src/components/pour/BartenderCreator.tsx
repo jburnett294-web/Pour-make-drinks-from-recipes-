@@ -251,18 +251,15 @@ export function BartenderCreator({
     name.toLowerCase().includes(hairQuery.trim().toLowerCase()),
   );
 
-  // The red sweep uses painted color. Its slider position is copper on the
-  // vector cuts, so start those in chestnut until a custom color is chosen.
-  const cutTone =
-    look.hair === "side-sweep" && look.hairTone === originalHairTone(look.hair)
-      ? 11
-      : look.hairTone;
   const activeHair = hairOptions.some((style) => style.id === look.hair)
     ? look.hair
     : defaultHairFor(look.presentation);
   const labelFor = <T extends string>(options: { id: T; name: string }[], id: T) =>
     options.find((entry) => entry.id === id)?.name ?? "";
-  const preview = (patch: Partial<BartenderLook>): BartenderLook => ({ ...look, ...patch });
+  const preview = (patch: Partial<BartenderLook>): BartenderLook => ({
+    ...look,
+    ...patch,
+  });
 
   const handleTabKey = (event: KeyboardEvent<HTMLButtonElement>, current: GroupId) => {
     if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
@@ -412,7 +409,7 @@ export function BartenderCreator({
                       ...look,
                       presentation: opt.id,
                       hair: defaultHairFor(opt.id),
-                      hairTone: originalHairTone(defaultHairFor(opt.id)) ?? look.hairTone,
+                      hairTone: originalHairTone(defaultHairFor(opt.id)),
                       outfit:
                         look.outfit === "vest" || look.outfit === "tuxedo"
                           ? opt.defaultOutfit
@@ -661,12 +658,12 @@ export function BartenderCreator({
                   look.presentation === "male" ? (
                     <>
                       <Mars aria-hidden="true" size={20} color="#43bcff" />
-                      Male hairstyles
+                      Male Hairstyles
                     </>
                   ) : (
                     <>
                       <Venus aria-hidden="true" size={20} color="#ff7ead" />
-                      Female hairstyles
+                      Female Hairstyles
                     </>
                   )
                 }
@@ -693,9 +690,7 @@ export function BartenderCreator({
                   )}
                   {matchingStyles.map((style) => {
                     const active = style.id === activeHair;
-                    const hairTone = active
-                      ? look.hairTone
-                      : (originalHairTone(style.id) ?? cutTone);
+                    const hairTone = active ? look.hairTone : originalHairTone(style.id);
                     return (
                       <OptionCard
                         key={style.id}
