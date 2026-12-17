@@ -247,7 +247,7 @@ export function HairFrontFemaleB({ style, hair }: { style: HairStyleId; hair: Ha
       </g>
     );
     const tendril = (
-      <g>
+      <g transform="translate(-2 0)">
         <path
           d="M31.6 39.6 C26.6 46.8 25.6 55.2 29.2 62 C32.4 68.2 30.8 75.4 25.6 78.4 C32.6 82 38 74.6 34.6 66.4 C31.6 59.4 32.8 50.6 36.8 43.6 Z"
           {...base}
@@ -346,8 +346,10 @@ export function HairFrontFemaleB({ style, hair }: { style: HairStyleId; hair: Ha
         {capHalf}
         <g transform={MIRROR}>{capHalf}</g>
         <path d="M60 12.4 V30.8" {...ink} strokeWidth="1.9" opacity="0.55" />
-        {braid}
-        <g transform={MIRROR}>{braid}</g>
+        <g transform="translate(-2.8 0)">{braid}</g>
+        <g transform={MIRROR}>
+          <g transform="translate(-2.8 0)">{braid}</g>
+        </g>
       </g>
     );
   }

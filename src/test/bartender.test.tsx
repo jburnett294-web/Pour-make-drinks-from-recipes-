@@ -304,18 +304,18 @@ describe("bartender avatar", () => {
 
   it("lights both eyes from the same upper-left direction for every eye style", () => {
     const centers: Record<string, [number, number]> = {
-      soft: [46.6, 73.4],
-      bright: [46.6, 73.4],
-      content: [46.6, 73.4],
-      sleepy: [46.6, 73.4],
-      wide: [46.6, 73.4],
-      sparkle: [46.6, 73.4],
-      lash: [46.6, 73.4],
-      star: [46.6, 73.4],
-      gentle: [46.6, 73.4],
-      sharp: [48, 72],
-      cat: [46.6, 73.4],
-      side: [48.7, 75.5],
+      soft: [43.8, 76.2],
+      bright: [43.8, 76.2],
+      content: [43.8, 76.2],
+      sleepy: [43.8, 76.2],
+      wide: [43.8, 76.2],
+      sparkle: [43.8, 76.2],
+      lash: [43.8, 76.2],
+      star: [43.8, 76.2],
+      gentle: [43.8, 76.2],
+      sharp: [45.2, 74.8],
+      cat: [43.8, 76.2],
+      side: [45.8, 78.2],
     };
     const { container, rerender } = render(
       <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "soft", expression: "smile" }} />,
@@ -333,15 +333,8 @@ describe("bartender avatar", () => {
       rerender(
         <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: eye.id, expression: "smile" }} />,
       );
-      const [leftCenter, rightCenter] = centers[eye.id] ?? [46.6, 73.4];
-      const eyeY =
-        eye.id === "content"
-          ? 56.3
-          : eye.id === "sleepy"
-            ? 56.2
-            : eye.id === "sharp"
-              ? 55.6
-              : 55.4;
+      const [leftCenter, rightCenter] = centers[eye.id] ?? [43.8, 76.2];
+      const eyeY = 61;
       for (const [side, center] of [["left", leftCenter], ["right", rightCenter]] as const) {
         const primary = container.querySelector(
           `.ba-eye-shine[data-eye="${side}"][data-eye-light="primary"]`,

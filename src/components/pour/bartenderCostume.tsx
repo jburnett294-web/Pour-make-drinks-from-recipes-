@@ -129,18 +129,18 @@ export function FlairBack({ flair }: { flair: FlairId }) {
   );
 }
 
-function moustache(hair: HairColors, y = 67.2) {
-  const dy = (y - 67.2).toFixed(1);
+function moustache(hair: HairColors, y = 72.6) {
+  const dy = (y - 72.6).toFixed(1);
   return (
     <g transform={`translate(0 ${dy})`}>
       <path
-        d="M47.6 67.2 Q53 63.4 60 66.2 Q67 63.4 72.4 67.2 Q66.6 70.2 60 68.4 Q53.4 70.2 47.6 67.2 Z"
+        d="M47.8 72.6 Q53 69.6 60 71.6 Q67 69.6 72.2 72.6 Q66.6 76 60 74.6 Q53.4 76 47.8 72.6 Z"
         fill={hair.base}
         stroke={INK}
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      <path d="M51.4 66.2 Q54.8 65.4 58 66.6" fill="none" stroke={hair.light} strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
+      <path d="M51.4 72.2 Q54.8 71.2 58 72.4" fill="none" stroke={hair.light} strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
     </g>
   );
 }
@@ -180,8 +180,8 @@ export function FacialHairFront({ style, hair }: { style: FacialHairId; hair: Ha
   if (style === "sideburns") {
     return (
       <g {...shape}>
-        <path d="M32.4 48 C31.2 53.6 31.6 59.6 33.6 64 C35.4 61.8 36.8 60 38.6 59.2 C37.2 55 36.4 51.4 36.4 48 Z" />
-        <path d="M87.6 48 C88.8 53.6 88.4 59.6 86.4 64 C84.6 61.8 83.2 60 81.4 59.2 C82.8 55 83.6 51.4 83.6 48 Z" />
+        <path d="M30.4 49 C28.8 54.4 29 60.8 30.6 66.4 C32 64 32.8 62.6 33.6 61.4 C32.8 57 32.6 53 33 49 Z" />
+        <path d="M89.6 49 C91.2 54.4 91 60.8 89.4 66.4 C88 64 87.2 62.6 86.4 61.4 C87.2 57 87.4 53 87 49 Z" />
       </g>
     );
   }
@@ -237,7 +237,7 @@ export function FacialHairFront({ style, hair }: { style: FacialHairId; hair: Ha
             <path d="M71.8 71.8 Q72.2 76.4 70 80.8 L66.6 80 Q68.2 76.2 68 72.4 Z" {...shape} strokeWidth="1.8" />
           </>
         ) : null}
-        {moustache(hair, 67)}
+        {moustache(hair)}
         <path d={chin} {...shape} />
         <path d="M56.4 84 Q58 86.4 57.8 87.6 M63.6 84 Q62 86.4 62.2 87.6" {...light} strokeWidth="1.3" />
       </g>
@@ -260,7 +260,7 @@ export function FacialHairFront({ style, hair }: { style: FacialHairId; hair: Ha
         />
         <path d="M38.4 53 L36.4 63.6 L40.8 65 L41 54.6 Z M81.6 53 L83.6 63.6 L79.2 65 L79 54.6 Z" {...shape} />
         <path d="M53 83.8 Q60 81.4 67 83.8 Q65 88.4 60 89.4 Q55 88.4 53 83.8 Z" {...shape} />
-        {moustache(hair, 67)}
+        {moustache(hair)}
         <path d="M42 67.6 Q45 75.6 52 79 M78 67.6 Q75 75.6 68 79" {...light} strokeWidth="1.3" />
       </g>
     );
@@ -295,7 +295,7 @@ export function FacialHairFront({ style, hair }: { style: FacialHairId; hair: Ha
           {...light}
           strokeWidth="1.5"
         />
-        {moustache(hair, 67)}
+        {moustache(hair)}
       </g>
     );
   }
@@ -312,7 +312,7 @@ export function FacialHairFront({ style, hair }: { style: FacialHairId; hair: Ha
         {...light}
         strokeWidth="1.5"
       />
-      {moustache(hair, 67)}
+      {moustache(hair)}
     </g>
   );
 }

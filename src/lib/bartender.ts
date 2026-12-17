@@ -542,10 +542,10 @@ export type BartenderLook = {
 export const DEFAULT_BARTENDER_LOOK: BartenderLook = {
   presentation: "male",
   face: "oval",
-  skinTone: 34,
+  skinTone: 40,
   backdropTone: 0,
   hair: "short",
-  hairTone: 20,
+  hairTone: 14,
   eyes: "soft",
   eyeTone: 8,
   expression: "smile",
