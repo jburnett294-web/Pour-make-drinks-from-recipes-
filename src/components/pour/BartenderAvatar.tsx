@@ -22,7 +22,7 @@ import { hairPalette, mixHex } from "./bartenderHair";
 export type BartenderFrame = "portrait" | "badge" | "bust" | "outfit" | "flair";
 
 const FRAME_VIEWBOX: Record<BartenderFrame, string> = {
-  portrait: "0 0 120 156",
+  portrait: "0 0 120 120",
   badge: "0 0 120 120",
   bust: "0 -4 120 120",
   outfit: "0 29 120 120",
@@ -33,7 +33,7 @@ function Bust({ skin }: { skin: string }) {
   return (
     <g>
       <path
-        d="M47 80V94 Q47 97 43 98 L31 102 Q22 105 22 114 Q60 120 98 114 Q98 105 89 102 L77 98 Q73 97 73 94 V80Z"
+        d="M47 80V94 Q47 97 43 98 L31 102 Q20 105 20 119V153H100V119Q100 105 89 102 L77 98 Q73 97 73 94 V80Z"
         stroke={INK}
         strokeWidth="2.4"
         fill={skin}
@@ -76,7 +76,8 @@ export function BartenderAvatar({
   const outfit = outfitById(current.outfit);
   const flair = flairById(current.flair);
   const showFlair = !hideAccessories && ["badge", "portrait", "flair"].includes(frame);
-  const full = frame === "portrait";
+  const round = frame === "portrait" || frame === "badge";
+  const facialHair = current.presentation === "female" ? "none" : current.facialHair;
   const clothed = !hideOutfit && (uniform || (frame !== "bust" && frame !== "flair"));
   const turned = !hideHair && current.hair === "elegant-updo";
   const eyePose = turned
@@ -105,19 +106,21 @@ export function BartenderAvatar({
         <Bust skin={skin} />
       )}
       <StudioFace look={current} turned={turned} />
-      <g transform={turned ? "translate(68.5 0) scale(.8 1) translate(-60 0)" : undefined}>
-        <g
-          transform={
-            ["handlebar", "walrus", "pencil"].includes(current.facialHair)
-              ? "translate(60 72) scale(.8 .58) translate(-60 -68)"
-              : current.facialHair === "moustache"
-                ? "translate(60 72.5) scale(.87 .58) translate(-60 -72.6)"
-                : undefined
-          }
-        >
-          <FacialHairFront style={current.facialHair} hair={hairTones} />
+      {facialHair !== "none" && (
+        <g transform={turned ? "translate(68.5 0) scale(.8 1) translate(-60 0)" : undefined}>
+          <g
+            transform={
+              ["handlebar", "walrus", "pencil"].includes(facialHair)
+                ? "translate(60 72) scale(.8 .58) translate(-60 -68)"
+                : facialHair === "moustache"
+                  ? "translate(60 72.5) scale(.87 .58) translate(-60 -72.6)"
+                  : undefined
+            }
+          >
+            <FacialHairFront style={facialHair} hair={hairTones} />
+          </g>
         </g>
-      </g>
+      )}
       {turned &&
         !hideAccessories &&
         current.glasses !== "none" &&
@@ -145,7 +148,7 @@ export function BartenderAvatar({
     <svg
       viewBox={FRAME_VIEWBOX[frame]}
       width={size}
-      height={full ? size * 1.3 : size}
+      height={size}
       className={`pf-badge ba-badge${className ? ` ${className}` : ""}`}
       aria-hidden="true"
       focusable="false"
@@ -164,17 +167,30 @@ export function BartenderAvatar({
       data-bartender-eye-color={eyeColor}
       data-bartender-expression={current.expression}
       data-bartender-glasses={current.glasses}
-      data-bartender-facial-hair={current.facialHair}
+      data-bartender-facial-hair={facialHair}
       data-bartender-outfit={current.outfit}
       data-bartender-flair={current.flair}
     >
       <defs>
+        <radialGradient id={clipId + "-glow"} cx=".43" cy=".33" r=".74">
+          <stop stopColor="#ffffff" stopOpacity=".44" />
+          <stop offset=".76" stopColor="#ffffff" stopOpacity=".035" />
+          <stop offset="1" stopColor="#0d497c" stopOpacity=".11" />
+        </radialGradient>
         <clipPath id={clipId}>
           <circle cx="60" cy="60" r="60" />
         </clipPath>
       </defs>
-      {(full || frame === "badge") && <circle cx="60" cy="60" r="60" fill={backdrop} />}
-      <g clipPath={frame === "badge" ? "url(#" + clipId + ")" : undefined}>{art}</g>
+      {round ? (
+        <g clipPath={"url(#" + clipId + ")"}>
+          <circle cx="60" cy="60" r="60" fill={backdrop} />
+          <circle cx="60" cy="60" r="60" fill={"url(#" + clipId + "-glow)"} />
+          {/* Keep crown clearance and the uniform inside the same crop at all sizes. */}
+          <g transform="translate(60 4.1) scale(.837) translate(-60 0)">{art}</g>
+        </g>
+      ) : (
+        art
+      )}
       <title>{title}</title>
     </svg>
   );

@@ -450,13 +450,17 @@ export const BARTENDER_FACIAL_HAIR: { id: FacialHairId; name: string }[] = [
   { id: "long-beard", name: "Long beard" },
 ];
 
+export function defaultOutfitFor(presentation: PresentationId): OutfitId {
+  return presentation === "female" ? "vest" : "tuxedo";
+}
+
 export const BARTENDER_PRESENTATIONS: {
   id: PresentationId;
   name: string;
   defaultOutfit: OutfitId;
 }[] = [
-  { id: "male", name: "Male", defaultOutfit: "tuxedo" },
-  { id: "female", name: "Female", defaultOutfit: "tuxedo" },
+  { id: "male", name: "Male", defaultOutfit: defaultOutfitFor("male") },
+  { id: "female", name: "Female", defaultOutfit: defaultOutfitFor("female") },
 ];
 
 export type BartenderOutfit = {
@@ -788,8 +792,6 @@ export function sanitizeBartenderLook(input: unknown): BartenderLook {
       : ({} as Record<string, unknown>);
   const rawOutfit = raw["outfit"];
   const legacyOutfit = typeof rawOutfit === "string" ? LEGACY_OUTFIT_MAP[rawOutfit] : undefined;
-  const outfit =
-    legacyOutfit ?? pickField(raw, "outfit", OUTFIT_IDS, DEFAULT_BARTENDER_LOOK.outfit);
   const presentation = includes(PRESENTATION_IDS, raw["presentation"])
     ? raw["presentation"]
     : legacyOutfit === "vest"
@@ -797,6 +799,8 @@ export function sanitizeBartenderLook(input: unknown): BartenderLook {
       : legacyOutfit === "tuxedo"
         ? "male"
         : DEFAULT_BARTENDER_LOOK.presentation;
+  const outfit =
+    legacyOutfit ?? pickField(raw, "outfit", OUTFIT_IDS, defaultOutfitFor(presentation));
   const rawHair = raw["hair"];
   const cuts = LEGACY_CUTS[presentation];
   const mappedHair =
@@ -833,7 +837,10 @@ export function sanitizeBartenderLook(input: unknown): BartenderLook {
     eyeTone: pickTone(raw, "eyeTone", DEFAULT_BARTENDER_LOOK.eyeTone, "eyeColor", LEGACY_EYE_TONE),
     expression: pickField(raw, "expression", EXPRESSION_IDS, DEFAULT_BARTENDER_LOOK.expression),
     glasses: pickField(raw, "glasses", GLASSES_IDS, DEFAULT_BARTENDER_LOOK.glasses),
-    facialHair: pickField(raw, "facialHair", FACIAL_HAIR_IDS, DEFAULT_BARTENDER_LOOK.facialHair),
+    facialHair:
+      presentation === "female"
+        ? "none"
+        : pickField(raw, "facialHair", FACIAL_HAIR_IDS, DEFAULT_BARTENDER_LOOK.facialHair),
     outfit,
     flair: pickField(raw, "flair", FLAIR_IDS, DEFAULT_BARTENDER_LOOK.flair),
   };
@@ -979,8 +986,8 @@ export function bartenderForHandle(handle: string): BartenderLook {
     eyeTone: pickToneFrom(11, 0, 100),
     expression: pick(EXPRESSION_IDS, 23),
     glasses: pick(GLASSES_IDS, 17),
-    facialHair: pick(FACIAL_HAIR_IDS, 13),
-    outfit: presentation === "female" ? "vest" : "tuxedo",
+    facialHair: presentation === "female" ? "none" : pick(FACIAL_HAIR_IDS, 13),
+    outfit: defaultOutfitFor(presentation),
     flair: "none",
   };
 }

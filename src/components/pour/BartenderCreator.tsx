@@ -408,6 +408,7 @@ export function BartenderCreator({
                     onChange({
                       ...look,
                       presentation: opt.id,
+                      facialHair: "none",
                       hair: defaultHairFor(opt.id),
                       hairTone: originalHairTone(defaultHairFor(opt.id)),
                       outfit:
@@ -700,10 +701,9 @@ export function BartenderCreator({
                         plain
                         preview={
                           <BartenderAvatar
-                            uniform
                             look={preview({ hair: style.id, hairTone })}
                             size={100}
-                            variant="bust"
+                            variant="badge"
                           />
                         }
                         onClick={() => {
@@ -723,38 +723,40 @@ export function BartenderCreator({
                   onChange={(hairTone) => onChange({ ...look, hairTone })}
                 />
               </Row>
-              <Row
-                id="facial-hair"
-                title="Facial hair"
-                value={labelFor(BARTENDER_FACIAL_HAIR, look.facialHair)}
-              >
-                <div
-                  className="bartender-options bartender-visual-options"
-                  role="group"
-                  aria-label="Facial hair"
+              {look.presentation === "male" && (
+                <Row
+                  id="facial-hair"
+                  title="Facial hair"
+                  value={labelFor(BARTENDER_FACIAL_HAIR, look.facialHair)}
                 >
-                  {BARTENDER_FACIAL_HAIR.map((option) => {
-                    const active = option.id === look.facialHair;
-                    return (
-                      <OptionCard
-                        key={option.id}
-                        active={active}
-                        ariaLabel={`Facial hair: ${option.name}`}
-                        name={option.name}
-                        preview={
-                          <BartenderAvatar
-                            uniform
-                            look={preview({ facialHair: option.id })}
-                            size={100}
-                            variant="bust"
-                          />
-                        }
-                        onClick={() => onChange({ ...look, facialHair: option.id })}
-                      />
-                    );
-                  })}
-                </div>
-              </Row>
+                  <div
+                    className="bartender-options bartender-visual-options"
+                    role="group"
+                    aria-label="Facial hair"
+                  >
+                    {BARTENDER_FACIAL_HAIR.map((option) => {
+                      const active = option.id === look.facialHair;
+                      return (
+                        <OptionCard
+                          key={option.id}
+                          active={active}
+                          ariaLabel={`Facial hair: ${option.name}`}
+                          name={option.name}
+                          preview={
+                            <BartenderAvatar
+                              uniform
+                              look={preview({ facialHair: option.id })}
+                              size={100}
+                              variant="bust"
+                            />
+                          }
+                          onClick={() => onChange({ ...look, facialHair: option.id })}
+                        />
+                      );
+                    })}
+                  </div>
+                </Row>
+              )}
             </>
           )}
           {group === "outfit" && (

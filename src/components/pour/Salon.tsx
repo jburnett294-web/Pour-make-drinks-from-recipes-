@@ -1,4 +1,4 @@
-import { strands } from "./strandArt";
+import { hairLight } from "./hairLight";
 import { useId } from "react";
 import { type BartenderLook, hairColorFor, originalHairTone } from "@/lib/bartender";
 import { faceGeometry } from "./StudioArt";
@@ -98,6 +98,14 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
   if (back)
     return (
       <g data-hair-layer="back" transform={around}>
+        {look.hair === "braided-crown" && (
+          <path
+            d="M84 54Q94.8 52 94.1 62.7Q94.1 68 87 70L86 63Z"
+            stroke={ink}
+            fill={shade}
+            strokeWidth="1"
+          />
+        )}
         {look.hair === "pixie-cut" && (
           <path
             d="M28 53Q24 67 34 73L31 72Q34 78 39 78L37 80Q45 82 49 76H71Q75 82 83 80L81 78Q86 78 89 72L86 73Q96 67 92 53Z"
@@ -121,7 +129,17 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
   const anchor = top > 50 ? 37 : top >= 45 ? 34 : 33;
   const height = Math.min(look.hair === "side-braid" ? 0.81 : 0.772, (anchor - 3.4) / top);
   const sx = Math.min(maxWidth[look.hair] ?? 0.86, width * ratio);
-  const detail = strands[look.hair];
+  const paint = hairLight(look.hair);
+  const honey = native
+    ? look.hair === "beach-waves"
+      ? "#fff3c9"
+      : "#ffba83"
+    : mixHex(color, "#ffedcf", 0.67);
+  const glow = native
+    ? look.hair === "beach-waves"
+      ? "#ffe4b3"
+      : "#cd8654"
+    : mixHex(color, "#ffdeb9", 0.47);
   const draw = <use href={"#" + id} transform={`translate(60 ${anchor}) scale(${sx} ${height})`} />;
   return (
     <g data-hair-layer="front" data-style={look.hair}>
@@ -134,7 +152,7 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
           r="56"
           gradientTransform="translate(0 -9) scale(1 .62)"
         >
-          <stop stopColor="#ffcca0" stopOpacity=".15" />
+          <stop stopColor="#ffc395" stopOpacity=".095" />
           <stop offset=".75" stopColor="#ffc892" stopOpacity=".04" />
           <stop offset="1" stopColor="#fed5ae" stopOpacity="0" />
         </radialGradient>
@@ -148,6 +166,23 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
           />
         </clipPath>
         <g id={id}>
+          {/* Underpaint the raised tips so they still join the crown at badge size. */}
+          {look.hair === "curtain-fringe" && (
+            <path
+              d="M-6 -41.5 Q3 -46 17 -42 L20 -35L-6 -33Z"
+              stroke={ink}
+              strokeWidth="1.1"
+              fill={shade}
+            />
+          )}
+          {look.hair === "pixie-cut" && (
+            <path
+              d="M8 -39Q15 -41.6 20 -40L26 -33L10 -29Z"
+              fill={shade}
+              stroke={ink}
+              strokeWidth="1"
+            />
+          )}
           {look.hair === "spiky-hair" && <path d="M1 -39L5 -45.6L10 -43L13 -39Z" fill={ink} />}
           <path
             d={outline}
@@ -181,15 +216,14 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
                 <path d="M-4 -17Q3 -11 1 1Q1 -6 -4 -11Q0 -1 -3 9Z" fill={shade} />
               </g>
             ))}
-            <path d={outline} fill={"url(#" + id + "light)"} />{" "}
+            <path d={outline} fill={"url(#" + id + "light)"} />
             <g fillRule="nonzero">
-              <path d={detail.dark} fill="#0b0609" opacity=".76" />
-              <path
-                d={detail.gold}
-                fill={native ? "#fdb77d" : mixHex(color, "#ffe7be", 0.6)}
-                opacity=".37"
-              />
-              <path d={detail.glint} fill="#fff0cf" opacity=".54" />
+              <path d={paint.shade} fill="#10050b" opacity=".38" />
+              <path d={paint.sheen} fill={glow} opacity=".32" />
+              <path d={paint.edge} fill="#0b0506" opacity=".95" />
+              <path d={paint.glints} fill={honey} opacity=".46" />
+              <path d={paint.flecks} fill={honey} opacity=".50" />
+              <path d={paint.threads} fill="#ffefd4" opacity=".39" />
             </g>
           </g>
           <path d={outline} fill="none" stroke={ink} strokeWidth="1.35" strokeLinejoin="round" />

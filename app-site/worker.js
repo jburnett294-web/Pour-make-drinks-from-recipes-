@@ -1200,6 +1200,10 @@ function cleanBartender(raw) {
     const n=input[key];
     if(Number.isFinite(n)) clean[key]=Math.max(0,Math.min(key==="freckles"?1:["brow","nose","lips"].includes(key)?4:100,Math.round(n)));
   }
+  if (clean.presentation === "female") {
+    clean.facialHair = "none";
+    if (!legacyOutfit && !BARTENDER_OPTIONS.outfit.has(source.outfit)) clean.outfit = "vest";
+  }
   const legacyHair = BARTENDER_LEGACY_HAIR[clean.presentation];
   const hair = typeof source.hair === "string" && Object.hasOwn(legacyHair, source.hair)
     ? legacyHair[source.hair] : source.hair;

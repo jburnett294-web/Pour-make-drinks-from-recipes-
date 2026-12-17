@@ -198,10 +198,12 @@ it("creates a custom bartender in Community and saves it on the profile", async 
     "true",
   );
 
+  openCategory("facial-hair");
+  fireEvent.click(screen.getByRole("button", { name: "Facial hair: Full beard" }));
   openCategory("presentation");
   fireEvent.click(screen.getByRole("button", { name: "Bartender: Female" }));
   openCategory("clothing");
-  expect(screen.getByRole("button", { name: "Clothing: Standard Tuxedo" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Clothing: Vest Uniform" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -232,9 +234,7 @@ it("creates a custom bartender in Community and saves it on the profile", async 
   openCategory("glasses");
   fireEvent.click(screen.getByRole("button", { name: "Glasses: Cat-eye frames" }));
   openCategory("facial-hair");
-  fireEvent.click(screen.getByRole("button", { name: "Facial hair: Full beard" }));
-  openCategory("clothing");
-  fireEvent.click(screen.getByRole("button", { name: "Clothing: Vest Uniform" }));
+  expect(screen.queryByRole("button", { name: /^Facial hair:/ })).toBeNull();
 
   expect(screen.getByRole("status").textContent).toContain("Unsaved changes");
   const saveButton = screen.getByRole("button", { name: "Save bartender" });
@@ -258,7 +258,7 @@ it("creates a custom bartender in Community and saves it on the profile", async 
     eyeTone: 40,
     expression: "grin",
     glasses: "cateye",
-    facialHair: "full",
+    facialHair: "none",
     outfit: "vest",
   });
   const buttonAvatar = document.querySelector(".profile-button .ba-badge");
