@@ -4,7 +4,7 @@
 
 import type { HairStyleId } from "@/lib/bartender";
 
-export const HAIR_INK = "#3b2418";
+export const HAIR_INK = "#2b1710";
 
 export type HairColors = {
   base: string;
@@ -35,10 +35,10 @@ export function mixHex(from: string, to: string, amount: number): string {
 export function hairPalette(hex: string): HairColors {
   return {
     base: hex,
-    light: mixHex(hex, "#e8b27a", 0.34),
-    glow: mixHex(hex, "#f6d3a8", 0.5),
-    shade: mixHex(hex, "#1c0d07", 0.3),
-    deep: mixHex(hex, "#160a06", 0.48),
+    light: mixHex(hex, "#f2b67c", 0.4),
+    glow: mixHex(hex, "#ffe0b2", 0.58),
+    shade: mixHex(hex, "#1c0d07", 0.36),
+    deep: mixHex(hex, "#120805", 0.56),
   };
 }
 
@@ -96,6 +96,31 @@ export function Coil({
   );
 }
 
+/** A glossy ribbon highlight: a warm light stroke with a bright centre line. */
+export function Shine({
+  d,
+  hair,
+  width = 2.4,
+  opacity = 0.95,
+}: {
+  d: string;
+  hair: HairColors;
+  width?: number;
+  opacity?: number;
+}) {
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} stroke={hair.light} strokeWidth={width} opacity={opacity} />
+      <path
+        d={d}
+        stroke={hair.glow}
+        strokeWidth={Math.max(0.75, width * 0.36).toFixed(2)}
+        opacity={opacity}
+      />
+    </g>
+  );
+}
+
 /** One chunky round curl with a flat fill, highlight arc and inner coil. */
 export function CurlPuff({
   cx,
@@ -104,7 +129,7 @@ export function CurlPuff({
   hair,
   flip = false,
   rot = 0,
-  strokeWidth = 2.4,
+  strokeWidth = 2.6,
   swirl = 0.5,
 }: {
   cx: number;
@@ -116,16 +141,25 @@ export function CurlPuff({
   strokeWidth?: number;
   swirl?: number;
 }) {
+  const shine = `M${(cx - r * 0.58).toFixed(2)} ${(cy - r * 0.14).toFixed(2)} C${(cx - r * 0.5).toFixed(2)} ${(cy - r * 0.6).toFixed(2)} ${(cx - r * 0.02).toFixed(2)} ${(cy - r * 0.78).toFixed(2)} ${(cx + r * 0.34).toFixed(2)} ${(cy - r * 0.56).toFixed(2)}`;
   return (
     <g transform={rot ? `rotate(${rot} ${cx} ${cy})` : undefined}>
       <circle cx={cx} cy={cy} r={r} fill={hair.base} stroke={HAIR_INK} strokeWidth={strokeWidth} />
       <path
-        d={`M${(cx - r * 0.58).toFixed(2)} ${(cy - r * 0.14).toFixed(2)} C${(cx - r * 0.5).toFixed(2)} ${(cy - r * 0.6).toFixed(2)} ${(cx - r * 0.02).toFixed(2)} ${(cy - r * 0.78).toFixed(2)} ${(cx + r * 0.34).toFixed(2)} ${(cy - r * 0.56).toFixed(2)}`}
+        d={shine}
         fill="none"
         stroke={hair.light}
-        strokeWidth={Math.max(1.6, r * 0.22).toFixed(2)}
+        strokeWidth={Math.max(1.8, r * 0.26).toFixed(2)}
         strokeLinecap="round"
-        opacity="0.85"
+        opacity="0.9"
+      />
+      <path
+        d={shine}
+        fill="none"
+        stroke={hair.glow}
+        strokeWidth={Math.max(0.8, r * 0.1).toFixed(2)}
+        strokeLinecap="round"
+        opacity="0.9"
       />
       <Coil
         cx={cx + r * 0.04}

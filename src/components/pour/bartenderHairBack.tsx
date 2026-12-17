@@ -10,10 +10,10 @@ const MIRROR = "translate(120 0) scale(-1 1)";
 function ShortCap({ hair }: { hair: HairColors }) {
   return (
     <path
-      d="M31 53 C28 34 39 14 60 13 C81 14 92 34 89 53 C88.4 56 86.8 58.6 84.6 60.4 L35.4 60.4 C33.2 58.6 31.6 56 31 53 Z"
+      d="M23 56 C20 40 25 22 37 13 C45 7 52 5.5 60 5.5 C68 5.5 75 7 83 13 C95 22 100 40 97 56 C96 59 94 61.5 91 63 L29 63 C26 61.5 24 59 23 56 Z"
       fill={hair.base}
       stroke={HAIR_INK}
-      strokeWidth="2.4"
+      strokeWidth="2.7"
       strokeLinejoin="round"
     />
   );
@@ -108,8 +108,9 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
   if (style === "buzz") {
     return (
       <path
-        d="M31 53 C28 34 39 16 60 15 C81 16 92 34 89 53 C88 57 86 60 84 61.6 L36 61.6 C34 60 32 57 31 53 Z"
+        d="M29 56 C26.4 45 27.4 32.6 33.6 23.2 C39.6 14.4 49.6 10.6 60 10.6 C70.4 10.6 80.4 14.4 86.4 23.2 C92.6 32.6 93.6 45 91 56 C90 59.4 88 62 85 63.4 L35 63.4 C32 62 30 59.4 29 56 Z"
         {...base}
+        strokeWidth="2.6"
       />
     );
   }
@@ -120,8 +121,9 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
         <ShortCap hair={hair} />
         {style === "swept" ? (
           <path
-            d="M48 22 C58 10 76 6 88 14 C95 19 96 30 92 40 C84 24 66 20 50 32 Z"
+            d="M33 37 C28 27 31.6 14.6 42 8.4 C50 3.6 62 2.4 72 5.2 C84 8.4 93 16.6 96 27.6 C87 17 75 13.4 63.4 15.8 C51 18.4 40.8 26 35.4 37.4 Z"
             {...base}
+            strokeWidth="2.6"
           />
         ) : null}
       </>
@@ -131,7 +133,7 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
   if (style === "slick") {
     return (
       <path
-        d="M31 52 C27.6 34 37 14 60 11.6 C83 10 94.4 28 90 51 C88.6 57 85 60 82 61.6 L38 61.6 C35 60 31.4 57 31 52 Z"
+        d="M27.6 56 C24.6 44 26 29 33.6 19.6 C40 12.2 49.6 9.8 60 9.8 C70.4 9.8 80 12.2 86.4 19.6 C94 29 95.4 44 92.4 56 C91.4 60 88.6 62.6 85 63.8 L35 63.8 C31.4 62.6 28.6 60 27.6 56 Z"
         {...base}
       />
     );
@@ -140,7 +142,7 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
   if (style === "spiky" || style === "mohawk") {
     return (
       <path
-        d="M33 54 C30.6 36 40 18 60 17 C80 18 89.4 36 87 54 C86 57 84 60 81 61.6 L39 61.6 C36 60 34 57 33 54 Z"
+        d="M30.4 56 C27.6 44 30.6 29.6 39 20.6 C46 13.6 52.6 11.4 60 11.4 C67.4 11.4 74 13.6 81 20.6 C89.4 29.6 92.4 44 89.6 56 C88.4 60 86 62.6 82.6 63.8 L37.4 63.8 C34 62.6 31.6 60 30.4 56 Z"
         {...base}
       />
     );
@@ -149,7 +151,7 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
   if (style === "curly-top") {
     return (
       <path
-        d="M33 53 C30 37 39 20 60 18 C81 20 90 37 87 53 C86 57 84 60 81 61.4 L39 61.4 C36 60 34 57 33 53 Z"
+        d="M29 55 C26 42 31 27.6 42 22 C50 18.4 70 18.4 78 22 C89 27.6 94 42 91 55 C90 59 87.6 62 84 63.4 L36 63.4 C32.4 62 30 59 29 55 Z"
         {...base}
       />
     );
@@ -159,13 +161,18 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
     return (
       <>
         <path
-          d="M31 53 C28 35 39 15 60 14 C81 15 92 35 89 53 C89 57 87 61 84 62.6 L36 62.6 C33 61 31 57 31 53 Z"
+          d="M27.6 56 C24 42 28 24 39 14.6 C46 8.2 53 6 60 6 C67 6 74 8.2 81 14.6 C92 24 96 42 92.4 56 C91.4 60 88.6 62.6 85 63.8 L35 63.8 C31.4 62.6 28.6 60 27.6 56 Z"
           {...base}
         />
         <path
-          d="M29 40 C22.6 45.6 22.4 53 26 58 C28 60.8 27.4 63.4 24.6 64.2 C31 66.8 36 61.4 33.4 55.6 C31.4 50.6 33 45 36 42 Z"
+          d="M31 41 C25.6 45.4 25.4 52.6 28.8 57.6 C31 60.4 30.2 63 26.8 63.8 C33.6 66.8 39 61 36.4 55.2 C34 50 35.4 44.8 38.8 41.8 Z"
           {...base}
-          strokeWidth="2.2"
+          strokeWidth="2.4"
+        />
+        <path
+          d="M31 41 C25.6 45.4 25.4 52.6 28.8 57.6 C31 60.4 30.2 63 26.8 63.8 C33.6 66.8 39 61 36.4 55.2 C34 50 35.4 44.8 38.8 41.8 Z"
+          {...base}
+          strokeWidth="2.4"
           transform={MIRROR}
         />
       </>
@@ -234,26 +241,20 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
     return (
       <g>
         <path
-          d="M60 10 C38 10 24 24 22 45 C14.6 55 12.6 69 17.6 81 C13.6 93 19.6 105 29.6 109 C35 118 46 114 49.6 106 L70.4 106 C74 114 85 118 90.4 109 C100.4 105 106.4 93 102.4 81 C107.4 69 105.4 55 98 45 C96 24 82 10 60 10 Z"
+          d="M60 8 C42 8 26 22 22 43 C13 52 10 66 15 79 C10 92 15 108 26 116 C34 122 46 121 52 112 L68 112 C74 121 86 122 94 116 C105 108 110 92 105 79 C110 66 107 52 98 43 C94 22 78 8 60 8 Z"
           {...base}
-          strokeWidth="2.4"
         />
         <path
-          d="M26 50 C19 59 19 70 23 80 C19 91 23 102 32 106"
-          {...highlight}
-          strokeWidth="2.3"
-          opacity="0.92"
-        />
-        <path
-          d="M94 50 C101 59 101 70 97 80 C101 91 97 102 88 106"
+          d="M22 52 C16 60 16.4 71 20.6 81 C16.4 91 19.6 103 28 110 M98 52 C104 60 103.6 71 99.4 81 C103.6 91 100.4 103 92 110"
           {...highlight}
           strokeWidth="2.4"
           opacity="0.85"
         />
         <path
-          d="M31 58 C25 67 27 77 30 86 C27 95 30 103 36 106 M89 58 C95 67 93 77 90 86 C93 95 90 103 84 106"
+          d="M26 59 C21 67 23 77 27 86 C24 95 27 104 33 109 M94 59 C99 67 97 77 93 86 C96 95 93 104 87 109"
           {...ink}
           strokeWidth="1.7"
+          opacity="0.5"
         />
       </g>
     );
@@ -393,6 +394,15 @@ export function HairBack({ style, hair }: { style: HairStyleId; hair: HairColors
   }
 
   if (style === "braids") {
+    return (
+      <path
+        d="M60 10.4 C44 10.4 32 20 28.6 40 C27.4 49 29 58 32.6 64.6 L87.4 64.6 C91 58 92.6 49 91.4 40 C88 20 76 10.4 60 10.4 Z"
+        {...base}
+      />
+    );
+  }
+
+  if (style === "twin-braids") {
     return (
       <path
         d="M34 47 C32 27 44 12 60 12 C76 12 88 27 86 47 C85 56 82 63 79 67 L41 67 C38 63 35 56 34 47 Z"

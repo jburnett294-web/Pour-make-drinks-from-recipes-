@@ -63,7 +63,7 @@ function OptionCard({
   badge,
   locked = false,
   name,
-  plain = false,
+  plain = true,
   preview,
   title,
   onClick,
@@ -293,7 +293,7 @@ export function BartenderCreator({
                       active={active}
                       ariaLabel={`Bartender: ${option.name}`}
                       name={option.name}
-                      preview={<BartenderAvatar look={candidate} size={76} />}
+                      preview={<BartenderAvatar look={candidate} size={100} variant="bust" />}
                       onClick={() => onChange(candidate)}
                     />
                   );
@@ -311,7 +311,7 @@ export function BartenderCreator({
                       active={active}
                       ariaLabel={`Face: ${option.name}`}
                       name={option.name}
-                      preview={<BartenderAvatar look={preview({ face: option.id })} size={76} />}
+                      preview={<BartenderAvatar look={preview({ face: option.id })} size={100} variant="bust" />}
                       onClick={() => onChange({ ...look, face: option.id })}
                     />
                   );
@@ -351,7 +351,7 @@ export function BartenderCreator({
                       active={active}
                       ariaLabel={`Eyes: ${style.name}`}
                       name={style.name}
-                      preview={<BartenderAvatar look={preview({ eyes: style.id })} size={76} />}
+                      preview={<BartenderAvatar look={preview({ eyes: style.id })} size={100} variant="bust" />}
                       onClick={() => onChange({ ...look, eyes: style.id })}
                     />
                   );
@@ -386,7 +386,7 @@ export function BartenderCreator({
                       active={active}
                       ariaLabel={`Expression: ${option.name}`}
                       name={option.name}
-                      preview={<BartenderAvatar look={preview({ expression: option.id })} size={76} />}
+                      preview={<BartenderAvatar look={preview({ expression: option.id })} size={100} variant="bust" />}
                       onClick={() => onChange({ ...look, expression: option.id })}
                     />
                   );
@@ -404,7 +404,7 @@ export function BartenderCreator({
                       active={active}
                       ariaLabel={`Glasses: ${option.name}`}
                       name={option.name}
-                      preview={<BartenderAvatar look={preview({ glasses: option.id })} size={76} />}
+                      preview={<BartenderAvatar look={preview({ glasses: option.id })} size={100} variant="bust" />}
                       onClick={() => onChange({ ...look, glasses: option.id })}
                     />
                   );
@@ -427,7 +427,7 @@ export function BartenderCreator({
                       ariaLabel={`Hair: ${style.name}`}
                       name={style.name}
                       plain
-                      preview={<BartenderAvatar look={preview({ hair: style.id })} size={100} plain />}
+                      preview={<BartenderAvatar look={preview({ hair: style.id })} size={100} variant="bust" />}
                       onClick={() => onChange({ ...look, hair: style.id })}
                     />
                   );
@@ -462,7 +462,7 @@ export function BartenderCreator({
                       active={active}
                       ariaLabel={`Facial hair: ${option.name}`}
                       name={option.name}
-                      preview={<BartenderAvatar look={preview({ facialHair: option.id })} size={76} />}
+                      preview={<BartenderAvatar look={preview({ facialHair: option.id })} size={100} variant="bust" />}
                       onClick={() => onChange({ ...look, facialHair: option.id })}
                     />
                   );
@@ -499,7 +499,7 @@ export function BartenderCreator({
                       title={
                         owned ? outfit.name : `${outfit.name} · ${outfit.price} points in the shop`
                       }
-                      preview={<BartenderAvatar look={preview({ outfit: outfit.id })} size={76} />}
+                      preview={<BartenderAvatar look={preview({ outfit: outfit.id })} size={100} variant="outfit" />}
                       onClick={() => {
                         if (owned) onChange({ ...look, outfit: outfit.id });
                         else onOpenWardrobeShop();
@@ -537,7 +537,7 @@ export function BartenderCreator({
                       title={
                         owned ? flair.name : `${flair.name} · ${flair.price} points in the shop`
                       }
-                      preview={<BartenderAvatar look={preview({ flair: flair.id })} size={76} />}
+                      preview={<BartenderAvatar look={preview({ flair: flair.id })} size={100} variant="flair" />}
                       onClick={() => {
                         if (owned) onChange({ ...look, flair: flair.id });
                         else onOpenFlairShop();

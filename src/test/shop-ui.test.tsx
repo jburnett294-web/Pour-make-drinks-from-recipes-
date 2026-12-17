@@ -188,7 +188,7 @@ it("creates a custom bartender in Community and saves it on the profile", async 
   openCategory("face");
   fireEvent.click(screen.getByRole("button", { name: "Face: Heart" }));
   openCategory("hair");
-  fireEvent.click(screen.getByRole("button", { name: "Hair: Long waves" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hair: Long loose waves" }));
   openCategory("hair-color");
   fireEvent.change(screen.getByRole("slider", { name: "Hair color" }), { target: { value: "84" } });
   openCategory("eyes");

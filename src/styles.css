@@ -5386,53 +5386,137 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   .bartender-visual-preview svg { width: 66px; height: 66px; }
 }
 
-/* Hairstyle cards: bare-shoulder busts in rounded-square tiles. */
+/* Character option cards: dark portrait tiles with a teal selected ring. */
+.bartender-row .bartender-visual-options {
+  gap: 10px;
+  margin: -4px -4px -10px;
+  padding: 4px 4px 10px;
+  scroll-padding: 4px;
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option,
 .bartender-row .bartender-visual-options > .bartender-plain-option {
   width: 112px;
-  padding: 6px 6px 8px;
-  border-radius: 18px;
-  background: color-mix(in oklch, var(--card) 72%, var(--background));
+  gap: 0;
+  padding: 6px 6px 0;
+  overflow: hidden;
+  border: 2px solid #1b5360;
+  border-radius: 16px;
+  background: #0b202c;
+  color: #eaf5f7;
+  box-shadow: 0 8px 18px rgba(4, 18, 28, 0.14);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
+.bartender-row .bartender-visual-options > .bartender-visual-option:hover,
+.bartender-row .bartender-visual-options > .bartender-plain-option:hover {
+  border-color: #43cfc7;
+  background: #0b202c;
+  transform: translateY(-2px);
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option.active,
+.bartender-row .bartender-visual-options > .bartender-plain-option.active {
+  border-color: #5af0df;
+  background: #0b202c;
+  box-shadow: 0 0 0 3px rgba(43, 196, 189, 0.2), 0 10px 24px rgba(4, 18, 28, 0.28);
+}
+.bartender-visual-preview,
 .bartender-plain-option .bartender-visual-preview {
   width: 100px;
   height: 100px;
-  border-radius: 14px;
-  border-color: color-mix(in oklch, var(--border) 85%, transparent);
-  background: #12232e;
+  border: 1px solid rgba(79, 209, 197, 0.16);
+  border-radius: 11px;
+  background: radial-gradient(circle at 50% 38%, #17384c 0%, #0d2534 68%, #081a26 100%);
 }
-.bartender-plain-option .bartender-visual-preview .pf-badge,
-.bartender-plain-option .bartender-visual-preview svg { width: 100px; height: 100px; }
+.bartender-visual-option.active .bartender-visual-preview,
 .bartender-plain-option.active .bartender-visual-preview {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 32%, transparent);
+  border-color: rgba(90, 240, 223, 0.55);
 }
+.bartender-visual-preview .pf-badge,
+.bartender-visual-preview svg,
+.bartender-plain-option .bartender-visual-preview .pf-badge,
+.bartender-plain-option .bartender-visual-preview svg {
+  width: 100px;
+  height: 100px;
+}
+.bartender-visual-name,
+.bartender-plain-option .bartender-visual-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px 2px 5px;
+  overflow: hidden;
+  color: #eaf5f7;
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.bartender-visual-option.active .bartender-visual-name,
+.bartender-plain-option.active .bartender-visual-name {
+  color: #c9fbf4;
+}
+.bartender-visual-option.active::after,
 .bartender-plain-option.active::after {
   content: "\2713";
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
   display: grid;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   place-items: center;
+  border: 2px solid #0b202c;
   border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.72rem;
+  background: #5af0df;
+  color: #052026;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
+.bartender-visual-badge {
+  top: 10px;
+  right: 10px;
+  background: #f4b62f;
+  color: #2a1b05;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option.locked {
+  border-style: dashed;
+  border-color: #315d6b;
+  color: #9db0bd;
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option.locked .bartender-visual-name {
+  color: #9db0bd;
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option.locked .bartender-visual-preview {
+  opacity: 0.72;
+}
 @media (max-width: 760px) {
-  .bartender-row .bartender-visual-options > .bartender-plain-option { width: 100px; padding: 5px 5px 7px; border-radius: 16px; }
-  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview,
-  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview .pf-badge,
-  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview svg { width: 88px; height: 88px; }
+  .bartender-row .bartender-visual-options { gap: 8px; }
+  .bartender-row .bartender-visual-options > .bartender-visual-option,
+  .bartender-row .bartender-visual-options > .bartender-plain-option { width: 100px; padding: 5px 5px 0; border-radius: 14px; }
+  .bartender-visual-preview,
+  .bartender-plain-option .bartender-visual-preview { width: 88px; height: 88px; border-radius: 10px; }
+  .bartender-visual-preview .pf-badge,
+  .bartender-visual-preview svg,
+  .bartender-plain-option .bartender-visual-preview .pf-badge,
+  .bartender-plain-option .bartender-visual-preview svg { width: 88px; height: 88px; }
+  .bartender-visual-name,
+  .bartender-plain-option .bartender-visual-name { height: 38px; min-height: 38px; padding: 3px 2px 4px; font-size: 0.67rem; }
+  .bartender-visual-option.active::after,
+  .bartender-plain-option.active::after { top: 10px; right: 10px; width: 20px; height: 20px; font-size: 0.7rem; }
 }
 @media (max-width: 420px) {
-  .bartender-row .bartender-visual-options > .bartender-plain-option { width: 96px; }
-  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview,
-  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview .pf-badge,
-  .bartender-row .bartender-visual-options > .bartender-plain-option .bartender-visual-preview svg { width: 84px; height: 84px; }
+  .bartender-row .bartender-visual-options > .bartender-visual-option,
+  .bartender-row .bartender-visual-options > .bartender-plain-option { width: 94px; }
+  .bartender-visual-preview,
+  .bartender-plain-option .bartender-visual-preview { width: 82px; height: 82px; }
+  .bartender-visual-preview .pf-badge,
+  .bartender-visual-preview svg,
+  .bartender-plain-option .bartender-visual-preview .pf-badge,
+  .bartender-plain-option .bartender-visual-preview svg { width: 82px; height: 82px; }
 }

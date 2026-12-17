@@ -304,18 +304,18 @@ describe("bartender avatar", () => {
 
   it("lights both eyes from the same upper-left direction for every eye style", () => {
     const centers: Record<string, [number, number]> = {
-      soft: [46.8, 73.2],
-      bright: [46.8, 73.2],
-      content: [46.8, 73.2],
-      sleepy: [46.8, 73.2],
-      wide: [46.8, 73.2],
-      sparkle: [46.8, 73.2],
-      lash: [46.8, 73.2],
-      star: [46.8, 73.2],
-      gentle: [46.8, 73.2],
+      soft: [46.6, 73.4],
+      bright: [46.6, 73.4],
+      content: [46.6, 73.4],
+      sleepy: [46.6, 73.4],
+      wide: [46.6, 73.4],
+      sparkle: [46.6, 73.4],
+      lash: [46.6, 73.4],
+      star: [46.6, 73.4],
+      gentle: [46.6, 73.4],
       sharp: [48, 72],
-      cat: [46.8, 73.2],
-      side: [48.7, 75.1],
+      cat: [46.6, 73.4],
+      side: [48.7, 75.5],
     };
     const { container, rerender } = render(
       <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "soft", expression: "smile" }} />,
@@ -333,15 +333,15 @@ describe("bartender avatar", () => {
       rerender(
         <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: eye.id, expression: "smile" }} />,
       );
-      const [leftCenter, rightCenter] = centers[eye.id] ?? [46.8, 73.2];
+      const [leftCenter, rightCenter] = centers[eye.id] ?? [46.6, 73.4];
       const eyeY =
         eye.id === "content"
-          ? 53.6
+          ? 56.3
           : eye.id === "sleepy"
-            ? 54
+            ? 56.2
             : eye.id === "sharp"
-              ? 52.8
-              : 52.6;
+              ? 55.6
+              : 55.4;
       for (const [side, center] of [["left", leftCenter], ["right", rightCenter]] as const) {
         const primary = container.querySelector(
           `.ba-eye-shine[data-eye="${side}"][data-eye-light="primary"]`,
@@ -724,7 +724,7 @@ describe("bartender creator", () => {
     expect(screen.getAllByRole("button", { name: /^Hair: / })).toHaveLength(
       hairStylesFor("male").length,
     );
-    expect(screen.queryByRole("button", { name: "Hair: Long curls" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hair: Voluminous curls" })).toBeNull();
     expect(screen.getByRole("button", { name: "Hair: Classic crop" })).toBeTruthy();
 
     openCategory("presentation");
@@ -757,7 +757,7 @@ describe("bartender creator", () => {
     expect(screen.getAllByRole("button", { name: /^Hair: / })).toHaveLength(
       hairStylesFor("female").length,
     );
-    expect(screen.getByRole("button", { name: "Hair: Long curls" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hair: Voluminous curls" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Hair: Classic crop" })).toBeNull();
 
     openCategory("presentation");

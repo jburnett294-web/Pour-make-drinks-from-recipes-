@@ -1,5 +1,5 @@
 // The custom Pour bartender, drawn as a clean flat cartoon portrait:
-// soft round shapes, warm brown line art, flat colours and simple shading.
+// soft round shapes, warm dark line art, flat colours and simple shading.
 
 import { useId } from "react";
 
@@ -19,38 +19,70 @@ import { Brows, Eyes, Mouth } from "./bartenderEyes";
 import { FaceLayer, GlassesFront, INK, facePathFor } from "./bartenderFace";
 import { HairBack, HairFront, hairPalette, mixHex } from "./bartenderHair";
 
+export type BartenderFrame = "badge" | "bust" | "outfit" | "flair";
+
+const FRAME_VIEWBOX: Record<BartenderFrame, string> = {
+  badge: "0 0 120 120",
+  bust: "0 -5 120 120",
+  outfit: "2 8 116 116",
+  flair: "4 -2 112 112",
+};
+
 function Neck({ skin }: { skin: string }) {
-  const shade = mixHex(skin, "#7b3a25", 0.36);
+  const shade = mixHex(skin, "#7b3a25", 0.38);
   return (
     <g>
       <path
-        d="M50.6 80 L50.6 93.6 C50.6 96.8 55 98.6 60 98.6 C65 98.6 69.4 96.8 69.4 93.6 L69.4 80 Z"
+        d="M50.8 81 L50.8 94.2 C50.8 97.6 55.2 99.4 60 99.4 C64.8 99.4 69.2 97.6 69.2 94.2 L69.2 81 Z"
         fill={skin}
         stroke={INK}
-        strokeWidth="2.4"
+        strokeWidth="2.6"
         strokeLinejoin="round"
       />
-      <path d="M50.8 82 C54.6 88.6 65.4 88.6 69.2 82 L69.2 89.6 Q60 93.8 50.8 89.6 Z" fill={shade} opacity="0.3" />
+      <path
+        d="M51 83 C55 90 65 90 69 83 L69 91.2 Q60 95.2 51 91.2 Z"
+        fill={shade}
+        opacity="0.32"
+      />
     </g>
   );
 }
 
-/** Bare-shoulder bust used by the plain hairstyle preview cards. */
+/** Bare-shoulder bust used by the option preview cards. */
 function Bust({ skin }: { skin: string }) {
-  const shade = mixHex(skin, "#7b3a25", 0.3);
+  const shade = mixHex(skin, "#7b3a25", 0.34);
+  const light = mixHex(skin, "#ffe0bb", 0.5);
   return (
     <g>
       <path
-        d="M8 124 C10 108 26 99 45 96 C49 94.4 52 92.6 54 91.4 L66 91.4 C68 92.6 71 94.4 75 96 C94 99 110 108 112 124 Z"
+        d="M10 122 C12 109 26 100.6 44.4 96.8 C49.2 95.4 52.6 93.6 54.6 91.6 L65.4 91.6 C67.4 93.6 70.8 95.4 75.6 96.8 C94 100.6 108 109 110 122 Z"
         fill={skin}
         stroke={INK}
-        strokeWidth="2.4"
+        strokeWidth="2.6"
         strokeLinejoin="round"
       />
+      {/* Soft shade under the neck. */}
       <path
-        d="M54.2 91.8 C56.4 95.4 63.6 95.4 65.8 91.8 L65.8 94.6 Q60 97.4 54.2 94.6 Z"
+        d="M54.6 92 C56.8 96.4 63.2 96.4 65.4 92 L65.4 95.2 Q60 98.4 54.6 95.2 Z"
         fill={shade}
-        opacity="0.22"
+        opacity="0.26"
+      />
+      {/* Collarbones. */}
+      <path
+        d="M42.4 106.8 Q50.8 105 56.4 101.2 M77.6 106.8 Q69.2 105 63.6 101.2"
+        fill="none"
+        stroke={shade}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.42"
+      />
+      <path
+        d="M26.6 106.4 Q33.4 102.8 41 101.6"
+        fill="none"
+        stroke={light}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        opacity="0.5"
       />
     </g>
   );
@@ -61,23 +93,28 @@ export function BartenderAvatar({
   size = 40,
   className,
   plain = false,
+  variant,
 }: {
   look?: BartenderLook | undefined;
   size?: number;
   className?: string | undefined;
-  /** Draw only the bare-shoulder bust on a transparent background. */
+  /** Draw the bare-shoulder bust on a transparent background. */
   plain?: boolean | undefined;
+  /** Choose the picture: round profile badge, plain bust, outfit bust or flair bust. */
+  variant?: BartenderFrame | undefined;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clipId = `ba-clip-${uid}`;
   const faceClipId = `ba-face-${uid}`;
   const current = look ?? loadBartenderLook();
+  const frame: BartenderFrame = variant ?? (plain ? "bust" : "badge");
   const skin = skinColorFor(current);
   const backdrop = backdropColorFor(current);
   const hairTones = hairPalette(hairColorFor(current));
   const eyeColor = eyeColorFor(current);
   const outfit = outfitById(current.outfit);
   const flair = flairById(current.flair);
+  const showFlair = frame === "badge" || frame === "flair";
 
   const face = (
     <>
@@ -87,22 +124,24 @@ export function BartenderAvatar({
       <FacialHairFront style={current.facialHair} hair={hairTones} />
       <Mouth expression={current.expression} skin={skin} />
       <HairFront style={current.hair} hair={hairTones} />
-      {current.flair === "shades" && !plain ? null : (
+      {current.flair === "shades" && showFlair ? null : (
         <GlassesFront style={current.glasses} accent={outfit.accentColor} />
       )}
     </>
   );
 
-  const title = current.flair !== "none" && !plain ? `${outfit.name}, ${flair.name}` : outfit.name;
+  const title =
+    current.flair !== "none" && showFlair ? `${outfit.name}, ${flair.name}` : outfit.name;
 
   return (
     <svg
-      viewBox="0 0 120 120"
+      viewBox={FRAME_VIEWBOX[frame]}
       width={size}
       height={size}
       className={`pf-badge ba-badge${className ? ` ${className}` : ""}`}
       aria-hidden="true"
       focusable="false"
+      data-bartender-frame={frame}
       data-bartender-presentation={current.presentation}
       data-bartender-face={current.face}
       data-bartender-skin-tone={current.skinTone}
@@ -129,15 +168,7 @@ export function BartenderAvatar({
           <path d={facePathFor(current.face)} />
         </clipPath>
       </defs>
-      {plain ? (
-        <g>
-          <HairBack style={current.hair} hair={hairTones} />
-          <Neck skin={skin} />
-          <Bust skin={skin} />
-          {face}
-          <title>{title}</title>
-        </g>
-      ) : (
+      {frame === "badge" ? (
         <>
           <circle cx="60" cy="60" r="60" fill={backdrop} />
           <g clipPath={`url(#${clipId})`}>
@@ -150,6 +181,16 @@ export function BartenderAvatar({
             <title>{title}</title>
           </g>
         </>
+      ) : (
+        <g>
+          {frame === "flair" ? <FlairBack flair={current.flair} /> : null}
+          <HairBack style={current.hair} hair={hairTones} />
+          <Neck skin={skin} />
+          {frame === "outfit" ? <OutfitLayer outfit={outfit} /> : <Bust skin={skin} />}
+          {face}
+          {frame === "flair" ? <FlairFront flair={current.flair} /> : null}
+          <title>{title}</title>
+        </g>
       )}
     </svg>
   );

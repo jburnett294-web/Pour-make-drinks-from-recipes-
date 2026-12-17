@@ -9,11 +9,11 @@ import type { ExpressionId, EyeStyleId, PresentationId } from "@/lib/bartender";
 import { INK } from "./bartenderFace";
 import { mixHex } from "./bartenderHair";
 
-const DARK = "#1a0f0a";
-const BROW = "#3b2418";
-const EYE_L = 46.8;
-const EYE_R = 73.2;
-const EYE_Y = 52.6;
+const DARK = "#160c08";
+const BROW = "#2b1710";
+const EYE_L = 46.6;
+const EYE_R = 73.4;
+const EYE_Y = 55.4;
 const MIRROR = "translate(120 0) scale(-1 1)";
 const WHITE = "#fffdf8";
 
@@ -75,17 +75,17 @@ function EyeShine({
 function EyeShines({
   centers = [EYE_L, EYE_R],
   y = EYE_Y,
-  r = 1.7,
-  dx = -1.95,
-  dy = -1.9,
+  r = 2.1,
+  dx = -2.35,
+  dy = -2.25,
   star = 0,
   color = "#ffffff",
   opacity = 1,
   second = true,
   secondStar = 0,
-  secondDx = 1.85,
-  secondDy = 1.75,
-  secondR = 0.75,
+  secondDx = 2.1,
+  secondDy = 2.0,
+  secondR = 0.92,
   secondOpacity = 0.95,
   eyes = "both",
 }: {
@@ -142,9 +142,9 @@ function EyeShines({
 
 function eyeTone(hex: string) {
   return {
-    rim: mixHex(hex, "#120a07", 0.3),
-    mid: mixHex(hex, "#e0a060", 0.35),
-    glow: mixHex(hex, "#ffe2b8", 0.55),
+    rim: mixHex(hex, "#120a07", 0.28),
+    mid: mixHex(hex, "#e8a35c", 0.42),
+    glow: mixHex(hex, "#ffe4bc", 0.62),
   };
 }
 
@@ -154,11 +154,11 @@ type Tone = ReturnType<typeof eyeTone>;
 function OpenEye({
   cx = EYE_L,
   cy = EYE_Y,
-  rx = 7.4,
-  ry = 6.8,
-  irisR = 5.35,
+  rx = 8.2,
+  ry = 7.6,
+  irisR = 5.9,
   irisDx = 0,
-  irisDy = 0.1,
+  irisDy = 0.2,
   tone,
   lid = true,
   lash = false,
@@ -182,12 +182,12 @@ function OpenEye({
 }) {
   const ix = cx + irisDx;
   const iy = cy + irisDy;
-  const pupil = irisR * 0.5;
+  const pupil = irisR * 0.46;
   const lidY = cy + 0.2 + lidDrop;
-  const lidTop = cy - ry - 0.6 + lidDrop * 2;
+  const lidTop = cy - ry - 0.8 + lidDrop * 2;
   return (
     <g>
-      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={WHITE} stroke={INK} strokeWidth="1.9" />
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={WHITE} stroke={INK} strokeWidth="2" />
       {starIris ? (
         <>
           <path
@@ -204,11 +204,25 @@ function OpenEye({
         <>
           <circle cx={ix} cy={iy} r={irisR} fill={tone.rim} />
           <path
-            d={`M${(ix - irisR * 0.9).toFixed(2)} ${(iy + 0.2).toFixed(2)} C${(ix - irisR * 0.7).toFixed(2)} ${(iy + irisR * 0.95).toFixed(2)} ${(ix + irisR * 0.7).toFixed(2)} ${(iy + irisR * 0.95).toFixed(2)} ${(ix + irisR * 0.9).toFixed(2)} ${(iy + 0.2).toFixed(2)} C${(ix + irisR * 0.5).toFixed(2)} ${(iy + irisR * 0.45).toFixed(2)} ${(ix - irisR * 0.5).toFixed(2)} ${(iy + irisR * 0.45).toFixed(2)} ${(ix - irisR * 0.9).toFixed(2)} ${(iy + 0.2).toFixed(2)} Z`}
+            d={`M${(ix - irisR * 0.92).toFixed(2)} ${(iy + 0.2).toFixed(2)} C${(ix - irisR * 0.72).toFixed(2)} ${(iy + irisR * 0.98).toFixed(2)} ${(ix + irisR * 0.72).toFixed(2)} ${(iy + irisR * 0.98).toFixed(2)} ${(ix + irisR * 0.92).toFixed(2)} ${(iy + 0.2).toFixed(2)} C${(ix + irisR * 0.5).toFixed(2)} ${(iy + irisR * 0.42).toFixed(2)} ${(ix - irisR * 0.5).toFixed(2)} ${(iy + irisR * 0.42).toFixed(2)} ${(ix - irisR * 0.92).toFixed(2)} ${(iy + 0.2).toFixed(2)} Z`}
             fill={tone.mid}
-            opacity="0.95"
+            opacity="0.96"
           />
-          <circle cx={ix} cy={iy + 0.1} r={pupil} fill={DARK} />
+          <ellipse
+            cx={ix}
+            cy={iy + irisR * 0.44}
+            rx={irisR * 0.5}
+            ry={irisR * 0.28}
+            fill={tone.glow}
+            opacity="0.7"
+          />
+          <circle cx={ix} cy={iy + 0.05} r={pupil} fill={DARK} />
+          {/* Dark upper rim inside the iris. */}
+          <path
+            d={`M${(ix - irisR * 0.82).toFixed(2)} ${(iy - irisR * 0.25).toFixed(2)} Q${ix} ${(iy - irisR * 1.08).toFixed(2)} ${(ix + irisR * 0.82).toFixed(2)} ${(iy - irisR * 0.25).toFixed(2)} Q${ix} ${(iy - irisR * 0.62).toFixed(2)} ${(ix - irisR * 0.82).toFixed(2)} ${(iy - irisR * 0.25).toFixed(2)} Z`}
+            fill={DARK}
+            opacity="0.5"
+          />
         </>
       )}
       {lid ? (
@@ -217,17 +231,26 @@ function OpenEye({
             d={`M${(cx - rx - 0.1).toFixed(2)} ${lidY.toFixed(2)} C${(cx - rx - 0.1).toFixed(2)} ${lidTop.toFixed(2)} ${(cx + rx + 0.1).toFixed(2)} ${lidTop.toFixed(2)} ${(cx + rx + 0.1).toFixed(2)} ${lidY.toFixed(2)}`}
             fill="none"
             stroke={INK}
-            strokeWidth="2.6"
+            strokeWidth="3.1"
             strokeLinecap="round"
           />
           {lash ? (
-            <path
-              d={`M${(cx - rx + 0.5).toFixed(2)} ${(cy - 1.4).toFixed(2)} Q${(cx - rx - 0.8).toFixed(2)} ${(cy - 2).toFixed(2)} ${(cx - rx - 1.5).toFixed(2)} ${(cy - 3.1).toFixed(2)}`}
-              fill="none"
-              stroke={INK}
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
+            <>
+              <path
+                d={`M${(cx - rx + 0.6).toFixed(2)} ${(cy - ry + 1.6).toFixed(2)} Q${(cx - rx - 1.4).toFixed(2)} ${(cy - ry + 0.8).toFixed(2)} ${(cx - rx - 2.3).toFixed(2)} ${(cy - ry - 0.2).toFixed(2)}`}
+                fill="none"
+                stroke={INK}
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <path
+                d={`M${(cx - rx + 2.4).toFixed(2)} ${(cy - ry + 0.2).toFixed(2)} Q${(cx - rx + 0.4).toFixed(2)} ${(cy - ry - 1.2).toFixed(2)} ${(cx - rx - 0.1).toFixed(2)} ${(cy - ry - 2.2).toFixed(2)}`}
+                fill="none"
+                stroke={INK}
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </>
           ) : null}
         </>
       ) : null}
@@ -236,9 +259,9 @@ function OpenEye({
           d={`M${(cx - rx + 1.6).toFixed(2)} ${(cy + ry - 0.4).toFixed(2)} Q${cx} ${(cy + ry + 1.2).toFixed(2)} ${(cx + rx - 1.6).toFixed(2)} ${(cy + ry - 0.4).toFixed(2)}`}
           fill="none"
           stroke={INK}
-          strokeWidth="1.2"
+          strokeWidth="1.3"
           strokeLinecap="round"
-          opacity="0.22"
+          opacity="0.25"
         />
       ) : null}
     </g>
@@ -291,33 +314,32 @@ export function Eyes({
   }
 
   if (style === "content") {
-    const cy = 53.6;
+    const cy = EYE_Y + 0.9;
     const contentEye = (
-      <>
-        <ellipse cx={EYE_L} cy={cy} rx="7.2" ry="5.6" fill={WHITE} stroke={INK} strokeWidth="1.9" />
-        <circle cx={EYE_L} cy={cy + 0.2} r="4.8" fill={tone.rim} />
-        <path
-          d={`M42.5 ${cy + 0.4} C43.8 ${cy + 4.4} 49.8 ${cy + 4.4} 51.1 ${cy + 0.4} C49.4 ${cy + 2.4} 44.2 ${cy + 2.4} 42.5 ${cy + 0.4} Z`}
-          fill={tone.mid}
-          opacity="0.95"
-        />
-        <circle cx={EYE_L} cy={cy + 0.3} r="2.3" fill={DARK} />
-        <path
-          d="M39.8 54 C40 49.2 43.4 47.2 46.8 47.2 C50.2 47.2 53.6 49.2 53.8 54"
-          fill="none"
-          stroke={INK}
-          strokeWidth="2.6"
-          strokeLinecap="round"
-        />
-        {female ? (
-          <path d="M40.8 52.2 Q39.8 51.8 39.2 50.8" fill="none" stroke={INK} strokeWidth="1.9" strokeLinecap="round" />
-        ) : null}
-      </>
+      <OpenEye
+        cx={EYE_L}
+        cy={cy}
+        rx={8}
+        ry={6.9}
+        irisR={5.7}
+        irisDy={0.2}
+        lidDrop={1.2}
+        tone={tone}
+        lash={female}
+      />
     );
     return (
       <>
         {pair(contentEye)}
-        <EyeShines y={cy} dx={-1.55} dy={-1.35} r={1.35} secondDx={1.45} secondDy={1.3} secondR={0.62} />
+        <EyeShines
+          y={cy}
+          dx={-2.2}
+          dy={-2.05}
+          r={1.9}
+          secondDx={1.95}
+          secondDy={1.85}
+          secondR={0.84}
+        />
       </>
     );
   }
@@ -335,63 +357,68 @@ export function Eyes({
   }
 
   if (style === "sleepy") {
-    const cy = 54;
+    const cy = EYE_Y + 0.8;
     const sleepyEye = (
-      <>
-        <ellipse cx={EYE_L} cy={cy} rx="7.2" ry="5" fill={WHITE} stroke={INK} strokeWidth="1.9" />
-        <circle cx={EYE_L} cy={cy + 0.1} r="4.4" fill={tone.rim} />
-        <path
-          d={`M42.9 ${cy + 0.3} C44.1 ${cy + 4} 49.5 ${cy + 4} 50.7 ${cy + 0.3} C49.2 ${cy + 2.1} 44.4 ${cy + 2.1} 42.9 ${cy + 0.3} Z`}
-          fill={tone.mid}
-          opacity="0.95"
-        />
-        <circle cx={EYE_L} cy={cy + 0.2} r="2.1" fill={DARK} />
-        <path
-          d="M39.8 54.4 C40 49.8 43.4 47.8 46.8 47.8 C50.2 47.8 53.6 49.8 53.8 54.4"
-          fill="none"
-          stroke={INK}
-          strokeWidth="2.6"
-          strokeLinecap="round"
-        />
-        {female ? (
-          <path d="M40.8 52.6 Q39.8 52.2 39.2 51.2" fill="none" stroke={INK} strokeWidth="1.9" strokeLinecap="round" />
-        ) : null}
-      </>
+      <OpenEye
+        cx={EYE_L}
+        cy={cy}
+        rx={8}
+        ry={6.7}
+        irisR={5.5}
+        irisDy={0.2}
+        lidDrop={2}
+        tone={tone}
+        lash={female}
+      />
     );
     return (
       <>
         {pair(sleepyEye)}
-        <EyeShines y={cy} dx={-1.4} dy={-1.2} r={1.15} secondDx={1.3} secondDy={1.15} secondR={0.55} />
+        <EyeShines
+          y={cy}
+          dx={-2.05}
+          dy={-1.85}
+          r={1.7}
+          secondDx={1.85}
+          secondDy={1.7}
+          secondR={0.78}
+        />
       </>
     );
   }
 
   if (style === "sharp") {
-    const cy = 52.8;
+    const cy = EYE_Y + 0.2;
     const sharpEye = (
       <>
         <path
-          d="M40.4 53.8 C42.8 48.2 50.2 47.8 56.2 51.8 C53.4 58.2 44.8 59.2 40.4 53.8 Z"
+          d={`M40.2 ${(cy + 1).toFixed(2)} C42.8 ${(cy - 4.8).toFixed(2)} 50.2 ${(cy - 5.2).toFixed(2)} 56.4 ${(cy - 1).toFixed(2)} C53.6 ${(cy + 5.6).toFixed(2)} 44.8 ${(cy + 6.6).toFixed(2)} 40.2 ${(cy + 1).toFixed(2)} Z`}
           fill={WHITE}
           stroke={INK}
-          strokeWidth="1.9"
+          strokeWidth="2"
           strokeLinejoin="round"
         />
-        <circle cx="48" cy="53" r="4.6" fill={tone.rim} />
+        <circle cx="48" cy={cy + 0.2} r="5.1" fill={tone.rim} />
         <path
-          d="M44 53.2 C45.3 56.8 50.7 56.8 52 53.2 C50.4 55 45.6 55 44 53.2 Z"
+          d={`M43.6 ${(cy + 0.4).toFixed(2)} C45 ${(cy + 4.4).toFixed(2)} 51 ${(cy + 4.4).toFixed(2)} 52.4 ${(cy + 0.4).toFixed(2)} C50.6 ${(cy + 2.4).toFixed(2)} 45.4 ${(cy + 2.4).toFixed(2)} 43.6 ${(cy + 0.4).toFixed(2)} Z`}
           fill={tone.mid}
           opacity="0.95"
         />
-        <circle cx="48.1" cy="53.1" r="2.2" fill={DARK} />
+        <circle cx="48.1" cy={cy + 0.3} r="2.3" fill={DARK} />
         <path
-          d="M40.2 53.6 C42.8 48.4 49.6 47.6 56.4 51.4"
+          d={`M40.2 ${(cy + 0.8).toFixed(2)} C42.8 ${(cy - 4.6).toFixed(2)} 49.6 ${(cy - 5.4).toFixed(2)} 56.4 ${(cy - 1.6).toFixed(2)}`}
           fill="none"
           stroke={INK}
-          strokeWidth="2.8"
+          strokeWidth="3"
           strokeLinecap="round"
         />
-        <path d="M40.6 53.4 L38.2 51.8" fill="none" stroke={INK} strokeWidth="2.1" strokeLinecap="round" />
+        <path
+          d={`M40.6 ${(cy + 0.6).toFixed(2)} L38.2 ${(cy - 1).toFixed(2)}`}
+          fill="none"
+          stroke={INK}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
       </>
     );
     return (
@@ -400,12 +427,12 @@ export function Eyes({
         <EyeShines
           centers={[48, 72]}
           y={cy}
-          dx={-1.5}
-          dy={-1.4}
-          r={1.25}
-          secondDx={1.35}
-          secondDy={1.3}
-          secondR={0.58}
+          dx={-1.8}
+          dy={-1.7}
+          r={1.55}
+          secondDx={1.6}
+          secondDy={1.5}
+          secondR={0.7}
         />
       </>
     );
@@ -414,28 +441,28 @@ export function Eyes({
   if (style === "wide") {
     return (
       <>
-        {pair(<OpenEye tone={tone} rx={8} ry={7.4} irisR={5.6} irisDy={0.15} lash={female} />)}
-        <EyeShines dx={-2.0} dy={-1.95} r={1.8} secondDx={1.9} secondDy={1.85} secondR={0.8} />
+        {pair(<OpenEye tone={tone} rx={8.8} ry={8.2} irisR={6.2} irisDy={0.2} lash={female} />)}
+        <EyeShines dx={-2.5} dy={-2.4} r={2.25} secondDx={2.25} secondDy={2.15} secondR={1} />
       </>
     );
   }
 
   if (style === "side") {
     const sideEye = (cx: number) => (
-      <OpenEye cx={cx} tone={tone} irisDx={1.9} irisDy={0.1} irisR={5.0} lash={female} />
+      <OpenEye cx={cx} tone={tone} irisDx={2.1} irisDy={0.2} irisR={5.6} lash={female} />
     );
     return (
       <>
         {sideEye(EYE_L)}
         {sideEye(EYE_R)}
         <EyeShines
-          centers={[EYE_L + 1.9, EYE_R + 1.9]}
-          dx={-1.8}
-          dy={-1.85}
-          r={1.55}
-          secondDx={1.7}
-          secondDy={1.7}
-          secondR={0.7}
+          centers={[EYE_L + 2.1, EYE_R + 2.1]}
+          dx={-2.25}
+          dy={-2.15}
+          r={1.9}
+          secondDx={2.0}
+          secondDy={1.9}
+          secondR={0.85}
         />
       </>
     );
@@ -444,15 +471,15 @@ export function Eyes({
   if (style === "sparkle") {
     return (
       <>
-        {pair(<OpenEye tone={tone} rx={7.5} ry={6.9} irisR={5.4} lash={female} />)}
+        {pair(<OpenEye tone={tone} rx={8.3} ry={7.7} irisR={5.95} lash={female} />)}
         <EyeShines
-          dx={-1.8}
-          dy={-1.75}
-          star={2.8}
+          dx={-2.3}
+          dy={-2.2}
+          star={3.2}
           color="#fff9df"
-          secondDx={1.7}
-          secondDy={1.65}
-          secondR={0.85}
+          secondDx={2.1}
+          secondDy={2.0}
+          secondR={1}
         />
       </>
     );
@@ -484,7 +511,7 @@ export function Eyes({
     return (
       <>
         {pair(<OpenEye tone={tone} starIris lash={female} />)}
-        <EyeShines dx={-1.85} dy={-1.8} star={2.2} color="#fff9df" secondDx={1.7} secondDy={1.65} secondR={0.65} />
+        <EyeShines dx={-2.3} dy={-2.2} star={2.8} color="#fff9df" secondDx={2.1} secondDy={2.0} secondR={0.85} />
       </>
     );
   }
@@ -492,21 +519,21 @@ export function Eyes({
   if (style === "cat") {
     const catEye = (
       <>
-        <OpenEye tone={tone} rx={7.3} ry={6.2} irisR={5.1} lash={false} />
+        <OpenEye tone={tone} rx={8.1} ry={7} irisR={5.7} lash={false} />
         <path
-          d="M41.4 51.6 C40 49.6 38.6 48 36.8 46.8 M43.4 48.6 L41.6 46.2"
+          d="M41.2 54.6 C39.6 52.6 38 50.8 36 49.4 M43.2 51.4 L41.2 48.8"
           fill="none"
           stroke={INK}
-          strokeWidth="2.3"
+          strokeWidth="2.5"
           strokeLinecap="round"
         />
-        <path d="M42.8 57.4 L40.8 59" fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M42.6 60.6 L40.4 62.4" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
       </>
     );
     return (
       <>
         {pair(catEye)}
-        <EyeShines dx={-1.9} dy={-1.8} r={1.6} secondDx={1.75} secondDy={1.7} secondR={0.7} />
+        <EyeShines dx={-2.35} dy={-2.2} r={2} secondDx={2.1} secondDy={2.0} secondR={0.88} />
       </>
     );
   }
@@ -514,22 +541,22 @@ export function Eyes({
   if (style === "gentle") {
     const gentleLash = (
       <>
-        <path d="M42 49.8 L40 48 M45.8 47.4 L45 45.2" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M41.8 53 L39.6 51.2 M45.8 50.4 L44.8 48" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
         <path
-          d="M42.6 57.8 Q46.8 60.2 51.4 57.6"
+          d="M42.4 60.8 Q46.8 63.2 51.6 60.6"
           fill="none"
           stroke={INK}
-          strokeWidth="1.4"
+          strokeWidth="1.5"
           strokeLinecap="round"
-          opacity="0.4"
+          opacity="0.42"
         />
       </>
     );
     return (
       <>
-        {pair(<OpenEye tone={tone} rx={7.4} ry={6.6} irisR={5.2} lash={female} />)}
+        {pair(<OpenEye tone={tone} rx={8.2} ry={7.4} irisR={5.85} lash={female} />)}
         {pair(gentleLash)}
-        <EyeShines dx={-1.95} dy={-1.85} r={1.65} secondDx={1.8} secondDy={1.75} secondR={0.72} />
+        <EyeShines dx={-2.3} dy={-2.2} r={2.05} secondDx={2.1} secondDy={2.0} secondR={0.9} />
       </>
     );
   }
@@ -537,15 +564,15 @@ export function Eyes({
   if (style === "bright") {
     return (
       <>
-        {pair(<OpenEye tone={tone} rx={7.6} ry={7} irisR={5.5} lash={female} />)}
+        {pair(<OpenEye tone={tone} rx={8.5} ry={7.9} irisR={6.05} lash={female} />)}
         <EyeShines
-          dx={-1.9}
-          dy={-1.85}
-          star={2.6}
+          dx={-2.35}
+          dy={-2.3}
+          star={3}
           color="#fff9df"
-          secondDx={1.8}
-          secondDy={1.75}
-          secondStar={1.1}
+          secondDx={2.15}
+          secondDy={2.05}
+          secondStar={1.2}
         />
       </>
     );
@@ -568,27 +595,27 @@ function browPath(expression: ExpressionId, presentation: PresentationId): strin
   const female = presentation === "female";
   switch (expression) {
     case "grin":
-      return female ? "M40.6 40.6 Q46.4 36.2 53.6 38" : "M40.2 41 Q46.4 36.4 54 38.4";
+      return female ? "M39.2 45.4 Q46.2 40.6 54.6 43.2" : "M38.8 45.8 Q46.2 40.2 54.8 43.2";
     case "laugh":
-      return female ? "M40.4 40.2 Q46.4 35.6 53.8 37.6" : "M40 40.6 Q46.4 35.8 54.2 38";
+      return female ? "M39 45 Q46.2 40 54.8 42.8" : "M38.6 45.4 Q46.2 39.6 55 42.8";
     case "smirk":
-      return female ? "M40.8 41.4 Q46.6 37 53.6 39" : "M40.4 41.8 Q46.6 37.4 54 39.4";
+      return female ? "M39.4 46.2 Q46.4 41.4 54.4 43.8" : "M39 46.6 Q46.4 41.6 54.6 44.2";
     case "shy":
-      return female ? "M41 41.6 Q46.6 37.4 53.6 39.4" : "M40.6 42 Q46.6 37.8 54 39.8";
+      return female ? "M39.6 46.8 Q46.4 42 54.4 44.2" : "M39.2 47.2 Q46.4 42.4 54.6 44.6";
     case "playful":
-      return female ? "M40.6 41 Q46.4 36.4 53.6 38.4" : "M40.2 41.4 Q46.4 36.8 54 38.8";
+      return female ? "M39.2 45.8 Q46.2 41 54.6 43.4" : "M38.8 46.2 Q46.2 41.2 54.8 43.8";
     case "surprised":
-      return female ? "M40.6 40.2 Q46.4 35.6 53.6 37.6" : "M40.2 40.6 Q46.4 36 54 38";
+      return female ? "M39.2 44.8 Q46.2 40 54.8 42.6" : "M38.8 45.2 Q46.2 40.2 55 42.8";
     case "sad":
-      return female ? "M41 42 Q46.6 38.2 53.6 39" : "M40.6 42.4 Q46.6 38.6 54 39.4";
+      return female ? "M39.6 47.4 Q46.4 43.4 54.4 42.6" : "M39.2 47.8 Q46.4 43.8 54.6 43";
     case "serious":
-      return female ? "M40.8 41.4 Q46.6 37.8 53.6 39.2" : "M40.4 41.8 Q46.6 38.2 54 39.6";
+      return female ? "M39.2 46.4 Q46.2 43.2 54.6 44" : "M38.8 46.6 Q46.2 43.4 54.8 44.4";
     case "angry":
-      return female ? "M40.6 40.8 C44.6 40.2 49.8 41.6 54 43.6" : "M40.2 40.4 C44.6 39.8 50 41.2 54.6 43.6";
+      return female ? "M39.2 44.4 C43.4 44 49.8 45.8 54.8 48.4" : "M38.8 44 C43.4 43.6 50 45.4 55 48.4";
     case "sleepy":
-      return female ? "M41 42.2 Q46.6 39.8 53.6 40.8" : "M40.6 42.6 Q46.6 40.2 54 41.2";
+      return female ? "M39.6 47.2 Q46.2 45 54.4 46.2" : "M39.2 47.6 Q46.2 45.4 54.6 46.6";
     default:
-      return female ? "M40.8 41.2 Q46.6 36.8 53.6 38.8" : "M40.4 41.6 Q46.6 37 54 39.2";
+      return female ? "M39.4 45.8 Q46.2 41.2 54.4 43.6" : "M39 46.2 Q46.2 40.8 54.6 43.8";
   }
 }
 
@@ -599,7 +626,7 @@ export function Brows({
   expression: ExpressionId;
   presentation?: PresentationId;
 }) {
-  const width = presentation === "male" ? 3.2 : 2.4;
+  const width = presentation === "male" ? 3.8 : 3.1;
   const stroke = {
     fill: "none" as const,
     stroke: BROW,
@@ -614,7 +641,7 @@ export function Brows({
       <>
         <path d={left} {...stroke} />
         <path
-          d={presentation === "male" ? "M79.4 40.8 Q73.4 36.6 66 38.6" : "M79.2 40.4 Q73.4 36.2 66.4 38.2"}
+          d={presentation === "male" ? "M80.4 45.6 Q73.6 41.2 65.8 44" : "M80 45.2 Q73.6 41 66.2 43.6"}
           {...stroke}
         />
       </>
@@ -624,7 +651,7 @@ export function Brows({
     return (
       <>
         <path
-          d={presentation === "male" ? "M79.8 42 Q73.6 38 66 40" : "M79.4 41.6 Q73.6 37.6 66.4 39.6"}
+          d={presentation === "male" ? "M80.8 46.6 Q73.6 42.4 65.8 44.8" : "M80.4 46.2 Q73.6 42 66.2 44.4"}
           {...stroke}
         />
         <g transform={MIRROR}>
@@ -796,5 +823,17 @@ export function Mouth({ expression, skin }: { expression: ExpressionId; skin: st
     );
   }
   // Soft closed smile, the default look.
-  return <path d="M53.4 71.8 Q60 77.6 66.6 71.8" {...line} strokeWidth="2.4" />;
+  return (
+    <g>
+      <path d="M52.5 74.8 Q60 81.8 67.5 74.8" {...line} strokeWidth="2.8" />
+      <path
+        d="M55.8 80.4 Q59.6 82.2 63.4 80.6"
+        fill="none"
+        stroke={lipLight}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.32"
+      />
+    </g>
+  );
 }

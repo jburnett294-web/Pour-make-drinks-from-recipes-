@@ -3,7 +3,7 @@
 
 import type { HairStyleId } from "@/lib/bartender";
 
-import { CurlPuff, HAIR_INK, type HairColors } from "./bartenderHairCore";
+import { CurlPuff, HAIR_INK, Shine, type HairColors } from "./bartenderHairCore";
 
 const MIRROR = "translate(120 0) scale(-1 1)";
 
@@ -71,54 +71,55 @@ export function HairFrontFemaleA({ style, hair }: { style: HairStyleId; hair: Ha
   }
 
   if (style === "waves") {
-    const lock = (
+    const half = (
       <g>
         <path
-          d="M32 36 C23.6 43 23 52.6 18.8 61 C15.6 67.6 17.6 74.6 22.6 78.2 C20.4 83.4 23 89.6 29 90 C35 90.6 38.6 84.6 35.6 79.2 C33 74.6 34.4 69 36.2 63.8 C38 58 36 51.6 34.6 46.6 C33.6 42 33.2 38.6 32 36 Z"
+          d="M60 7.2 C53 7.2 47 8.4 41.4 11.2 C32.4 15.8 26 23.4 22.6 32.4 C19.8 40 19 46.4 14.4 52.6 C8.8 60.2 8.6 69 13.6 75.6 C8.4 83.8 8.2 94 14.4 101.2 C10.6 109.8 14.4 119.2 23 123.6 L34 123.6 C38.4 120.2 38.2 114.6 34 110.6 C30.8 107.2 33.4 102.2 37.6 98.6 C40.8 95.4 38.8 90.2 34.2 87 C30.6 84 32.4 78.8 36.6 75.4 C39.8 72.4 38.2 67 34.4 63.8 C31.2 60.8 32.4 55.6 35.4 52.4 C37.6 49.6 36 45.4 32.6 42.8 C30.2 39.8 31 36.8 34.8 36.2 C40.4 35.2 49 34 60 34.8 Z"
           {...base}
         />
+        <Shine d="M49.4 12.4 C40.4 16.2 33 23.4 28.6 33" hair={hair} width={2.8} />
+        <Shine d="M22.6 37 C19.6 43.4 19.8 48.4 16.2 53.8" hair={hair} width={2} opacity={0.8} />
+        <Shine d="M16.6 58.4 C11.6 64 12.2 71 16 76" hair={hair} width={2.7} opacity={0.94} />
+        <Shine d="M13.6 83.4 C9.8 90.4 11 97 15.8 101" hair={hair} width={2.6} opacity={0.94} />
+        <Shine d="M18.4 108.6 C16.6 113.6 18.8 118.6 23.6 120.6" hair={hair} width={2.4} />
+        <Shine d="M29 25.4 C34.8 19 43 15 51 14" hair={hair} width={1.8} opacity={0.66} />
         <path
-          d="M29.4 42 C23.8 48.4 24 56 20 63 C17.6 68 18.8 74 22.4 77.2"
-          {...highlight}
-          strokeWidth="2.4"
-          opacity="0.95"
-        />
-        <path d="M25 81 C24.2 84.6 26 87.6 29 88.4" {...highlight} strokeWidth="1.8" opacity="0.82" />
-        <path
-          d="M31 43 C28.4 50 29.6 55 26.6 61 C23.6 67 24.6 73.6 27 76.6"
+          d="M54 10.4 C45.6 13 38.4 18.4 33.8 26.4 M27.6 33.8 C23.6 40.4 24 47 20.4 53 M19.4 64 C15.8 70 17 76.4 20.6 80.4 M18.4 91.6 C15.6 97 17.4 102.6 21.8 106 M24.4 113.4 C23 116.6 24.8 119.8 27.6 121.6 M42.4 19.4 C35.4 24.6 31.6 31.6 30.4 38.6"
           {...deep}
           strokeWidth="1.6"
+          opacity="0.55"
         />
       </g>
     );
-    const capHalf = (
+    const frameLock = (
       <g>
         <path
-          d="M60 11.6 C42 11.6 28.8 24 27.8 45 C31.6 39.4 39.4 35.2 48 33.4 C53 32.2 57.2 31.6 60 31.6 Z"
+          d="M36.4 36.6 C31.4 40.4 29 46.2 30.2 52 C31.2 56.8 27.8 60.2 28.4 65 C29 69.6 32.6 71.6 31.6 76.2 C30.6 80.4 27.2 83 28.2 87.4 C29.2 91.4 34.4 91.2 35.8 87 C37 83 33.6 80.6 34.4 76.2 C35.2 71.8 38.2 69 37 64.4 C35.8 59.8 35.4 55.6 37.4 51.4 C39.2 47.6 41 43.8 42.2 40 Z"
           {...base}
+          strokeWidth="2.4"
+        />
+        <Shine
+          d="M34.4 42.4 C31.4 46.4 30.8 51.4 32.4 55.6 C30.4 59.6 30.2 64.4 32.6 68 C31.4 72 31.2 76 33 79.4 C31.8 82.6 31.8 85.4 32.8 87.6"
+          hair={hair}
+          width={1.8}
+          opacity={0.88}
         />
         <path
-          d="M50 16.6 C41 20.6 34.6 28.6 32.2 38.6"
-          {...highlight}
-          strokeWidth="2.3"
-          opacity="0.95"
+          d="M33.2 45.6 C32.4 49.6 32.8 53.4 34.4 56.8 M33.4 68.4 C33.6 72.6 34.6 76.6 33.8 80.4"
+          {...deep}
+          strokeWidth="1.3"
+          opacity="0.5"
         />
-        <path
-          d="M48.6 24 C42 27.4 38 32 36 36.8"
-          {...highlight}
-          strokeWidth="1.7"
-          opacity="0.45"
-        />
-        <path d="M56 19 C48 22 42 28 38.6 35" {...ink} strokeWidth="1.6" />
       </g>
     );
     return (
       <g>
-        {lock}
-        <g transform={MIRROR}>{lock}</g>
-        {capHalf}
-        <g transform={MIRROR}>{capHalf}</g>
-        <path d="M60 13.6 V31.2" {...ink} strokeWidth="1.9" opacity="0.55" />
+        {half}
+        <g transform={MIRROR}>{half}</g>
+        {frameLock}
+        <g transform={MIRROR}>{frameLock}</g>
+        <path d="M60 8 V34.2" {...ink} strokeWidth="2" opacity="0.55" />
+        <Shine d="M57.4 12 C55.6 19 56 27 58 32.4" hair={hair} width={1.5} opacity={0.6} />
       </g>
     );
   }

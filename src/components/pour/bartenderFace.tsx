@@ -7,20 +7,21 @@ import type { FaceShapeId, GlassesId } from "@/lib/bartender";
 
 import { mixHex } from "./bartenderHair";
 
-export const INK = "#3b2418";
+export const INK = "#2b1710";
 const MIRROR = "translate(120 0) scale(-1 1)";
+// Glasses are drawn in the shared face box, then moved to the eye line.
 const EYE_L = 46.8;
 const EYE_R = 73.2;
 const EYE_Y = 52.6;
 
 const FACE_PATHS: Record<FaceShapeId, string> = {
-  oval: "M60 22 C77 22 90 33 90 51 C90 68 77 86 60 86 C43 86 30 68 30 51 C30 33 43 22 60 22 Z",
-  round: "M60 22 C78 22 91 35 91 53 C91 71 78 86.5 60 86.5 C42 86.5 29 71 29 53 C29 35 42 22 60 22 Z",
-  square: "M60 22 C76 22 88 29 88.6 42 L88.6 62 C88.6 78 76 87 60 87 C44 87 31.4 78 31.4 62 L31.4 42 C32 29 44 22 60 22 Z",
-  heart: "M60 22 C78 22 91 33 91 50 C91 68 75 87 60 87 C45 87 29 68 29 50 C29 33 42 22 60 22 Z",
-  long: "M60 20 C73 20 83 32 83 50 C83 69 73 87 60 87 C47 87 37 69 37 50 C37 32 47 20 60 20 Z",
-  diamond: "M60 21 C68 21 84 34 88 52 C82 69 70 87 60 87 C50 87 38 69 32 52 C36 34 52 21 60 21 Z",
-  soft: "M60 22 C78 22 89 35 89 53 C89 71 76 87 60 87 C44 87 31 71 31 53 C31 35 42 22 60 22 Z",
+  oval: "M60 23 C78.4 23 92 35 92 54 C92 72 78.4 88.4 60 88.4 C41.6 88.4 28 72 28 54 C28 35 41.6 23 60 23 Z",
+  round: "M60 23 C79.4 23 93 36 93 55 C93 73.6 79 88.6 60 88.6 C41 88.6 27 73.6 27 55 C27 36 40.6 23 60 23 Z",
+  square: "M60 23 C77.4 23 89.6 30 90 43 L90 63 C90 79 77.4 89 60 89 C42.6 89 30 79 30 63 L30 43 C30.4 30 42.6 23 60 23 Z",
+  heart: "M60 23 C79.6 23 93 34 93 52 C93 71 78 86.4 60 89 C42 86.4 27 71 27 52 C27 34 40.4 23 60 23 Z",
+  long: "M60 21 C74 21 85 34 85 53 C85 72 74 89 60 89 C46 89 35 72 35 53 C35 34 46 21 60 21 Z",
+  diamond: "M60 22 C70 22 86 36 90 54 C85 71 72 89 60 89 C48 89 35 71 30 54 C34 36 50 22 60 22 Z",
+  soft: "M60 23 C79 23 91 36 91 55 C91 73.4 77 89 60 89 C43 89 29 73.4 29 55 C29 36 41 23 60 23 Z",
 };
 
 export function facePathFor(shape: FaceShapeId): string {
@@ -38,23 +39,24 @@ export function FaceLayer({
   clipId: string;
 }) {
   const path = facePathFor(shape);
-  const shade = mixHex(skin, "#8a4528", 0.34);
+  const shade = mixHex(skin, "#8a4528", 0.36);
+  const warm = mixHex(skin, "#ffd6a8", 0.5);
   const blush = mixHex(skin, "#ef6c60", 0.5);
-  const nose = mixHex(skin, "#6b351f", 0.55);
+  const nose = mixHex(skin, "#6b351f", 0.62);
   const ear = (
     <>
       <path
-        d="M33.6 56 C29.8 55 27.4 57.6 27.6 61.2 C27.8 65 30.6 67 34 66 Z"
+        d="M31.4 56.8 C27.4 55.6 24.6 58.4 24.8 62.4 C25 66.4 28.6 68.6 32.2 67.4 Z"
         fill={skin}
         stroke={INK}
-        strokeWidth="2.2"
+        strokeWidth="2.6"
         strokeLinejoin="round"
       />
       <path
-        d="M30.8 59.2 C29.6 60 29.5 62.2 30.7 63.4"
+        d="M28.6 60.2 C27.2 61.2 27.2 63.4 28.4 64.8"
         fill="none"
         stroke={nose}
-        strokeWidth="1.4"
+        strokeWidth="1.5"
         strokeLinecap="round"
         opacity="0.5"
       />
@@ -66,25 +68,39 @@ export function FaceLayer({
       <g transform={MIRROR}>{ear}</g>
       <path d={path} fill={skin} />
       <g clipPath={`url(#${clipId})`}>
-        {/* Very soft shadow on the right jaw. */}
+        {/* Soft shadow on the right side of the face. */}
         <path
-          d="M86.6 46 C89.2 62 79.4 83 61.8 86.5 C73.6 81 82 64.6 82.4 48 Z"
+          d="M87.4 46 C90.4 63 80.4 84.4 62.2 88.2 C75 82.6 83.4 66 84 48.6 Z"
           fill={shade}
-          opacity="0.16"
+          opacity="0.2"
         />
+        {/* Soft shadow under the hairline. */}
+        <path d="M30 36 C43 27.6 77 27.6 90 36 L90 39.6 C76 32.4 44 32.4 30 39.6 Z" fill={shade} opacity="0.22" />
+        {/* Warm light on the forehead and left cheek. */}
+        <ellipse cx="45" cy="38.6" rx="11" ry="3.6" fill={warm} opacity="0.2" />
+        <ellipse cx="39" cy="64.6" rx="5.6" ry="3.2" fill={warm} opacity="0.16" />
         {/* Cheek blush. */}
-        <ellipse cx="39.4" cy="64.6" rx="4.6" ry="2.5" fill={blush} opacity="0.28" />
-        <ellipse cx="80.6" cy="64.6" rx="4.6" ry="2.5" fill={blush} opacity="0.28" />
+        <ellipse cx="40.2" cy="67.4" rx="5.2" ry="2.8" fill={blush} opacity="0.32" />
+        <ellipse cx="79.8" cy="67.4" rx="5.2" ry="2.8" fill={blush} opacity="0.32" />
       </g>
-      <path d={path} fill="none" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-      {/* Tiny soft nose. */}
+      <path d={path} fill="none" stroke={INK} strokeWidth="2.7" strokeLinejoin="round" />
+      {/* Tiny soft nose with a warm highlight. */}
       <path
-        d="M59.2 61.6 C58.8 63.6 59.8 64.8 61.4 64.2"
+        d="M58.8 65 C58.4 67 59.4 68.2 61.2 67.8"
         fill="none"
         stroke={nose}
-        strokeWidth="1.8"
+        strokeWidth="2"
         strokeLinecap="round"
       />
+      <path
+        d="M59.8 63.6 Q60.4 63.2 61 63.4"
+        fill="none"
+        stroke={warm}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <ellipse cx="60" cy="68.6" rx="1.7" ry="0.7" fill={shade} opacity="0.28" />
     </g>
   );
 }
@@ -376,7 +392,7 @@ function GlassesFrontRaw({
 export function GlassesFront(props: { style: GlassesId; accent?: string }) {
   if (props.style === "none") return null;
   return (
-    <g transform="translate(60 52.6) scale(1.03) translate(-60 -53.6)">
+    <g transform="translate(60 55.6) scale(1.02) translate(-60 -52.6)">
       <GlassesFrontRaw {...props} />
     </g>
   );
