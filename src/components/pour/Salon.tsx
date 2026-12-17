@@ -200,6 +200,50 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
           <path d="M30 43Q30 53 34.5 58Q34 49 38 40L33 34Z M90 43Q90 53 85.5 58Q86 49 82 40L87 34Z" />
         </g>
       )}
+      {look.hair === "sleek-straight" && (
+        <g transform={around}>
+          {[false, true].map((right) => (
+            <g key={String(right)} transform={right ? "translate(120 0) scale(-1 1)" : undefined}>
+              <path
+                d="M24 64Q20 94 10 128L16 122L13 135L21 125L21 131Q27 122 28 119L28 130Q33 122 36 115L34 122Q36 118 40 94Q35.2 80 37.5 57Z"
+                fill={mixHex(shade, ink, 0.71)}
+                stroke={ink}
+                strokeWidth="1.12"
+              />
+              <path
+                d="M38 50Q36 76 39 84Q36 92 38 100Q39 97 38 84Q40 92 40 95Q39.3 82 38 73Z"
+                fill={ink}
+              />
+              <path
+                d="M17 119L20 106Q22 101 22 97Q25 114 17 119M27 114Q31 94 31 84Q35 108 27 114"
+                fill={shade}
+              />
+            </g>
+          ))}
+        </g>
+      )}
+      {["long-waves", "sleek-straight", "beach-waves", "curtain-bangs", "layered-cut"].includes(
+        look.hair,
+      ) && (
+        <g transform={around}>
+          <path
+            d="M42 34Q47 29 60 30Q72 28 78 35Q71 31 63 34L64 33L60 34.4L57.5 33.3L58.2 34.5Q52 31.5 46 34.5L47 33.16Z"
+            fill={ink}
+          />
+        </g>
+      )}
+      {look.hair === "classic-sweep" && (
+        <g transform={around}>
+          <path
+            d="M38 32Q49 29 59 31Q65 30 70 31C71.7 33 74 36 77 43Q71 39 69 34Q63 32.17 58 34Q53 32.7 48.5 33.7Q42 35.6 40 41Z"
+            fill={ink}
+          />
+          <path
+            d="M40 29Q53 28 59 33L56 32Q50 30 43 33M61 31.4Q65 28 69 31L73 37Q68 31 61 31.4"
+            fill={shade}
+          />
+        </g>
+      )}
       {look.hair === "high-bun" && (
         <g transform={around}>
           {[false, true].map((right) => (
@@ -215,31 +259,33 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
           ))}
         </g>
       )}
+      {look.hair === "high-ponytail" && (
+        <g transform={around}>
+          <path
+            d="M81 65C77 75 80 85 91 90Q97 93 100 96Q96 96 93 95Q101 100 108 96Q112 96 116 91Q107 95 105 87L99 73Z"
+            fill={mixHex(shade, ink, 0.54)}
+            stroke={ink}
+            strokeWidth="1.17"
+          />
+          <path d="M84 80C85 89 96 89 100 94Q92 91 92 91Q80 86 84 80" fill={shade} />
+          <path d="M31 42Q31 58 32.5 66L31.6 72Q29.2 58 31 42" stroke={ink} fill={shade} />
+        </g>
+      )}
       {look.hair === "elegant-updo" && (
         <g>
           <path
-            d="M88 40C96 52 97 63 90 73Q95 64 91 54Z"
+            d="M86 36C99.7 49 103.8 62 91 78Q97 67 91.1 52L89.5 58Z"
             fill={shade}
             transform={around}
             stroke={ink}
             strokeWidth=".9"
           />
           <path
-            d="M31 43Q29 53 36 64Q42 72 39 79Q36 85 42 90C39 84 43 79 43 74Q43 70 39 63Q34 55 38 42Z"
+            d="M31 43Q29 54 37 64Q45 72 40 81Q38 87 43.2 93C40 86 46.5 80 46 74Q45.75 69 41 63Q35 55 38 42Z"
             fill={shade}
             stroke={ink}
             strokeWidth=".8"
             transform={around}
-          />
-        </g>
-      )}
-      {look.hair === "sleek-straight" && (
-        <g transform={around}>
-          <path
-            d="M25 67L11 129Q17 124 19 120L18 126L27 114L28 121L41 107L40 67M95 67L109 129Q103 122 102 115L102 122L96 114L95 119L79 109L80 67"
-            fill={mixHex(shade, ink, 0.67)}
-            stroke={ink}
-            strokeWidth="1.15"
           />
         </g>
       )}
@@ -250,6 +296,21 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
       >
         {draw}
       </g>
+      {(look.hair === "long-waves" || look.hair === "classic-sweep") && (
+        <g
+          transform={around}
+          fill={native ? "#ffbf89" : mixHex(color, "#ffe4bc", 0.6)}
+          opacity=".47"
+        >
+          <path
+            d={
+              look.hair === "classic-sweep"
+                ? "M66.7 25.1L70.9 28.7L70.3 27.3L72.9 28.6L71.9 26L75.8 27.4L74.57 25.2L73.8 25.9L71.7 24.32L72.58 26.48L70.98 25.34L71.16 26.43Z M76 24.7L78.3 26.3L77.7 24.98L79.5 25.6L76.55 23.2Z M81 22.1L84 23.9L81.9 21.25Z M33.6 29L31 32.5L32.3 32L31.9 33.2L34.4 31.6L33.3 31.7L35.4 28.3L33.8 30Z"
+                : "M34.45 22L30.43 26.7L32.7 25.6L32 27L35.6 25.4L34.8 25.3L37 22.7L33.55 24.67Z M39 25L36.6 27.3L38 27L36.9 28.1L39 27.58L41.2 25.7L39.4 26.3L41.6 24.1L38.1 26.3Z M42.7 26.2L40.2 29L42.7 28L44.33 26.1L42.13 27.6Z M78.46 25.62L81 28.7L80.6 26.97L83.6 28L81.5 24.3L82.1 26.2L80.1 24.75L80.6 26.65Z M84 24.6L86.2 27.1L85.6 24.9L87.66 26.6L85.5 23.65L85.8 25.2Z"
+            }
+          />
+        </g>
+      )}
       {look.hair === "man-bun" && (
         <g transform={around}>
           {[false, true].map((right) => (

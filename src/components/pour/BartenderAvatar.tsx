@@ -78,39 +78,64 @@ export function BartenderAvatar({
   const showFlair = !hideAccessories && ["badge", "portrait", "flair"].includes(frame);
   const full = frame === "portrait";
   const clothed = !hideOutfit && (uniform || (frame !== "bust" && frame !== "flair"));
+  const turned = !hideHair && current.hair === "elegant-updo";
+  const eyePose = turned
+    ? "translate(66.65 0) scale(.83 1) translate(-60 0)"
+    : current.presentation === "male"
+      ? "translate(0 -2.4)"
+      : undefined;
   const art = (
     <>
       {showFlair && <FlairBack flair={current.flair} />}
       {!hideHair && <Hair look={current} back />}
       {clothed ? (
         <>
-          <path d="M51.7 77V101L60 108L68.3 101V77Z" fill={skin} stroke={INK} strokeWidth="1.2" />
+          {outfit.id !== "tuxedo" && (
+            <path d="M51.7 77V101L60 108L68.3 101V77Z" fill={skin} stroke={INK} strokeWidth="1.2" />
+          )}
           <Tailored look={current} outfit={outfit} />
-          <path
-            d="M52.4 79V90C54 92 58 94 60 94 Q63 94 67.6 90V79Z"
-            fill={mixHex(skin, "#85220f", 0.44)}
-          />
+          {outfit.id !== "tuxedo" && (
+            <path
+              d="M52.4 79V90C54 92 58 94 60 94 Q63 94 67.6 90V79Z"
+              fill={mixHex(skin, "#85220f", 0.44)}
+            />
+          )}
         </>
       ) : (
         <Bust skin={skin} />
       )}
-      <StudioFace look={current} />
-      <g
-        transform={
-          ["handlebar", "walrus", "pencil"].includes(current.facialHair)
-            ? "translate(60 72) scale(.8 .58) translate(-60 -68)"
-            : current.facialHair === "moustache"
-              ? "translate(60 72.5) scale(.87 .58) translate(-60 -72.6)"
-              : undefined
-        }
-      >
-        <FacialHairFront style={current.facialHair} hair={hairTones} />
+      <StudioFace look={current} turned={turned} />
+      <g transform={turned ? "translate(68.5 0) scale(.8 1) translate(-60 0)" : undefined}>
+        <g
+          transform={
+            ["handlebar", "walrus", "pencil"].includes(current.facialHair)
+              ? "translate(60 72) scale(.8 .58) translate(-60 -68)"
+              : current.facialHair === "moustache"
+                ? "translate(60 72.5) scale(.87 .58) translate(-60 -72.6)"
+                : undefined
+          }
+        >
+          <FacialHairFront style={current.facialHair} hair={hairTones} />
+        </g>
       </g>
+      {turned &&
+        !hideAccessories &&
+        current.glasses !== "none" &&
+        current.glasses !== "monocle" &&
+        !(current.flair === "shades" && showFlair) && (
+          <path d="M32 57Q37 61 42.8 59.8" stroke={INK} strokeWidth="2.2" fill="none" />
+        )}
       {!hideHair && <Hair look={current} back={false} />}
       {!hideAccessories && !(current.flair === "shades" && showFlair) && (
-        <GlassesFront style={current.glasses} accent={outfit.accentColor} />
+        <g transform={eyePose}>
+          <GlassesFront style={current.glasses} accent={outfit.accentColor} />
+        </g>
       )}
-      {showFlair && <FlairFront flair={current.flair} />}
+      {showFlair && (
+        <g transform={current.flair === "shades" ? eyePose : undefined}>
+          <FlairFront flair={current.flair} />
+        </g>
+      )}
     </>
   );
   const title =
