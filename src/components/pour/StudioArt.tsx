@@ -12,7 +12,7 @@ export function faceGeometry(l: BartenderLook, turned = false) {
     {
       oval:
         l.presentation === "male"
-          ? [25.9, 22.15, 19.75, 75, 6, 90]
+          ? [25.9, 23.4, 20.95, 75, 6.6, 90.65]
           : [26, 23.8, 18.8, 77, 4.2, 89.6],
       taper: [26.5, 23.8, 15, 77, 3.5, 88],
       peach: [28, 26, 19.5, 77, 8, 85],
@@ -33,10 +33,25 @@ export function faceGeometry(l: BartenderLook, turned = false) {
   const corner = l.face === "square" || l.face === "sculpt" ? 2 : 4.6;
   const rounded = `M60 17Q${60 + w} 17 ${60 + w} 49 C${60 + w} 61 ${60 + k} ${line - 5} ${60 + j} ${line} C${60 + j - corner} ${line + 4} ${60 + chin} ${h} 60 ${h} C${60 - chin} ${h} ${60 - j + corner} ${line + 4} ${60 - j} ${line} C${60 - k} ${line - 5} ${60 - w} 61 ${60 - w} 49Q${60 - w} 17 60 17Z`;
 
-  const male = l.presentation === "male";
-  // The reference has a broader, flatter chin and a more angular jaw on men.
-  const end = male ? 3.1 : 1.3;
-  const edge = male ? 3.75 : 3.7;
+  // Classic Sweep has a continuous cheek-to-jaw curve, then a shallow,
+  // broad chin. Mirror both halves around the same chin and temple anchors.
+  if (!turned && l.presentation === "male" && l.face === "oval") {
+    const bend = j - 4;
+    const rise = (h - line) * 0.35;
+    const base = h - 2.25;
+    const maleOval = [
+      `M60 17 Q${60 + w} 17 ${60 + w} 49`,
+      `C${60 + w} 58 ${60 + k} ${line - 7} ${60 + j} ${line}`,
+      `C${60 + j - 0.8} ${line + 2.3} ${60 + bend + 1.8} ${line + rise - 1.4} ${60 + bend} ${line + rise}`,
+      `L${60 + chin} ${base} C64.35 ${h - 0.5} 63.5 ${h} 60 ${h}`,
+      `C56.5 ${h} 55.65 ${h - 0.5} ${60 - chin} ${base} L${60 - bend} ${line + rise}`,
+      `C${60 - bend - 1.8} ${line + rise - 1.4} ${60 - j + 0.8} ${line + 2.3} ${60 - j} ${line}`,
+      `C${60 - k} ${line - 7} ${60 - w} 58 ${60 - w} 49 Q${60 - w} 17 60 17Z`,
+    ].join(" ");
+    return { path: maleOval, templeWidth: w };
+  }
+  const end = 1.3;
+  const edge = 3.7;
   const model = `M60 17Q${60 + w} 17 ${60 + w} 49C${60 + w} 57 ${60 + k} ${line - 5} ${60 + j} ${line}Q${60 + j - 1} ${line + 1.89} ${60 + j - edge} ${line + edge * 0.92}L${60 + chin + 1.2} ${h - 1.98} Q${60 + end + 0.9} ${h + 0.08} ${60 + end} ${h + 0.08}Q60 ${h + 0.45} ${60 - end} ${h + 0.08}Q${60 - end - 0.9} ${h + 0.08} ${60 - chin - 1.2} ${h - 1.98}L${60 - j + edge} ${line + edge * 0.92} Q${60 - j + 1} ${line + 1.89} ${60 - j} ${line}C${60 - k} ${line - 5} ${60 - w} 57 ${60 - w} 49Q${60 - w} 17 60 17Z`;
   if (turned) {
     // On the three-quarter view the far cheek is foreshortened. Keep the
@@ -103,7 +118,12 @@ export function StudioFace({ look: l, turned = false }: { look: BartenderLook; t
           />
         </g>
       ))}
-      <path d={path} fill={"url(#" + id + ")"} stroke={ink} strokeWidth={male ? 1.88 : 1.6} />
+      <path
+        d={path}
+        fill={"url(#" + id + ")"}
+        stroke={ink}
+        strokeWidth={male ? (l.face === "oval" ? 2.21 : 1.88) : 1.6}
+      />
       {[0, 1].map((i) => (
         <g
           key={i}
