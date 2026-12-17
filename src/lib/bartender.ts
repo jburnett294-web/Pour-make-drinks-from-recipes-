@@ -2,33 +2,53 @@
 // A look is a small set of named parts and slider colors. The same look draws
 // the avatar in the bartender creator, on the profile and on public profile cards.
 
-export const FACE_IDS = ["oval", "round", "square", "heart", "long", "diamond", "soft"] as const;
+export const FACE_IDS = [
+  "oval",
+  "round",
+  "square",
+  "heart",
+  "long",
+  "diamond",
+  "soft",
+  "taper",
+  "peach",
+  "sculpt",
+] as const;
 export const MALE_HAIR_STYLE_IDS = [
-  "short",
-  "buzz",
-  "side-part",
-  "swept",
-  "textured",
-  "slick",
-  "spiky",
+  "side-sweep",
+  "classic-side-part",
+  "messy-waves",
   "curly-top",
-  "wavy-short",
-  "mohawk",
-  "dreadlocks",
+  "short-spiky",
+  "quiff",
+  "crew-cut",
+  "buzz-cut",
+  "undercut",
+  "pompadour",
+  "medium-wavy",
+  "long-flow",
+  "man-bun",
+  "afro",
+  "textured-crop",
+  "curtain-fringe",
 ] as const;
 export const FEMALE_HAIR_STYLE_IDS = [
-  "long",
-  "waves",
-  "curls",
-  "bob",
-  "pixie",
-  "ponytail",
-  "bun",
-  "low-bun",
-  "braids",
-  "twin-braids",
+  "long-waves",
+  "sleek-straight",
+  "high-ponytail",
+  "blonde-waves",
+  "braided-crown",
+  "double-braids",
+  "side-braid",
+  "voluminous-curls",
+  "dark-curls",
+  "natural-afro",
   "space-buns",
-  "afro",
+  "half-up-waves",
+  "top-knot",
+  "shaggy-layers",
+  "blonde-bob",
+  "auburn-pixie",
 ] as const;
 export const HAIR_STYLE_IDS = [...MALE_HAIR_STYLE_IDS, ...FEMALE_HAIR_STYLE_IDS] as const;
 export const EYE_STYLE_IDS = [
@@ -46,6 +66,10 @@ export const EYE_STYLE_IDS = [
   "star",
   "cat",
   "gentle",
+  "almond",
+  "siren",
+  "doe",
+  "hooded",
 ] as const;
 export const EXPRESSION_IDS = [
   "smile",
@@ -95,7 +119,15 @@ export const FACIAL_HAIR_IDS = [
 ] as const;
 export const PRESENTATION_IDS = ["male", "female"] as const;
 export const OUTFIT_IDS = ["tuxedo", "vest", "tee", "hoodie", "denim", "apron", "velvet"] as const;
-export const FLAIR_IDS = ["none", "crown", "shades", "party", "flowers", "earrings", "halo"] as const;
+export const FLAIR_IDS = [
+  "none",
+  "crown",
+  "shades",
+  "party",
+  "flowers",
+  "earrings",
+  "halo",
+] as const;
 
 export type FaceShapeId = (typeof FACE_IDS)[number];
 export type HairStyleId = (typeof HAIR_STYLE_IDS)[number];
@@ -163,7 +195,7 @@ export const EYE_GRADIENT = [
 ] as const;
 
 export const BACKDROP_GRADIENT = [
-  "#cfe3f7",
+  "#98d4fa",
   "#c7e8f0",
   "#d3f0df",
   "#e8f3c8",
@@ -178,6 +210,9 @@ export const BACKDROP_GRADIENT = [
 
 export const BARTENDER_FACES: { id: FaceShapeId; name: string }[] = [
   { id: "oval", name: "Oval" },
+  { id: "taper", name: "Tapered" },
+  { id: "peach", name: "Peach" },
+  { id: "sculpt", name: "Sculpted" },
   { id: "round", name: "Round" },
   { id: "square", name: "Square" },
   { id: "heart", name: "Heart" },
@@ -188,31 +223,81 @@ export const BARTENDER_FACES: { id: FaceShapeId; name: string }[] = [
 
 export type BartenderHairStyle = { id: HairStyleId; name: string; presentation: PresentationId };
 
-export const BARTENDER_HAIR_STYLES: BartenderHairStyle[] = [
-  { id: "short", name: "Classic crop", presentation: "male" },
-  { id: "buzz", name: "Buzz cut", presentation: "male" },
-  { id: "side-part", name: "Side part", presentation: "male" },
-  { id: "swept", name: "Swept quiff", presentation: "male" },
-  { id: "textured", name: "Textured crop", presentation: "male" },
-  { id: "slick", name: "Slick back", presentation: "male" },
-  { id: "spiky", name: "Faux hawk", presentation: "male" },
-  { id: "curly-top", name: "Curly top", presentation: "male" },
-  { id: "wavy-short", name: "Wavy crop", presentation: "male" },
-  { id: "mohawk", name: "Mohawk", presentation: "male" },
-  { id: "dreadlocks", name: "Dreadlocks", presentation: "male" },
-  { id: "long", name: "Sleek straight", presentation: "female" },
-  { id: "waves", name: "Long loose waves", presentation: "female" },
-  { id: "curls", name: "Voluminous curls", presentation: "female" },
-  { id: "bob", name: "Soft bob", presentation: "female" },
-  { id: "pixie", name: "Pixie cut", presentation: "female" },
-  { id: "ponytail", name: "High ponytail", presentation: "female" },
-  { id: "bun", name: "High bun", presentation: "female" },
-  { id: "low-bun", name: "Low bun", presentation: "female" },
-  { id: "braids", name: "Braided crown", presentation: "female" },
-  { id: "twin-braids", name: "Twin braids", presentation: "female" },
-  { id: "space-buns", name: "Double buns", presentation: "female" },
-  { id: "afro", name: "Rounded afro", presentation: "female" },
-];
+const HAIR_NAMES: Record<HairStyleId, string> = {
+  "classic-side-part": "Classic side part",
+  "messy-waves": "Messy waves",
+  "curly-top": "Curly top",
+  "short-spiky": "Short spiky",
+  quiff: "Quiff",
+  "crew-cut": "Crew cut",
+  "buzz-cut": "Buzz cut",
+  undercut: "Undercut",
+  pompadour: "Pompadour",
+  "medium-wavy": "Medium wavy",
+  "long-flow": "Long flow",
+  "man-bun": "Man bun",
+  afro: "Afro",
+  "side-sweep": "Side sweep",
+  "textured-crop": "Textured crop",
+  "curtain-fringe": "Curtain fringe",
+  "long-waves": "Long waves",
+  "sleek-straight": "Sleek straight",
+  "high-ponytail": "High ponytail",
+  "blonde-waves": "Blonde waves",
+  "braided-crown": "Braided crown",
+  "double-braids": "Double braids",
+  "side-braid": "Side braid",
+  "voluminous-curls": "Voluminous curls",
+  "dark-curls": "Dark curls",
+  "natural-afro": "Natural afro",
+  "space-buns": "Space buns",
+  "half-up-waves": "Half-up waves",
+  "top-knot": "Top knot",
+  "shaggy-layers": "Shaggy layers",
+  "blonde-bob": "Blonde bob",
+  "auburn-pixie": "Auburn pixie",
+};
+
+// A previous version used "afro" for women. Migrate within the selected set.
+const LEGACY_CUTS: Record<PresentationId, Record<string, HairStyleId>> = {
+  male: {
+    short: "classic-side-part",
+    buzz: "buzz-cut",
+    "side-part": "classic-side-part",
+    swept: "side-sweep",
+    textured: "textured-crop",
+    slick: "undercut",
+    spiky: "short-spiky",
+    "wavy-short": "medium-wavy",
+    mohawk: "quiff",
+    dreadlocks: "long-flow",
+    pomade: "pompadour",
+    tousled: "messy-waves",
+    flow: "curtain-fringe",
+  },
+  female: {
+    long: "sleek-straight",
+    waves: "long-waves",
+    curls: "voluminous-curls",
+    bob: "blonde-bob",
+    pixie: "auburn-pixie",
+    ponytail: "high-ponytail",
+    bun: "top-knot",
+    "low-bun": "half-up-waves",
+    braids: "braided-crown",
+    afro: "natural-afro",
+    "twin-braids": "double-braids",
+    fringe: "shaggy-layers",
+    lob: "blonde-waves",
+    chignon: "top-knot",
+  },
+};
+
+export const BARTENDER_HAIR_STYLES: BartenderHairStyle[] = HAIR_STYLE_IDS.map((id) => ({
+  id,
+  name: HAIR_NAMES[id],
+  presentation: MALE_HAIR_STYLE_IDS.some((style) => style === id) ? "male" : "female",
+}));
 
 export const HAIR_STYLE_IDS_BY_PRESENTATION: Record<PresentationId, readonly HairStyleId[]> = {
   male: MALE_HAIR_STYLE_IDS,
@@ -224,13 +309,38 @@ export function hairStylesFor(presentation: PresentationId): BartenderHairStyle[
   return BARTENDER_HAIR_STYLES.filter((style) => style.presentation === presentation);
 }
 
-/** The hair a bartender gets when the chosen style does not match their presentation. */
+/** Slider positions that display the unmodified palette of each portrait. */
+const ORIGINAL_TONES: Partial<Record<HairStyleId, number>> = {
+  "long-waves": 11,
+  "sleek-straight": 3,
+  "high-ponytail": 15,
+  "blonde-waves": 54,
+  "braided-crown": 31,
+  "double-braids": 53,
+  "side-braid": 14,
+  "voluminous-curls": 11,
+  "dark-curls": 2,
+  "natural-afro": 6,
+  "space-buns": 28,
+  "half-up-waves": 22,
+  "top-knot": 5,
+  "shaggy-layers": 17,
+  "blonde-bob": 60,
+  "side-sweep": 36,
+};
+export function originalHairTone(hair: HairStyleId) {
+  return ORIGINAL_TONES[hair];
+}
 export function defaultHairFor(presentation: PresentationId): HairStyleId {
-  return presentation === "female" ? "waves" : "short";
+  return HAIR_STYLE_IDS_BY_PRESENTATION[presentation][0]!;
 }
 
 export const BARTENDER_EYE_STYLES: { id: EyeStyleId; name: string }[] = [
   { id: "soft", name: "Soft" },
+  { id: "almond", name: "Almond" },
+  { id: "siren", name: "Winged" },
+  { id: "doe", name: "Doe" },
+  { id: "hooded", name: "Hooded" },
   { id: "bright", name: "Bright" },
   { id: "happy", name: "Smiling" },
   { id: "content", name: "Content" },
@@ -295,9 +405,13 @@ export const BARTENDER_FACIAL_HAIR: { id: FacialHairId; name: string }[] = [
   { id: "long-beard", name: "Long beard" },
 ];
 
-export const BARTENDER_PRESENTATIONS: { id: PresentationId; name: string; defaultOutfit: OutfitId }[] = [
+export const BARTENDER_PRESENTATIONS: {
+  id: PresentationId;
+  name: string;
+  defaultOutfit: OutfitId;
+}[] = [
   { id: "male", name: "Male", defaultOutfit: "tuxedo" },
-  { id: "female", name: "Female", defaultOutfit: "vest" },
+  { id: "female", name: "Female", defaultOutfit: "tuxedo" },
 ];
 
 export type BartenderOutfit = {
@@ -523,7 +637,36 @@ export const BARTENDER_FLAIR: BartenderFlair[] = [
   },
 ];
 
-export type BartenderLook = {
+export const STUDIO_DEFAULTS = {
+  cheek: 50,
+  jaw: 50,
+  width: 50,
+  height: 50,
+  eyeSize: 50,
+  eyeGap: 50,
+  nose: 0,
+  brow: 0,
+  lips: 0,
+  blush: 65,
+  freckles: 0,
+} as const;
+export type StudioDetails = Partial<Record<keyof typeof STUDIO_DEFAULTS, number>>;
+function cleanStudio(raw: Record<string, unknown>): StudioDetails {
+  const details: StudioDetails = {};
+  for (const key of Object.keys(STUDIO_DEFAULTS) as (keyof StudioDetails)[]) {
+    const n = raw[key];
+    if (typeof n === "number" && Number.isFinite(n))
+      details[key] = Math.max(
+        0,
+        Math.min(
+          key === "freckles" ? 1 : ["brow", "nose", "lips"].includes(key) ? 4 : 100,
+          Math.round(n),
+        ),
+      );
+  }
+  return details;
+}
+export type BartenderLook = StudioDetails & {
   presentation: PresentationId;
   face: FaceShapeId;
   skinTone: number;
@@ -542,10 +685,10 @@ export type BartenderLook = {
 export const DEFAULT_BARTENDER_LOOK: BartenderLook = {
   presentation: "male",
   face: "oval",
-  skinTone: 40,
+  skinTone: 34,
   backdropTone: 0,
-  hair: "short",
-  hairTone: 14,
+  hair: defaultHairFor("male"),
+  hairTone: originalHairTone(defaultHairFor("male")) ?? 11,
   eyes: "soft",
   eyeTone: 8,
   expression: "smile",
@@ -595,21 +738,31 @@ function pickTone(
 /** Accepts a saved or server look and replaces anything it does not know. */
 export function sanitizeBartenderLook(input: unknown): BartenderLook {
   const raw =
-    input && typeof input === "object" ? (input as Record<string, unknown>) : ({} as Record<string, unknown>);
+    input && typeof input === "object"
+      ? (input as Record<string, unknown>)
+      : ({} as Record<string, unknown>);
   const rawOutfit = raw["outfit"];
   const legacyOutfit = typeof rawOutfit === "string" ? LEGACY_OUTFIT_MAP[rawOutfit] : undefined;
-  const outfit = legacyOutfit ?? pickField(raw, "outfit", OUTFIT_IDS, DEFAULT_BARTENDER_LOOK.outfit);
+  const outfit =
+    legacyOutfit ?? pickField(raw, "outfit", OUTFIT_IDS, DEFAULT_BARTENDER_LOOK.outfit);
   const presentation = includes(PRESENTATION_IDS, raw["presentation"])
     ? raw["presentation"]
     : legacyOutfit === "vest"
       ? "female"
-      : DEFAULT_BARTENDER_LOOK.presentation;
+      : legacyOutfit === "tuxedo"
+        ? "male"
+        : DEFAULT_BARTENDER_LOOK.presentation;
+  const rawHair = raw["hair"];
+  const cuts = LEGACY_CUTS[presentation];
+  const hair =
+    typeof rawHair === "string" && Object.hasOwn(cuts, rawHair) ? cuts[rawHair] : rawHair;
   const rawEyes = raw["eyes"];
   const eyes =
     typeof rawEyes === "string" && rawEyes in LEGACY_EYE_STYLE_MAP
       ? (LEGACY_EYE_STYLE_MAP[rawEyes] ?? DEFAULT_BARTENDER_LOOK.eyes)
       : pickField(raw, "eyes", EYE_STYLE_IDS, DEFAULT_BARTENDER_LOOK.eyes);
   return {
+    ...cleanStudio(raw),
     presentation,
     face: pickField(raw, "face", FACE_IDS, DEFAULT_BARTENDER_LOOK.face),
     skinTone: pickTone(raw, "skinTone", DEFAULT_BARTENDER_LOOK.skinTone, "skin", LEGACY_SKIN_TONE),
@@ -620,13 +773,16 @@ export function sanitizeBartenderLook(input: unknown): BartenderLook {
       "backdrop",
       LEGACY_BACKDROP_TONE,
     ),
-    hair: pickField(
+    hair: includes(HAIR_STYLE_IDS_BY_PRESENTATION[presentation], hair)
+      ? hair
+      : defaultHairFor(presentation),
+    hairTone: pickTone(
       raw,
-      "hair",
-      HAIR_STYLE_IDS_BY_PRESENTATION[presentation],
-      defaultHairFor(presentation),
+      "hairTone",
+      DEFAULT_BARTENDER_LOOK.hairTone,
+      "hairColor",
+      LEGACY_HAIR_TONE,
     ),
-    hairTone: pickTone(raw, "hairTone", DEFAULT_BARTENDER_LOOK.hairTone, "hairColor", LEGACY_HAIR_TONE),
     eyes,
     eyeTone: pickTone(raw, "eyeTone", DEFAULT_BARTENDER_LOOK.eyeTone, "eyeColor", LEGACY_EYE_TONE),
     expression: pickField(raw, "expression", EXPRESSION_IDS, DEFAULT_BARTENDER_LOOK.expression),
@@ -652,7 +808,9 @@ function hexToRgb(hex: string): [number, number, number] {
 
 function rgbToHex(red: number, green: number, blue: number): string {
   const channel = (value: number) =>
-    Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0");
+    Math.max(0, Math.min(255, Math.round(value)))
+      .toString(16)
+      .padStart(2, "0");
   return `#${channel(red)}${channel(green)}${channel(blue)}`;
 }
 
@@ -712,7 +870,10 @@ export function sameBartenderLook(a: BartenderLook, b: BartenderLook): boolean {
     a.glasses === b.glasses &&
     a.facialHair === b.facialHair &&
     a.outfit === b.outfit &&
-    a.flair === b.flair
+    a.flair === b.flair &&
+    (Object.keys(STUDIO_DEFAULTS) as (keyof StudioDetails)[]).every(
+      (k) => (a[k] ?? STUDIO_DEFAULTS[k]) === (b[k] ?? STUDIO_DEFAULTS[k]),
+    )
   );
 }
 
@@ -752,7 +913,7 @@ export function bartenderForHandle(handle: string): BartenderLook {
     hash ^= handle.charCodeAt(index);
     hash = Math.imul(hash, 16777619);
   }
-  const pick = <T,>(values: readonly T[], shift: number): T => {
+  const pick = <T>(values: readonly T[], shift: number): T => {
     const mixed = (hash ^ (hash >>> shift)) >>> 0;
     return values[mixed % values.length]!;
   };

@@ -1,6 +1,4 @@
-// Flat cartoon face base, ears, nose and glasses for the Pour bartender.
-// Clean warm-brown line art with flat colour fills, like the reference art.
-
+// Face shading and eyewear share the same portrait coordinates.
 import type { ReactNode } from "react";
 
 import type { FaceShapeId, GlassesId } from "@/lib/bartender";
@@ -14,23 +12,27 @@ const EYE_L = 46.8;
 const EYE_R = 73.2;
 const EYE_Y = 52.6;
 // The wrapper maps the old glasses layout onto the new wider, lower eye line.
-const GLASSES_SHIFT = "translate(60 61) scale(1.227) translate(-60 -52.6)";
+const GLASSES_SHIFT = "translate(60 59) scale(1.02) translate(-60 -52.6)";
 
-const FACE_PATHS: Record<FaceShapeId, string> = {
+const FACE_PATHS: Partial<Record<FaceShapeId, string>> = {
   oval: "M60 21.6 C78.2 21.6 92 33.6 92 52.8 C92 73.2 78.8 90 60 90 C41.2 90 28 73.2 28 52.8 C28 33.6 41.8 21.6 60 21.6 Z",
-  round: "M60 21.8 C79.8 21.8 93.6 34 93.6 53.6 C93.6 74 79.8 90.2 60 90.2 C40.2 90.2 26.4 74 26.4 53.6 C26.4 34 40.2 21.8 60 21.8 Z",
-  square: "M60 21.6 C77 21.6 89.4 29 90 42.4 L90 62 C90 76.4 82 90 60 90 C38 90 30 76.4 30 62 L30 42.4 C30.6 29 43 21.6 60 21.6 Z",
-  heart: "M60 21.4 C80.6 21.4 93.8 32.4 93 50.4 C92.2 68.6 74.6 90 60 90 C45.4 90 27.8 68.6 27 50.4 C26.2 32.4 39.4 21.4 60 21.4 Z",
+  round:
+    "M60 21.8 C79.8 21.8 93.6 34 93.6 53.6 C93.6 74 79.8 90.2 60 90.2 C40.2 90.2 26.4 74 26.4 53.6 C26.4 34 40.2 21.8 60 21.8 Z",
+  square:
+    "M60 21.6 C77 21.6 89.4 29 90 42.4 L90 62 C90 76.4 82 90 60 90 C38 90 30 76.4 30 62 L30 42.4 C30.6 29 43 21.6 60 21.6 Z",
+  heart:
+    "M60 21.4 C80.6 21.4 93.8 32.4 93 50.4 C92.2 68.6 74.6 90 60 90 C45.4 90 27.8 68.6 27 50.4 C26.2 32.4 39.4 21.4 60 21.4 Z",
   long: "M60 20.4 C74.6 20.4 86 34 86 53.4 C86 74 74.6 90.6 60 90.6 C45.4 90.6 34 74 34 53.4 C34 34 45.4 20.4 60 20.4 Z",
-  diamond: "M60 21 C70 21 86.2 35.4 90.6 53.8 C85.8 73.6 73 90 60 90 C47 90 34.2 73.6 29.4 53.8 C33.8 35.4 50 21 60 21 Z",
+  diamond:
+    "M60 21 C70 21 86.2 35.4 90.6 53.8 C85.8 73.6 73 90 60 90 C47 90 34.2 73.6 29.4 53.8 C33.8 35.4 50 21 60 21 Z",
   soft: "M60 21.8 C79 21.8 92 34 92 54 C92 73.6 78 90.2 60 90.2 C42 90.2 28 73.6 28 54 C28 34 41 21.8 60 21.8 Z",
 };
 
 export function facePathFor(shape: FaceShapeId): string {
-  return FACE_PATHS[shape] ?? FACE_PATHS.oval;
+  return FACE_PATHS[shape] ?? FACE_PATHS.oval!;
 }
 
-/** Round ears, soft face shading, warm cheeks and the small filled button nose. */
+/** Round ears, soft face shading, warm cheeks and the curved nose. */
 export function FaceLayer({
   shape,
   skin,
@@ -41,18 +43,16 @@ export function FaceLayer({
   clipId: string;
 }) {
   const path = facePathFor(shape);
-  const shade = mixHex(skin, "#8a4528", 0.36);
   const warm = mixHex(skin, "#ffe0b8", 0.55);
   const blush = mixHex(skin, "#ee6a5a", 0.55);
   const earLine = mixHex(skin, "#6b351f", 0.6);
-  const nose = mixHex(skin, "#8f3f20", 0.46);
   const ear = (
     <>
       <path
-        d="M34 57.6 C29.4 55.8 24.6 59.2 24.8 64.6 C25 70.2 29.6 72.8 34.6 71 Z"
+        d="M39 57.6 C29.4 55.8 24.6 59.2 24.8 64.6 C25 70.2 29.6 72.8 39 74 Z"
         fill={skin}
         stroke={INK}
-        strokeWidth="3"
+        strokeWidth="2.35"
         strokeLinejoin="round"
       />
       <path
@@ -67,40 +67,34 @@ export function FaceLayer({
   );
   return (
     <g>
-      {ear}
-      <g transform={MIRROR}>{ear}</g>
-      <path d={path} fill={skin} />
+      <g transform="translate(-4 -4)">{ear}</g>
+      <g transform="translate(124 -4) scale(-1 1)">{ear}</g>
+      <defs>
+        <radialGradient id={clipId + "skin"} cx="48%" cy="54%" r="52%">
+          <stop stopColor={mixHex(skin, "#ffdfb0", 0.13)} />
+          <stop offset=".72" stopColor={skin} />
+          <stop offset="1" stopColor={mixHex(skin, "#652015", 0.19)} />
+        </radialGradient>
+        <radialGradient id={clipId + "blush"}>
+          <stop stopColor={blush} stopOpacity=".52" />
+          <stop offset="1" stopColor={blush} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <path d={path} fill={`url(#${clipId}skin)`} />
       <g clipPath={`url(#${clipId})`}>
-        {/* Soft shadow on the right side of the face and jaw. */}
-        <path
-          d="M89 46 C91.6 64 82.4 85.8 62.6 90 C76.6 83.8 84.4 66 85.2 49 Z"
-          fill={shade}
-          opacity="0.18"
-        />
-        {/* Soft shadow under the hairline. */}
-        <path d="M29 35 C42 26.6 78 26.6 91 35 L91 38.8 C76 31.4 44 31.4 29 38.8 Z" fill={shade} opacity="0.2" />
-        {/* Warm light on the forehead and cheeks. */}
-        <ellipse cx="48" cy="34.6" rx="13" ry="4.8" fill={warm} opacity="0.26" />
-        <ellipse cx="37.6" cy="68.8" rx="5.8" ry="3.4" fill={warm} opacity="0.14" />
-        {/* Soft cheek blush. */}
-        <ellipse cx="38.2" cy="71.6" rx="6.2" ry="3.5" fill={blush} opacity="0.22" />
-        <ellipse cx="81.8" cy="71.6" rx="6.2" ry="3.5" fill={blush} opacity="0.22" />
+        {[39, 81].map((x) => (
+          <ellipse key={x} cx={x} cy="65" rx="11" ry="7" fill={`url(#${clipId}blush)`} />
+        ))}
         {/* Tiny chin light. */}
         <ellipse cx="60" cy="86.6" rx="5" ry="1.6" fill={warm} opacity="0.16" />
       </g>
-      <path d={path} fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      {/* Small filled heart-shaped button nose, like the reference art. */}
+      <path d={path} fill="none" stroke={INK} strokeWidth="2.35" strokeLinejoin="round" />
       <path
-        d="M60 67.4 C60.9 68.6 63 68.9 63.1 70 C63.2 71.2 61.7 71.6 60 71.6 C58.3 71.6 56.8 71.2 56.9 70 C57 68.9 59.1 68.6 60 67.4 Z"
-        fill={nose}
-      />
-      <path
-        d="M58.4 69.9 Q59.1 69.1 60 69.2"
-        fill="none"
-        stroke={warm}
-        strokeWidth="1.2"
+        d="M56.6 66 Q60 69.8 63.4 66"
+        stroke={earLine}
+        strokeWidth="1.6"
         strokeLinecap="round"
-        opacity="0.55"
+        fill="none"
       />
     </g>
   );
@@ -111,7 +105,9 @@ function starPoints(cx: number, cy: number, outer: number, inner: number): strin
   for (let index = 0; index < 10; index += 1) {
     const radius = index % 2 === 0 ? outer : inner;
     const angle = -Math.PI / 2 + (index * Math.PI) / 5;
-    points.push(`${(cx + Math.cos(angle) * radius).toFixed(2)} ${(cy + Math.sin(angle) * radius).toFixed(2)}`);
+    points.push(
+      `${(cx + Math.cos(angle) * radius).toFixed(2)} ${(cy + Math.sin(angle) * radius).toFixed(2)}`,
+    );
   }
   return points.join(" L");
 }
@@ -129,22 +125,34 @@ const LENS = {
   strokeLinecap: "round" as const,
 };
 
-function GlassesFrontRaw({
-  style,
-  accent = "#f4c14f",
-}: {
-  style: GlassesId;
-  accent?: string;
-}) {
+function GlassesFrontRaw({ style, accent = "#f4c14f" }: { style: GlassesId; accent?: string }) {
   if (style === "none") return null;
 
   const bridge = (
-    <path d="M56.9 51.8 Q60 48.8 63.1 51.8" fill="none" stroke={INK} strokeWidth="2.3" strokeLinecap="round" />
+    <path
+      d="M56.9 51.8 Q60 48.8 63.1 51.8"
+      fill="none"
+      stroke={INK}
+      strokeWidth="2.3"
+      strokeLinecap="round"
+    />
   );
   const temples = (
     <>
-      <path d="M38.2 51.8 L31.6 53.4" fill="none" stroke={INK} strokeWidth="2.3" strokeLinecap="round" />
-      <path d="M81.8 51.8 L88.4 53.4" fill="none" stroke={INK} strokeWidth="2.3" strokeLinecap="round" />
+      <path
+        d="M38.2 51.8 L31.6 53.4"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M81.8 51.8 L88.4 53.4"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.3"
+        strokeLinecap="round"
+      />
     </>
   );
   const paired = (lens: ReactNode) => (
@@ -224,7 +232,13 @@ function GlassesFrontRaw({
           d="M37.4 46.8 C40.8 44.4 48 44.6 56.4 45.6 Q57.2 53 51.4 58.6 Q44.6 61.4 39.8 55.6 Q37 51.4 37.4 46.8 Z"
           {...LENS}
         />
-        <path d="M37.6 47 L34.2 44.4" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+        <path
+          d="M37.6 47 L34.2 44.4"
+          fill="none"
+          stroke={INK}
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
       </g>
     );
     return (
@@ -250,8 +264,21 @@ function GlassesFrontRaw({
     return (
       <g>
         {paired(lens)}
-        <path d="M56.4 49.2 Q60 46.4 63.6 49.2 M56.8 52 Q60 49.6 63.2 52" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-        <path d="M38.8 48 Q47.5 45.8 56.4 48" fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+        <path
+          d="M56.4 49.2 Q60 46.4 63.6 49.2 M56.8 52 Q60 49.6 63.2 52"
+          fill="none"
+          stroke={INK}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38.8 48 Q47.5 45.8 56.4 48"
+          fill="none"
+          stroke={INK}
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
         {temples}
       </g>
     );
@@ -267,7 +294,13 @@ function GlassesFrontRaw({
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
-        <path d="M37.6 46.6 L57.2 46.6" fill="none" stroke={INK} strokeWidth="4.2" strokeLinecap="round" />
+        <path
+          d="M37.6 46.6 L57.2 46.6"
+          fill="none"
+          stroke={INK}
+          strokeWidth="4.2"
+          strokeLinecap="round"
+        />
       </g>
     );
     return (
@@ -341,8 +374,20 @@ function GlassesFrontRaw({
     return (
       <g>
         {paired(lens)}
-        <path d="M56.8 50.4 Q60 47.8 63.2 50.4" fill="none" stroke={INK} strokeWidth="2.3" strokeLinecap="round" />
-        <path d="M38.2 49.8 L32.4 52.8 M81.8 49.8 L87.6 52.8" fill="none" stroke={INK} strokeWidth="2.3" strokeLinecap="round" />
+        <path
+          d="M56.8 50.4 Q60 47.8 63.2 50.4"
+          fill="none"
+          stroke={INK}
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38.2 49.8 L32.4 52.8 M81.8 49.8 L87.6 52.8"
+          fill="none"
+          stroke={INK}
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
       </g>
     );
   }
@@ -350,19 +395,63 @@ function GlassesFrontRaw({
     return (
       <g>
         {paired(
-          <ellipse cx={EYE_L} cy={EYE_Y + 0.4} rx="5" ry="4.2" fill="#ffffff" fillOpacity="0.18" stroke={INK} strokeWidth="2.2" />,
+          <ellipse
+            cx={EYE_L}
+            cy={EYE_Y + 0.4}
+            rx="5"
+            ry="4.2"
+            fill="#ffffff"
+            fillOpacity="0.18"
+            stroke={INK}
+            strokeWidth="2.2"
+          />,
         )}
-        <path d="M52.6 52.4 Q60 49.2 67.4 52.4" fill="none" stroke={INK} strokeWidth="2.1" strokeLinecap="round" />
-        <path d="M42.4 53.4 L33 54 M77.6 53.4 L87 54" fill="none" stroke={INK} strokeWidth="2.1" strokeLinecap="round" />
+        <path
+          d="M52.6 52.4 Q60 49.2 67.4 52.4"
+          fill="none"
+          stroke={INK}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+        <path
+          d="M42.4 53.4 L33 54 M77.6 53.4 L87 54"
+          fill="none"
+          stroke={INK}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
       </g>
     );
   }
   if (style === "monocle") {
     return (
       <g>
-        <circle cx={EYE_R} cy={EYE_Y} r="10.4" fill="#ffffff" fillOpacity="0.16" stroke={INK} strokeWidth="2.6" />
-        <circle cx={EYE_R} cy={EYE_Y} r="8.6" fill="none" stroke={accent} strokeWidth="1.4" opacity="0.9" />
-        <path d="M77 50.2 L79.6 46.4" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" opacity="0.7" />
+        <circle
+          cx={EYE_R}
+          cy={EYE_Y}
+          r="10.4"
+          fill="#ffffff"
+          fillOpacity="0.16"
+          stroke={INK}
+          strokeWidth="2.6"
+        />
+        <circle
+          cx={EYE_R}
+          cy={EYE_Y}
+          r="8.6"
+          fill="none"
+          stroke={accent}
+          strokeWidth="1.4"
+          opacity="0.9"
+        />
+        <path
+          d="M77 50.2 L79.6 46.4"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          opacity="0.7"
+        />
         <path
           d="M82.8 57.8 Q88 66 85.4 77.6"
           fill="none"
@@ -380,8 +469,20 @@ function GlassesFrontRaw({
     return (
       <g>
         {paired(<ellipse cx={EYE_L} cy={EYE_Y} rx="9.2" ry="7.8" {...rim} />)}
-        <path d="M56.8 51.8 Q60 50 63.2 51.8" fill="none" stroke="rgba(255,255,255,0.72)" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M38.4 52.6 L32 53.8 M81.6 52.6 L88 53.8" fill="none" stroke="rgba(255,255,255,0.72)" strokeWidth="1.5" strokeLinecap="round" />
+        <path
+          d="M56.8 51.8 Q60 50 63.2 51.8"
+          fill="none"
+          stroke="rgba(255,255,255,0.72)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38.4 52.6 L32 53.8 M81.6 52.6 L88 53.8"
+          fill="none"
+          stroke="rgba(255,255,255,0.72)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
         {glints()}
       </g>
     );

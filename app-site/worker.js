@@ -80,31 +80,54 @@ const PROFILE_ICON_IDS = new Set([
   "bartender", "crown", "pineapple", "flamingo", "tiki", "disco", "ace",
 ]);
 const BARTENDER_DEFAULTS = {
-  presentation: "male", face: "oval", skinTone: 34, backdropTone: 0, hair: "short", hairTone: 20,
+  presentation: "male", face: "oval", skinTone: 34, backdropTone: 0, hair: "side-sweep", hairTone: 36,
   eyes: "soft", eyeTone: 8, expression: "smile", glasses: "none", facialHair: "none", outfit: "tuxedo", flair: "none",
 };
 const BARTENDER_HAIR_BY_PRESENTATION = {
-  male: new Set([
-    "short", "buzz", "side-part", "swept", "textured", "slick", "spiky", "curly-top",
-    "wavy-short", "mohawk", "dreadlocks",
-  ]),
-  female: new Set([
-    "long", "waves", "curls", "bob", "pixie", "ponytail", "bun", "low-bun",
-    "braids", "space-buns", "afro",
-  ]),
+  male: new Set(["classic-side-part", "messy-waves", "curly-top", "short-spiky", "quiff", "crew-cut", "buzz-cut", "undercut", "pompadour", "medium-wavy", "long-flow", "man-bun", "afro", "side-sweep", "textured-crop", "curtain-fringe"]),
+  female: new Set(["long-waves", "sleek-straight", "high-ponytail", "blonde-waves", "braided-crown", "double-braids", "side-braid", "voluminous-curls", "dark-curls", "natural-afro", "space-buns", "half-up-waves", "top-knot", "shaggy-layers", "blonde-bob", "auburn-pixie"]),
 };
-const BARTENDER_DEFAULT_HAIR = { male: "short", female: "waves" };
+const BARTENDER_DEFAULT_HAIR = { male: "side-sweep", female: "long-waves" };
+const BARTENDER_LEGACY_HAIR = {
+  "male": {
+    "short": "classic-side-part",
+    "buzz": "buzz-cut",
+    "side-part": "classic-side-part",
+    "swept": "side-sweep",
+    "textured": "textured-crop",
+    "slick": "undercut",
+    "spiky": "short-spiky",
+    "wavy-short": "medium-wavy",
+    "mohawk": "quiff",
+    "dreadlocks": "long-flow",
+    "pomade": "pompadour",
+    "tousled": "messy-waves",
+    "flow": "curtain-fringe"
+  },
+  "female": {
+    "long": "sleek-straight",
+    "waves": "long-waves",
+    "curls": "voluminous-curls",
+    "bob": "blonde-bob",
+    "pixie": "auburn-pixie",
+    "ponytail": "high-ponytail",
+    "bun": "top-knot",
+    "low-bun": "half-up-waves",
+    "braids": "braided-crown",
+    "afro": "natural-afro",
+    "twin-braids": "double-braids",
+    "fringe": "shaggy-layers",
+    "lob": "blonde-waves",
+    "chignon": "top-knot"
+  }
+};
 const BARTENDER_OPTIONS = {
   presentation: new Set(["male", "female"]),
-  face: new Set(["oval", "round", "square", "heart", "long", "diamond", "soft"]),
-  hair: new Set([
-    "short", "buzz", "side-part", "swept", "textured", "slick", "spiky", "curly-top",
-    "wavy-short", "mohawk", "dreadlocks", "long", "waves", "curls", "bob", "pixie",
-    "ponytail", "bun", "low-bun", "braids", "space-buns", "afro",
-  ]),
+  face: new Set(["oval", "round", "square", "heart", "long", "diamond", "soft","taper","peach","sculpt"]),
+  hair: new Set([...BARTENDER_HAIR_BY_PRESENTATION.male, ...BARTENDER_HAIR_BY_PRESENTATION.female]),
   eyes: new Set([
     "soft", "bright", "happy", "content", "wink", "sleepy", "sharp", "wide",
-    "side", "sparkle", "lash", "star", "cat", "gentle",
+    "side", "sparkle", "lash", "star", "cat", "gentle","almond","siren","doe","hooded",
   ]),
   expression: new Set([
     "smile", "grin", "laugh", "smirk", "shy", "playful", "surprised",
@@ -1114,10 +1137,15 @@ function cleanBartender(raw) {
       clean.presentation = legacyOutfit === "vest" ? "female" : "male";
     }
   }
-  const allowedHair = BARTENDER_HAIR_BY_PRESENTATION[clean.presentation] ?? BARTENDER_HAIR_BY_PRESENTATION.male;
-  if (!allowedHair.has(clean.hair)) {
-    clean.hair = BARTENDER_DEFAULT_HAIR[clean.presentation] ?? BARTENDER_DEFAULT_HAIR.male;
+  for (const key of ["cheek","jaw","width","height","eyeSize","eyeGap","nose","brow","lips","blush","freckles"]) {
+    const n=input[key];
+    if(Number.isFinite(n)) clean[key]=Math.max(0,Math.min(key==="freckles"?1:["brow","nose","lips"].includes(key)?4:100,Math.round(n)));
   }
+  const legacyHair = BARTENDER_LEGACY_HAIR[clean.presentation];
+  const hair = typeof source.hair === "string" && Object.hasOwn(legacyHair, source.hair)
+    ? legacyHair[source.hair] : source.hair;
+  clean.hair = BARTENDER_HAIR_BY_PRESENTATION[clean.presentation].has(hair)
+    ? hair : BARTENDER_DEFAULT_HAIR[clean.presentation];
   return clean;
 }
 

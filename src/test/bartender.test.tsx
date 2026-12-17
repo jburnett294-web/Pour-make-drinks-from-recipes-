@@ -14,7 +14,6 @@ import {
   BARTENDER_HAIR_STYLES,
   BARTENDER_LOOK_KEY,
   BARTENDER_OUTFITS,
-  BARTENDER_PRESENTATIONS,
   DEFAULT_BARTENDER_LOOK,
   EYE_GRADIENT,
   HAIR_GRADIENT,
@@ -37,19 +36,15 @@ beforeEach(() => {
 });
 
 const CATEGORY_GROUPS: Record<string, string> = {
-  presentation: "Character",
-  face: "Character",
-  "skin-color": "Character",
-  "backdrop-color": "Character",
+  presentation: "Face",
+  face: "Face",
+  eyes: "Eyes",
   hair: "Hair",
-  "hair-color": "Hair",
-  "facial-hair": "Hair",
-  eyes: "Face",
-  "eye-color": "Face",
-  expression: "Face",
-  glasses: "Face",
   clothing: "Outfit",
+  expression: "Face",
+  glasses: "Eyes",
   flair: "Outfit",
+  beard: "Hair",
 };
 
 function openCategory(id: string) {
@@ -63,7 +58,7 @@ describe("bartender look", () => {
       face: "heart",
       skinTone: 72,
       backdropTone: 64,
-      hair: "waves",
+      hair: "long-waves",
       hairTone: 83,
       eyes: "sparkle",
       eyeTone: 52,
@@ -97,7 +92,25 @@ describe("bartender look", () => {
     expect(sanitizeBartenderLook({ presentation: "male", hair: "curls" }).hair).toBe(
       defaultHairFor("male"),
     );
-    expect(sanitizeBartenderLook({ presentation: "female", hair: "curls" }).hair).toBe("curls");
+    expect(sanitizeBartenderLook({ presentation: "female", hair: "curls" }).hair).toBe(
+      "voluminous-curls",
+    );
+  });
+
+  it("keeps legacy styles in the correct set when importing saved looks", () => {
+    expect(sanitizeBartenderLook({ presentation: "female", hair: "afro" }).hair).toBe(
+      "natural-afro",
+    );
+    expect(sanitizeBartenderLook({ presentation: "male", hair: "afro" }).hair).toBe("afro");
+    expect(sanitizeBartenderLook({ presentation: "female", hair: "waves" }).hair).toBe(
+      "long-waves",
+    );
+    expect(sanitizeBartenderLook({ presentation: "male", hair: "short" }).hair).toBe(
+      "classic-side-part",
+    );
+    expect(sanitizeBartenderLook({ presentation: "female", hair: "__proto__" }).hair).toBe(
+      "long-waves",
+    );
   });
 
   it("maps old saved looks and colors to the new sliders and defaults", () => {
@@ -130,8 +143,9 @@ describe("bartender look", () => {
     expect(sanitizeBartenderLook({ eyes: "round" })).toMatchObject({ eyes: "bright" });
   });
 
-  it("starts male bartenders in the Standard Tuxedo and female bartenders in the Vest Uniform", () => {
+  it("starts with the male bartender in a tuxedo and offers both free outfits", () => {
     expect(DEFAULT_BARTENDER_LOOK.presentation).toBe("male");
+    expect(DEFAULT_BARTENDER_LOOK.hair).toBe(defaultHairFor("male"));
     expect(DEFAULT_BARTENDER_LOOK.outfit).toBe("tuxedo");
     expect(DEFAULT_BARTENDER_LOOK.eyes).toBe("soft");
     expect(BARTENDER_OUTFITS.find((outfit) => outfit.id === "tuxedo")).toMatchObject({
@@ -144,25 +158,44 @@ describe("bartender look", () => {
     });
   });
 
+  it("round-trips the new studio styles through saved profiles", () => {
+    for (const { id: hair, presentation } of BARTENDER_HAIR_STYLES) {
+      for (const eyes of ["almond", "doe", "siren", "hooded"] as const) {
+        for (const face of ["taper", "peach", "sculpt"] as const) {
+          const look = { ...DEFAULT_BARTENDER_LOOK, hair, presentation, eyes, face };
+          saveBartenderLook(look);
+          expect(loadBartenderLook()).toEqual(look);
+        }
+      }
+    }
+  });
   it("offers many face, hair, eye, glasses and facial hair choices", () => {
-    expect(BARTENDER_FACES.length).toBeGreaterThanOrEqual(7);
-    expect(BARTENDER_HAIR_STYLES.length).toBeGreaterThanOrEqual(16);
-    expect(BARTENDER_EYE_STYLES.length).toBeGreaterThanOrEqual(14);
+    expect(BARTENDER_FACES.length).toBeGreaterThanOrEqual(10);
+    expect(BARTENDER_HAIR_STYLES.length).toBe(32);
+    expect(BARTENDER_EYE_STYLES.length).toBeGreaterThanOrEqual(18);
     expect(BARTENDER_EXPRESSIONS.length).toBeGreaterThanOrEqual(10);
     expect(BARTENDER_GLASSES.length).toBeGreaterThanOrEqual(14);
     expect(BARTENDER_FACIAL_HAIR.length).toBeGreaterThanOrEqual(15);
-    expect(new Set(BARTENDER_HAIR_STYLES.map((entry) => entry.id)).size).toBe(BARTENDER_HAIR_STYLES.length);
+    expect(new Set(BARTENDER_HAIR_STYLES.map((entry) => entry.id)).size).toBe(
+      BARTENDER_HAIR_STYLES.length,
+    );
     const maleHair = hairStylesFor("male");
     const femaleHair = hairStylesFor("female");
-    expect(maleHair.length).toBeGreaterThanOrEqual(10);
-    expect(femaleHair.length).toBeGreaterThanOrEqual(10);
+    expect(maleHair.length).toBe(16);
+    expect(femaleHair.length).toBe(16);
     expect(maleHair.length + femaleHair.length).toBe(BARTENDER_HAIR_STYLES.length);
     const maleHairIds = new Set(maleHair.map((entry) => entry.id));
     expect(femaleHair.every((entry) => !maleHairIds.has(entry.id))).toBe(true);
-    expect(new Set(BARTENDER_EYE_STYLES.map((entry) => entry.id)).size).toBe(BARTENDER_EYE_STYLES.length);
-    expect(new Set(BARTENDER_EXPRESSIONS.map((entry) => entry.id)).size).toBe(BARTENDER_EXPRESSIONS.length);
+    expect(new Set(BARTENDER_EYE_STYLES.map((entry) => entry.id)).size).toBe(
+      BARTENDER_EYE_STYLES.length,
+    );
+    expect(new Set(BARTENDER_EXPRESSIONS.map((entry) => entry.id)).size).toBe(
+      BARTENDER_EXPRESSIONS.length,
+    );
     expect(new Set(BARTENDER_GLASSES.map((entry) => entry.id)).size).toBe(BARTENDER_GLASSES.length);
-    expect(new Set(BARTENDER_FACIAL_HAIR.map((entry) => entry.id)).size).toBe(BARTENDER_FACIAL_HAIR.length);
+    expect(new Set(BARTENDER_FACIAL_HAIR.map((entry) => entry.id)).size).toBe(
+      BARTENDER_FACIAL_HAIR.length,
+    );
   });
 
   it("builds fine colors from the slider gradients", () => {
@@ -178,9 +211,15 @@ describe("bartender look", () => {
 
   it("compares two looks field by field", () => {
     expect(sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK })).toBe(true);
-    expect(sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, skinTone: 35 })).toBe(false);
-    expect(sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, glasses: "tiny" })).toBe(false);
-    expect(sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, expression: "grin" })).toBe(false);
+    expect(
+      sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, skinTone: 35 }),
+    ).toBe(false);
+    expect(
+      sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, glasses: "tiny" }),
+    ).toBe(false);
+    expect(
+      sameBartenderLook(DEFAULT_BARTENDER_LOOK, { ...DEFAULT_BARTENDER_LOOK, expression: "grin" }),
+    ).toBe(false);
   });
 
   it("saves and loads the look in this browser", () => {
@@ -191,7 +230,7 @@ describe("bartender look", () => {
       face: "soft",
       skinTone: 70,
       backdropTone: 33,
-      hair: "bob",
+      hair: "blonde-bob",
       hairTone: 44,
       eyes: "gentle",
       eyeTone: 61,
@@ -201,7 +240,9 @@ describe("bartender look", () => {
       outfit: "vest",
     };
     saveBartenderLook(custom);
-    expect(JSON.parse(window.localStorage.getItem(BARTENDER_LOOK_KEY) || "{}")).toMatchObject(custom);
+    expect(JSON.parse(window.localStorage.getItem(BARTENDER_LOOK_KEY) || "{}")).toMatchObject(
+      custom,
+    );
     expect(loadBartenderLook()).toEqual(custom);
   });
 
@@ -229,7 +270,7 @@ describe("bartender avatar", () => {
       face: "heart",
       skinTone: 78,
       backdropTone: 40,
-      hair: "long",
+      hair: "sleek-straight",
       hairTone: 77,
       eyes: "sparkle",
       eyeTone: 66,
@@ -245,10 +286,14 @@ describe("bartender avatar", () => {
     expect(avatar?.getAttribute("data-bartender-presentation")).toBe("female");
     expect(avatar?.getAttribute("data-bartender-face")).toBe("heart");
     expect(avatar?.getAttribute("data-bartender-skin-tone")).toBe("78");
-    expect(avatar?.getAttribute("data-bartender-skin-color")).toBe(gradientColor(SKIN_GRADIENT, 78));
+    expect(avatar?.getAttribute("data-bartender-skin-color")).toBe(
+      gradientColor(SKIN_GRADIENT, 78),
+    );
     expect(avatar?.getAttribute("data-bartender-backdrop-tone")).toBe("40");
-    expect(avatar?.getAttribute("data-bartender-backdrop-color")).toBe(gradientColor(BACKDROP_GRADIENT, 40));
-    expect(avatar?.getAttribute("data-bartender-hair")).toBe("long");
+    expect(avatar?.getAttribute("data-bartender-backdrop-color")).toBe(
+      gradientColor(BACKDROP_GRADIENT, 40),
+    );
+    expect(avatar?.getAttribute("data-bartender-hair")).toBe("sleek-straight");
     expect(avatar?.getAttribute("data-bartender-hair-tone")).toBe("77");
     expect(avatar?.getAttribute("data-bartender-eyes")).toBe("sparkle");
     expect(avatar?.getAttribute("data-bartender-eye-tone")).toBe("66");
@@ -269,63 +314,79 @@ describe("bartender avatar", () => {
 
     for (const face of BARTENDER_FACES) {
       rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, face: face.id }} />);
-      expect(container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge ellipse, .ba-badge rect").length).toBeGreaterThan(6);
+      expect(
+        container.querySelectorAll(
+          ".ba-badge path, .ba-badge circle, .ba-badge ellipse, .ba-badge rect",
+        ).length,
+      ).toBeGreaterThan(6);
     }
+    const silhouettes = new Set<string>();
     for (const hair of BARTENDER_HAIR_STYLES) {
       rerender(
         <BartenderAvatar
           look={{ ...DEFAULT_BARTENDER_LOOK, presentation: hair.presentation, hair: hair.id }}
         />,
       );
-      expect(container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge rect").length).toBeGreaterThan(6);
+      const paths = container.querySelectorAll("[data-hair-layer] path");
+      expect(container.querySelectorAll("[data-hair-layer]")).toHaveLength(2);
+      expect(paths.length).toBeGreaterThanOrEqual(2);
+      silhouettes.add(Array.from(paths, (p) => p.getAttribute("d")).join(" "));
     }
+    expect(silhouettes.size).toBe(BARTENDER_HAIR_STYLES.length);
     for (const eyes of BARTENDER_EYE_STYLES) {
       rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: eyes.id }} />);
-      expect(container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge ellipse").length).toBeGreaterThan(6);
+      expect(
+        container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge ellipse").length,
+      ).toBeGreaterThan(6);
     }
     for (const expression of BARTENDER_EXPRESSIONS) {
       rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, expression: expression.id }} />);
-      expect(container.querySelector(".ba-badge")?.getAttribute("data-bartender-expression")).toBe(expression.id);
-      expect(container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge ellipse").length).toBeGreaterThan(6);
+      expect(container.querySelector(".ba-badge")?.getAttribute("data-bartender-expression")).toBe(
+        expression.id,
+      );
+      expect(
+        container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge ellipse").length,
+      ).toBeGreaterThan(6);
     }
     for (const glasses of BARTENDER_GLASSES) {
       rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, glasses: glasses.id }} />);
-      expect(container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge ellipse, .ba-badge rect").length).toBeGreaterThan(6);
+      expect(
+        container.querySelectorAll(
+          ".ba-badge path, .ba-badge circle, .ba-badge ellipse, .ba-badge rect",
+        ).length,
+      ).toBeGreaterThan(6);
     }
     for (const facialHair of BARTENDER_FACIAL_HAIR) {
       rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, facialHair: facialHair.id }} />);
-      expect(container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge rect").length).toBeGreaterThan(6);
+      expect(
+        container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge rect").length,
+      ).toBeGreaterThan(6);
     }
     for (const outfit of BARTENDER_OUTFITS) {
       rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, outfit: outfit.id }} />);
-      expect(container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge rect").length).toBeGreaterThan(8);
+      expect(
+        container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge rect").length,
+      ).toBeGreaterThan(8);
     }
   });
 
   it("lights both eyes from the same upper-left direction for every eye style", () => {
-    const centers: Record<string, [number, number]> = {
-      soft: [43.8, 76.2],
-      bright: [43.8, 76.2],
-      content: [43.8, 76.2],
-      sleepy: [43.8, 76.2],
-      wide: [43.8, 76.2],
-      sparkle: [43.8, 76.2],
-      lash: [43.8, 76.2],
-      star: [43.8, 76.2],
-      gentle: [43.8, 76.2],
-      sharp: [45.2, 74.8],
-      cat: [43.8, 76.2],
-      side: [45.8, 78.2],
-    };
+    const centers: Record<string, [number, number]> = { side: [49, 75] };
     const { container, rerender } = render(
       <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "soft", expression: "smile" }} />,
     );
 
-    rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "happy", expression: "smile" }} />);
+    rerender(
+      <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "happy", expression: "smile" }} />,
+    );
     expect(container.querySelectorAll(".ba-eye-shine")).toHaveLength(0);
 
-    rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "wink", expression: "smile" }} />);
-    const winkEyes = [...container.querySelectorAll(".ba-eye-shine")].map((shine) => shine.getAttribute("data-eye"));
+    rerender(
+      <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "wink", expression: "smile" }} />,
+    );
+    const winkEyes = [...container.querySelectorAll(".ba-eye-shine")].map((shine) =>
+      shine.getAttribute("data-eye"),
+    );
     expect(new Set(winkEyes)).toEqual(new Set(["left"]));
 
     for (const eye of BARTENDER_EYE_STYLES) {
@@ -333,9 +394,12 @@ describe("bartender avatar", () => {
       rerender(
         <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: eye.id, expression: "smile" }} />,
       );
-      const [leftCenter, rightCenter] = centers[eye.id] ?? [43.8, 76.2];
-      const eyeY = 61;
-      for (const [side, center] of [["left", leftCenter], ["right", rightCenter]] as const) {
+      const [leftCenter, rightCenter] = centers[eye.id] ?? [47, 73];
+      const eyeY = 59;
+      for (const [side, center] of [
+        ["left", leftCenter],
+        ["right", rightCenter],
+      ] as const) {
         const primary = container.querySelector(
           `.ba-eye-shine[data-eye="${side}"][data-eye-light="primary"]`,
         );
@@ -371,14 +435,20 @@ describe("bartender avatar", () => {
 });
 
 describe("bartender creator", () => {
-  it("uses four basic tabs, groups related controls and changes every control", () => {
+  const male: BartenderLook = {
+    ...DEFAULT_BARTENDER_LOOK,
+    presentation: "male",
+    hair: "classic-side-part",
+    hairTone: 11,
+  };
+  it("uses four feature tabs, groups related controls and changes every control", () => {
     const onChange = vi.fn();
     const onOpenFlairShop = vi.fn();
     const onOpenWardrobeShop = vi.fn();
     render(
       <BartenderCreator
-        look={DEFAULT_BARTENDER_LOOK}
-        savedLook={DEFAULT_BARTENDER_LOOK}
+        look={male}
+        savedLook={male}
         bought={["shop:flair:crown", "shop:outfit:hoodie"]}
         onChange={onChange}
         onSave={() => {}}
@@ -391,28 +461,34 @@ describe("bartender creator", () => {
     expect(screen.getByRole("status").textContent).toContain("Saved.");
     expect(screen.queryByRole("combobox", { name: "Customization category" })).toBeNull();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Character", "Face", "Hair", "Outfit"]);
-    expect(screen.getByRole("tab", { name: "Character" })).toHaveAttribute("aria-selected", "true");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Face", "Eyes", "Hair", "Outfit"]);
+    expect(screen.getByRole("tab", { name: "Face" })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("button", { name: /^Hair: / })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Eyes: / })).toBeNull();
     expect(screen.getAllByRole("button", { name: /^Face: / })).toHaveLength(BARTENDER_FACES.length);
 
     fireEvent.click(screen.getByRole("button", { name: "Bartender: Female" }));
     expect(onChange).toHaveBeenLastCalledWith({
-      ...DEFAULT_BARTENDER_LOOK,
+      ...male,
       presentation: "female",
-      outfit: "vest",
+      outfit: "tuxedo",
       hair: defaultHairFor("female"),
     });
 
-    fireEvent.change(screen.getByRole("slider", { name: "Backdrop color" }), { target: { value: "40" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, backdropTone: 40 });
+    openCategory("hair");
+    fireEvent.change(screen.getByRole("slider", { name: "Backdrop color" }), {
+      target: { value: "40" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, backdropTone: 40 });
 
-    fireEvent.change(screen.getByRole("slider", { name: "Skin color" }), { target: { value: "84" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, skinTone: 84 });
+    openCategory("face");
+    fireEvent.change(screen.getByRole("slider", { name: "Skin color" }), {
+      target: { value: "84" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, skinTone: 84 });
 
     fireEvent.click(screen.getByRole("button", { name: "Face: Heart" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, face: "heart" });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, face: "heart" });
     expect(screen.getByRole("button", { name: "Bartender: Male" })).toBeTruthy();
 
     openCategory("hair");
@@ -422,131 +498,118 @@ describe("bartender creator", () => {
     expect(screen.getAllByRole("button", { name: /^Hair: / })).toHaveLength(
       hairStylesFor("male").length,
     );
+    openCategory("beard");
     expect(screen.getAllByRole("button", { name: /^Facial hair: / })).toHaveLength(
       BARTENDER_FACIAL_HAIR.length,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Hair: Side part" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, hair: "side-part" });
+    openCategory("hair");
+    fireEvent.click(screen.getByRole("button", { name: "Hair: Side sweep" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, hair: "side-sweep", hairTone: 36 });
 
-    fireEvent.change(screen.getByRole("slider", { name: "Hair color" }), { target: { value: "84" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, hairTone: 84 });
+    fireEvent.change(screen.getByRole("slider", { name: "Hair color" }), {
+      target: { value: "84" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, hairTone: 84 });
 
+    openCategory("beard");
     fireEvent.click(screen.getByRole("button", { name: "Facial hair: Handlebar" }));
     expect(onChange).toHaveBeenLastCalledWith({
-      ...DEFAULT_BARTENDER_LOOK,
+      ...male,
       facialHair: "handlebar",
     });
 
     openCategory("eyes");
-    expect(screen.getByRole("tab", { name: "Face" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Eyes" })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("button", { name: /^Hair: / })).toBeNull();
-    expect(screen.getAllByRole("button", { name: /^Eyes: / })).toHaveLength(BARTENDER_EYE_STYLES.length);
+    expect(screen.getAllByRole("button", { name: /^Eyes: / })).toHaveLength(
+      BARTENDER_EYE_STYLES.length,
+    );
     expect(screen.getByRole("slider", { name: "Eye color" })).toBeTruthy();
+    openCategory("expression");
     expect(screen.getAllByRole("button", { name: /^Expression: / })).toHaveLength(
       BARTENDER_EXPRESSIONS.length,
     );
-    expect(screen.getAllByRole("button", { name: /^Glasses: / })).toHaveLength(BARTENDER_GLASSES.length);
+    openCategory("glasses");
+    expect(screen.getAllByRole("button", { name: /^Glasses: / })).toHaveLength(
+      BARTENDER_GLASSES.length,
+    );
+    openCategory("eyes");
     fireEvent.click(screen.getByRole("button", { name: "Eyes: Sparkle" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, eyes: "sparkle" });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, eyes: "sparkle" });
 
-    fireEvent.change(screen.getByRole("slider", { name: "Eye color" }), { target: { value: "40" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, eyeTone: 40 });
+    fireEvent.change(screen.getByRole("slider", { name: "Eye color" }), {
+      target: { value: "40" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, eyeTone: 40 });
 
+    openCategory("expression");
     fireEvent.click(screen.getByRole("button", { name: "Expression: Grin" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, expression: "grin" });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, expression: "grin" });
 
+    openCategory("glasses");
     fireEvent.click(screen.getByRole("button", { name: "Glasses: Heart frames" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, glasses: "heart" });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, glasses: "heart" });
 
     openCategory("clothing");
     expect(screen.getByRole("tab", { name: "Outfit" })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("button", { name: /^Eyes: / })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Clothing: Vest Uniform" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, outfit: "vest" });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, outfit: "vest" });
 
     fireEvent.click(screen.getByRole("button", { name: "Clothing: Cozy Hoodie" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, outfit: "hoodie" });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, outfit: "hoodie" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Clothing: Denim Jacket, 100 points in the shop" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Clothing: Denim Jacket, 100 points in the shop" }),
+    );
     expect(onOpenWardrobeShop).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledTimes(13);
 
+    openCategory("flair");
     fireEvent.click(screen.getByRole("button", { name: "Flair: Gold Crown" }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_BARTENDER_LOOK, flair: "crown" });
+    expect(onChange).toHaveBeenLastCalledWith({ ...male, flair: "crown" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Flair: Disco Halo, 140 points in the shop" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Flair: Disco Halo, 140 points in the shop" }),
+    );
     expect(onOpenFlairShop).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledTimes(14);
 
     fireEvent.click(screen.getByRole("button", { name: "Open flair shop" }));
     expect(onOpenFlairShop).toHaveBeenCalledTimes(2);
 
+    openCategory("clothing");
     fireEvent.click(screen.getByRole("button", { name: "Open wardrobe shop" }));
     expect(onOpenWardrobeShop).toHaveBeenCalledTimes(2);
   });
 
-  it("shows basic tabs with grouped controls inside the sticky bartender preview", () => {
-    render(
-      <BartenderCreator
-        look={DEFAULT_BARTENDER_LOOK}
-        savedLook={DEFAULT_BARTENDER_LOOK}
-        bought={[]}
-        onChange={() => {}}
-        onSave={() => {}}
-        onOpenFlairShop={() => {}}
-        onOpenWardrobeShop={() => {}}
-      />,
-    );
-    const sticky = document.querySelector(".bartender-sticky");
-    const panel = () => document.querySelector(".bartender-category-panel");
-    expect(sticky?.querySelector(".bartender-stage")).toBeTruthy();
-    expect(sticky?.querySelector('[role="tablist"]')).toBeTruthy();
-    expect(sticky?.querySelectorAll('[role="tab"]')).toHaveLength(4);
-    expect(panel()?.getAttribute("data-group")).toBe("character");
-    expect(screen.getByRole("tab", { name: "Character" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("slider", { name: "Skin color" })).toBeTruthy();
-    expect(screen.getByRole("slider", { name: "Backdrop color" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Hair: / })).toBeNull();
-
-    fireEvent.click(screen.getByRole("tab", { name: "Hair" }));
-    expect(panel()?.getAttribute("data-group")).toBe("hair");
-    expect(screen.getByRole("tab", { name: "Hair" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getAllByRole("button", { name: /^Hair: / })).toHaveLength(
-      hairStylesFor("male").length,
-    );
-    expect(screen.getByRole("slider", { name: "Hair color" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Facial hair: / })).toHaveLength(
-      BARTENDER_FACIAL_HAIR.length,
-    );
-    expect(screen.queryByRole("button", { name: "Bartender: Male" })).toBeNull();
-
-    fireEvent.click(screen.getByRole("tab", { name: "Face" }));
-    expect(panel()?.getAttribute("data-group")).toBe("face");
-    expect(screen.getByRole("tab", { name: "Face" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getAllByRole("button", { name: /^Eyes: / })).toHaveLength(BARTENDER_EYE_STYLES.length);
-    expect(screen.getByRole("slider", { name: "Eye color" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Expression: / })).toHaveLength(
-      BARTENDER_EXPRESSIONS.length,
-    );
-    expect(screen.getAllByRole("button", { name: /^Glasses: / })).toHaveLength(BARTENDER_GLASSES.length);
-    expect(screen.queryByRole("button", { name: /^Hair: / })).toBeNull();
-
-    fireEvent.click(screen.getByRole("tab", { name: "Outfit" }));
-    expect(panel()?.getAttribute("data-group")).toBe("outfit");
-    expect(screen.getByRole("tab", { name: "Outfit" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getAllByRole("button", { name: /^Clothing: / })).toHaveLength(
-      BARTENDER_OUTFITS.length,
-    );
-    expect(screen.getAllByRole("button", { name: /^Flair: / })).toHaveLength(BARTENDER_FLAIR.length);
-    expect(screen.queryByRole("button", { name: /^Eyes: / })).toBeNull();
-    expect(document.querySelector(".bartender-stage .ba-badge")).toBeTruthy();
+  it("persists independent face controls, clamps invalid values and detects edits", () => {
+    const updated = {
+      ...male,
+      jaw: 75,
+      cheek: 26,
+      height: 57,
+      width: 65,
+      eyeGap: 43,
+      eyeSize: 71,
+      brow: 3,
+      nose: 2,
+      lips: 4,
+      freckles: 1,
+      blush: 33,
+    };
+    expect(sanitizeBartenderLook(updated)).toEqual(updated);
+    expect(sameBartenderLook(male, updated)).toBe(false);
+    expect(sanitizeBartenderLook({ ...updated, eyeGap: -22, nose: 8 })).toMatchObject({
+      eyeGap: 0,
+      nose: 4,
+    });
   });
-
-  it("shows the bartender with each option in every sideways selection", () => {
+  it("shows a bartender preview for each style and filters hair by name", () => {
     render(
       <BartenderCreator
-        look={DEFAULT_BARTENDER_LOOK}
-        savedLook={DEFAULT_BARTENDER_LOOK}
+        look={male}
+        savedLook={male}
         bought={["shop:outfit:hoodie", "shop:flair:crown"]}
         onChange={() => {}}
         onSave={() => {}}
@@ -560,52 +623,68 @@ describe("bartender creator", () => {
         .querySelector(".bartender-visual-preview .ba-badge")
         ?.getAttribute(attr);
 
-    expect(previewAvatar("Bartender: Female", "data-bartender-presentation")).toBe("female");
-    expect(previewAvatar("Bartender: Female", "data-bartender-hair")).toBe(defaultHairFor("female"));
-    expect(previewAvatar("Bartender: Male", "data-bartender-outfit")).toBe("tuxedo");
-    expect(previewAvatar("Face: Heart", "data-bartender-face")).toBe("heart");
-    expect(document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge")).toHaveLength(
-      BARTENDER_PRESENTATIONS.length + BARTENDER_FACES.length,
+    expect(screen.getByRole("button", { name: "Bartender: Male" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
+    expect(previewAvatar("Face: Heart", "data-bartender-face")).toBe("heart");
+    expect(
+      document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge"),
+    ).toHaveLength(BARTENDER_FACES.length + BARTENDER_EXPRESSIONS.length);
 
     openCategory("hair");
     for (const style of hairStylesFor("male")) {
       expect(previewAvatar(`Hair: ${style.name}`, "data-bartender-hair")).toBe(style.id);
     }
+    const search = screen.getByRole("searchbox", { name: "Search hairstyles" });
+    fireEvent.change(search, { target: { value: " CURLY " } });
+    expect(previewAvatar("Hair: Curly top", "data-bartender-hair")).toBe("curly-top");
+    expect(screen.queryByRole("button", { name: "Hair: Quiff" })).toBeNull();
+    fireEvent.change(search, { target: { value: "no such style" } });
+    expect(screen.getByText(/No matching hairstyles/)).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "" } });
+    openCategory("beard");
     expect(previewAvatar("Facial hair: Full beard", "data-bartender-facial-hair")).toBe("full");
-    expect(document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge")).toHaveLength(
-      hairStylesFor("male").length + BARTENDER_FACIAL_HAIR.length,
-    );
+    expect(
+      document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge"),
+    ).toHaveLength(BARTENDER_FACIAL_HAIR.length + hairStylesFor("male").length);
 
     openCategory("eyes");
     for (const style of BARTENDER_EYE_STYLES) {
       expect(previewAvatar(`Eyes: ${style.name}`, "data-bartender-eyes")).toBe(style.id);
     }
+    openCategory("expression");
     for (const option of BARTENDER_EXPRESSIONS) {
-      expect(previewAvatar(`Expression: ${option.name}`, "data-bartender-expression")).toBe(option.id);
+      expect(previewAvatar(`Expression: ${option.name}`, "data-bartender-expression")).toBe(
+        option.id,
+      );
     }
+    openCategory("glasses");
     for (const option of BARTENDER_GLASSES) {
       expect(previewAvatar(`Glasses: ${option.name}`, "data-bartender-glasses")).toBe(option.id);
     }
-    expect(document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge")).toHaveLength(
-      BARTENDER_EYE_STYLES.length + BARTENDER_EXPRESSIONS.length + BARTENDER_GLASSES.length,
-    );
+    expect(
+      document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge"),
+    ).toHaveLength(BARTENDER_EYE_STYLES.length + BARTENDER_GLASSES.length);
 
     openCategory("clothing");
     for (const outfit of BARTENDER_OUTFITS) {
       const label = `Clothing: ${outfit.name}${outfit.price === 0 || outfit.id === "hoodie" ? "" : `, ${outfit.price} points in the shop`}`;
       expect(previewAvatar(label, "data-bartender-outfit")).toBe(outfit.id);
     }
+    openCategory("flair");
     for (const flair of BARTENDER_FLAIR) {
       const label = `Flair: ${flair.name}${flair.price === 0 || flair.id === "crown" ? "" : `, ${flair.price} points in the shop`}`;
       expect(previewAvatar(label, "data-bartender-flair")).toBe(flair.id);
     }
-    expect(document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge")).toHaveLength(
-      BARTENDER_OUTFITS.length + BARTENDER_FLAIR.length,
-    );
-    expect(screen.getByRole("button", { name: "Clothing: Denim Jacket, 100 points in the shop" }).textContent).toContain(
-      "100 pts",
-    );
+    expect(
+      document.querySelectorAll(".bartender-visual-options .bartender-visual-preview .ba-badge"),
+    ).toHaveLength(BARTENDER_OUTFITS.length + BARTENDER_FLAIR.length);
+    openCategory("clothing");
+    expect(
+      screen.getByRole("button", { name: "Clothing: Denim Jacket, 100 points in the shop" })
+        .textContent,
+    ).toContain("100 pts");
   });
 
   it("resets every choice to the default bartender", () => {
@@ -613,12 +692,12 @@ describe("bartender creator", () => {
     render(
       <BartenderCreator
         look={{
-          ...DEFAULT_BARTENDER_LOOK,
+          ...male,
           presentation: "female",
           face: "diamond",
           skinTone: 88,
           backdropTone: 77,
-          hair: "curls",
+          hair: "voluminous-curls",
           hairTone: 90,
           eyes: "star",
           eyeTone: 95,
@@ -627,7 +706,7 @@ describe("bartender creator", () => {
           outfit: "hoodie",
           flair: "crown",
         }}
-        savedLook={DEFAULT_BARTENDER_LOOK}
+        savedLook={male}
         bought={["shop:outfit:hoodie", "shop:flair:crown"]}
         onChange={onChange}
         onSave={() => {}}
@@ -641,11 +720,11 @@ describe("bartender creator", () => {
 
   it("shows unsaved changes and lets the user save the draft", () => {
     const onSave = vi.fn();
-    const draft: BartenderLook = { ...DEFAULT_BARTENDER_LOOK, hair: "side-part", hairTone: 55 };
+    const draft: BartenderLook = { ...male, hair: "side-sweep", hairTone: 55 };
     const { rerender } = render(
       <BartenderCreator
         look={draft}
-        savedLook={DEFAULT_BARTENDER_LOOK}
+        savedLook={male}
         bought={[]}
         onChange={() => {}}
         onSave={onSave}
@@ -656,7 +735,7 @@ describe("bartender creator", () => {
     expect(screen.getByRole("status").textContent).toContain("Unsaved changes");
     const save = screen.getByRole("button", { name: "Save bartender" });
     expect(save).toHaveProperty("disabled", false);
-    expect(save.textContent).toBe("Save bartender");
+    expect(save.textContent).toBe("Save Character");
     fireEvent.click(save);
     expect(onSave).toHaveBeenCalledTimes(1);
 
@@ -682,8 +761,8 @@ describe("bartender creator", () => {
     const onChange = vi.fn();
     render(
       <BartenderCreator
-        look={{ ...DEFAULT_BARTENDER_LOOK, outfit: "hoodie" }}
-        savedLook={{ ...DEFAULT_BARTENDER_LOOK, outfit: "hoodie" }}
+        look={{ ...male, outfit: "hoodie" }}
+        savedLook={{ ...male, outfit: "hoodie" }}
         bought={["shop:outfit:hoodie"]}
         onChange={onChange}
         onSave={() => {}}
@@ -693,7 +772,7 @@ describe("bartender creator", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Bartender: Female" }));
     expect(onChange).toHaveBeenLastCalledWith({
-      ...DEFAULT_BARTENDER_LOOK,
+      ...male,
       presentation: "female",
       outfit: "hoodie",
       hair: defaultHairFor("female"),
@@ -704,8 +783,8 @@ describe("bartender creator", () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <BartenderCreator
-        look={DEFAULT_BARTENDER_LOOK}
-        savedLook={DEFAULT_BARTENDER_LOOK}
+        look={male}
+        savedLook={male}
         bought={[]}
         onChange={onChange}
         onSave={() => {}}
@@ -718,21 +797,21 @@ describe("bartender creator", () => {
       hairStylesFor("male").length,
     );
     expect(screen.queryByRole("button", { name: "Hair: Voluminous curls" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Hair: Classic crop" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hair: Classic side part" })).toBeTruthy();
 
     openCategory("presentation");
     fireEvent.click(screen.getByRole("button", { name: "Bartender: Female" }));
     expect(onChange).toHaveBeenLastCalledWith({
-      ...DEFAULT_BARTENDER_LOOK,
+      ...male,
       presentation: "female",
-      outfit: "vest",
+      outfit: "tuxedo",
       hair: defaultHairFor("female"),
     });
 
     const femaleLook: BartenderLook = {
-      ...DEFAULT_BARTENDER_LOOK,
+      ...male,
       presentation: "female",
-      outfit: "vest",
+      outfit: "tuxedo",
       hair: defaultHairFor("female"),
     };
     rerender(
@@ -751,15 +830,16 @@ describe("bartender creator", () => {
       hairStylesFor("female").length,
     );
     expect(screen.getByRole("button", { name: "Hair: Voluminous curls" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Hair: Classic crop" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hair: Classic side part" })).toBeNull();
 
     openCategory("presentation");
     fireEvent.click(screen.getByRole("button", { name: "Bartender: Male" }));
     expect(onChange).toHaveBeenLastCalledWith({
-      ...DEFAULT_BARTENDER_LOOK,
+      ...male,
       presentation: "male",
       outfit: "tuxedo",
       hair: defaultHairFor("male"),
+      hairTone: 36,
     });
   });
 
@@ -768,15 +848,21 @@ describe("bartender creator", () => {
     const paidFlair = BARTENDER_FLAIR.filter((flair) => flair.price > 0);
     expect(shopFlair).toHaveLength(paidFlair.length);
     for (const flair of paidFlair) {
-      expect(shopFlair.find((item) => item.id === `shop:flair:${flair.id}`)?.price).toBe(flair.price);
+      expect(shopFlair.find((item) => item.id === `shop:flair:${flair.id}`)?.price).toBe(
+        flair.price,
+      );
     }
 
     const shopOutfits = SHOP_ITEMS.filter((item) => item.kind === "outfit");
     const paidOutfits = BARTENDER_OUTFITS.filter((outfit) => outfit.price > 0);
     expect(shopOutfits).toHaveLength(paidOutfits.length);
     for (const outfit of paidOutfits) {
-      expect(shopOutfits.find((item) => item.id === `shop:outfit:${outfit.id}`)?.price).toBe(outfit.price);
+      expect(shopOutfits.find((item) => item.id === `shop:outfit:${outfit.id}`)?.price).toBe(
+        outfit.price,
+      );
     }
-    expect(shopOutfits.some((item) => item.refId === "tuxedo" || item.refId === "vest")).toBe(false);
+    expect(shopOutfits.some((item) => item.refId === "tuxedo" || item.refId === "vest")).toBe(
+      false,
+    );
   });
 });

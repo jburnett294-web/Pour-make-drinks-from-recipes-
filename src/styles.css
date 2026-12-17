@@ -5520,3 +5520,287 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   .bartender-plain-option .bartender-visual-preview .pf-badge,
   .bartender-plain-option .bartender-visual-preview svg { width: 82px; height: 82px; }
 }
+
+/* Portrait tiles use the whole card for the illustration. */
+.bartender-row .bartender-visual-options > .bartender-visual-option:has([data-bartender-frame="bust"]) {
+  width: clamp(88px, 24vw, 112px);
+  aspect-ratio: 1;
+  height: auto;
+  min-height: 0;
+  position: relative;
+  padding: 0;
+  border-radius: 20%;
+  border-color: #345669;
+  background: radial-gradient(ellipse at center, #203b4a, #0e1e2b);
+}
+.bartender-row .bartender-visual-options > .bartender-visual-option.active:has([data-bartender-frame="bust"]) {
+  border-color: #50efd0;
+  background: radial-gradient(ellipse at center, #155253, #092a36);
+  box-shadow: 0 0 10px #34eccd70, inset 0 0 12px #34eccd30;
+}
+.bartender-row .bartender-visual-option:has([data-bartender-frame="bust"]) .bartender-visual-name {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.bartender-row .bartender-visual-option:has([data-bartender-frame="bust"]) .bartender-visual-preview,
+.bartender-row .bartender-visual-option .bartender-visual-preview svg[data-bartender-frame="bust"] {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.bartender-row .bartender-visual-option.active:has([data-bartender-frame="bust"])::after {
+  top: 2%; right: 2%; border: none; background: #50efd0;
+}
+
+/* Pour portrait studio */
+.ps.bartender-studio {
+ --card:#08293c;--primary:#37e6d9;--primary-foreground:#04202d;--border:#215069;--muted-foreground:#a4c4d5;--foreground:#f1faff;
+ container-type:inline-size;
+ display:grid;grid-template-columns:minmax(0,27fr) minmax(0,73fr);
+ grid-template-areas:"header header" "portrait editor" "footer footer";
+ background:radial-gradient(at 30% 20%,#0b364a,#031b2b);padding:12px;gap:12px;
+ color:#f1faff;line-height:1.3;min-width:0;width:100%;font:500 15px/1.35 "Segoe UI",sans-serif;
+}
+.ps * {box-sizing:border-box}
+.ps header,.ps footer,.ps .ps-gender,.ps label,.ps .bartender-row-head {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-direction:row}
+.ps header {grid-area:header;padding:0 0 10px;border-bottom:1px solid var(--border)}
+.ps h2,.ps h3,.ps p {margin:0;color:inherit}
+.ps h2 {font-size:21px;margin-right:auto}
+.ps h3,.ps .bartender-row-head h3 {font-size:18px;font-weight:650}
+.ps button:not(.bartender-option),.ps select {border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:6px 14px;font-weight:600;font-size:14px;color:#effaff;background:#062438;border:1px solid #30627a;cursor:pointer}
+.ps button:hover {filter:brightness(1.2)}
+.ps button.ps-save {background:#35ddd2;color:#011d29;border:0}
+.ps aside {grid-area:portrait;min-width:0;align-self:start;position:sticky;top:8px;display:grid;gap:10px}
+.ps .ps-stage,.ps-info,.ps .bartender-tabs,.ps .bartender-category-panel,.ps-detail,.ps-options,.ps footer {border-radius:20px;border:1px solid #20536d;background:linear-gradient(120deg,#082f46,#052436);padding:16px;min-width:0}
+.ps .ps-stage {padding:10px 3px 0;overflow:hidden;background:radial-gradient(#135071,#072c42)}
+.ps .ps-stage .pf-badge {display:block;width:100%;height:auto;border-radius:0}
+.ps .ps-gender {margin:15px 0;gap:5px}
+.ps .ps-gender button {flex:1;padding:6px 3px}
+.ps-info p {font-size:13px;color:#bdd7e5}
+.ps-editor {grid-area:editor;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ps .bartender-tabs,.ps .ps-features,.ps .ps-swatches {display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#267486 transparent;padding:6px;flex-wrap:nowrap}
+.ps .bartender-tabs button {flex:1 0 auto;flex-direction:column;border:1px solid transparent;background:#052337;min-height:78px;padding:6px;font-size:clamp(12px,1.2cqw,16px)}
+.ps button[aria-pressed=true]:not(.bartender-option),.ps .bartender-tabs button[aria-selected=true] {background-color:#104958;border-color:#56fff1;box-shadow:inset 0 0 12px #23ebd960,0 0 8px #2bf5e3a3}
+.ps .bartender-row {display:grid;grid-template-columns:minmax(0,1fr);padding:0;gap:8px;border:0;min-width:0}
+.ps .bartender-row+.bartender-row {margin-top:12px}
+.ps .bartender-row-head span {color:#94c9db}
+.ps .bartender-row .bartender-visual-options {display:flex;flex-wrap:nowrap;overflow-x:auto;padding:6px;gap:10px}
+.ps .bartender-row .bartender-visual-options > .bartender-visual-option:has([data-bartender-frame=bust]) {flex:0 0 clamp(76px,8.1cqw,112px);width:clamp(76px,8.1cqw,112px);background:transparent;border-color:transparent}
+.ps .bartender-row .bartender-visual-options > .bartender-visual-option.active:has([data-bartender-frame=bust]) {border-color:#50f3e4;background:#0e5666}
+.ps .bartender-row .bartender-visual-option .bartender-visual-preview svg[data-bartender-frame=bust],.ps .ps-features svg {border-radius:50%;background:linear-gradient(#90cef7,#bde4ff)}
+.ps .ps-swatches {gap:clamp(8px,1.35cqw,23px)}
+.ps .ps-swatches button {position:relative;flex:none;width:clamp(33px,4cqw,56px);aspect-ratio:1;min-height:0;padding:0;border:2px solid #051320;border-radius:50%}
+.ps .ps-swatches button[aria-pressed=true] {outline:2px solid #49fdef;outline-offset:2px}
+.ps .ps-swatches button[aria-pressed=true]::after {content:"✓";position:absolute;right:-5px;top:-4px;width:19px;line-height:19px;border-radius:50%;background:#39e2d3;color:#022d34}
+.ps .ps-features button {flex-direction:column;padding:9px}
+.ps .bartender-slider-info {display:none}
+.ps-bottom {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;flex:1}
+.ps label {min-height:37px;font-size:14px}
+.ps .ps-range {display:grid;grid-template-columns:92px minmax(0,1fr) 42px}
+.ps .ps-range span {text-align:right}
+.ps input[type=range] {min-width:0;width:100%;accent-color:#32e2d5;cursor:pointer}
+.ps input[type=checkbox] {appearance:none;background:#1c485e;width:41px;height:22px;border-radius:20px;padding:3px;cursor:pointer}
+.ps input[type=checkbox]::before {content:"";display:block;background:#fff;width:16px;height:16px;border-radius:50%}
+.ps input[type=checkbox]:checked {background:#1ed2c7}
+.ps input[type=checkbox]:checked::before {transform:translateX(19px)}
+.ps-options h3,.ps-detail h3 {margin-bottom:9px}
+.ps-options select {min-width:0;max-width:55%;padding:4px}
+.ps .ps-options button {margin-top:12px;width:100%;padding:7px}
+.ps footer {grid-area:footer;padding:9px 14px}
+.ps footer button:last-child {border-color:#24c4bd;background:#0f515f}
+@container(max-width:870px){
+ .ps .ps-bottom{grid-template-columns:1fr}
+ .ps .ps-info {padding:9px}
+ .ps .ps-gender{flex-wrap:wrap}
+}
+@container(max-width:650px){
+ .ps header,.ps aside,.ps .ps-editor,.ps footer{grid-column:1/-1;grid-row:auto}
+ .ps aside{position:static;grid-template-columns:1fr 1fr;align-items:center}
+ .ps .ps-stage{max-width:205px;justify-self:center}
+ .ps header{gap:5px}
+ .ps header h2{font-size:15px}
+ .ps header button:not(.bartender-option){font-size:12px;padding:5px 8px}
+ .ps header svg{display:none}
+ .ps .bartender-tabs button{min-height:61px}
+ .ps .bartender-category-panel,.ps .ps-detail,.ps .ps-options{padding:10px}
+ .ps .ps-info h3,.ps .bartender-row-head h3{font-size:15px}
+ .ps .ps-info p{font-size:12px}
+ .ps .ps-gender{margin:8px 0}
+}
+
+.ps.bartender-studio{grid-template-rows:auto auto auto}
+@container(max-width:650px){.ps aside{position:sticky;top:0;z-index:3;background:#062437;border-radius:16px}.ps .ps-stage{max-width:clamp(130px,45cqw,174px)} }
+@media(max-height:560px){.ps aside{position:static}}
+
+/* Compact controls and close-ups for the four studio tabs. */
+.ps.bartender-studio{
+  grid-template-columns:minmax(0,32fr) minmax(0,68fr);
+  grid-template-areas:"header header" "portrait editor";
+  grid-template-rows:auto auto;
+  padding:clamp(8px,1.2vw,16px);
+  gap:12px;
+}
+.ps header {padding:0 2px 12px;color:#f1fcff}
+.ps .ps-stage{padding:3.1% 3% 0;background:radial-gradient(ellipse at 50% 40%,#175578,#092f47 76%);border-radius:18px}
+.ps aside{gap:8px}
+.ps .ps-info{display:grid;gap:9px;padding:12px;grid-template-columns:1fr 1fr;align-items:center}
+.ps .ps-info h3{font-size:15px;grid-column:1;grid-row:1}
+.ps .ps-info p{grid-column:2;grid-row:1;text-align:right;font-size:12px;color:#77eadb}
+.ps .ps-gender{grid-column:1/-1;margin:0}
+.ps .ps-info button:not(.bartender-option){font-size:13px;padding:6px;border-radius:10px;min-height:36px;white-space:nowrap}
+.ps .ps-random svg{width:14px}
+.ps .bartender-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;gap:5px;border-radius:17px}
+.ps .bartender-tabs button:not(.bartender-option){min-height:46px;min-width:0;flex-direction:row;padding:4px;border-radius:12px;font-size:15px;color:#bfd8e5}
+.ps .bartender-tabs button[aria-selected=true]{color:#eaffff;border-color:#42e6d7;background:#0a474f;box-shadow:0 0 7px #24d3c637,inset 0 0 10px #20dacc33}
+.ps .bartender-category-panel{padding:14px}
+.ps .bartender-row-head{min-height:25px;gap:8px}
+.ps .bartender-row-head h3 {font-size:16px;font-weight:600;letter-spacing:0}
+.ps .bartender-row-head span{margin-left:auto;color:#88e8db;font-weight:500;font-size:13px}
+.ps-scroll{display:flex;gap:5px;margin-left:auto}
+.ps .bartender-row-head span+.ps-scroll{margin-left:2px}
+.ps .ps-scroll button:not(.bartender-option){padding:0;min-width:29px;min-height:29px;color:#b9dbe7;border-radius:50%}
+.ps .bartender-row .bartender-visual-options,.ps .ps-features,.ps .ps-swatches{gap:8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.ps .bartender-row .bartender-visual-options::-webkit-scrollbar,.ps .ps-features::-webkit-scrollbar,.ps .ps-swatches::-webkit-scrollbar{display:none}
+.ps .bartender-row .bartender-visual-options > .bartender-visual-option:has([data-bartender-frame=bust]){
+  flex-basis:clamp(78px,8.4cqw,108px);width:clamp(78px,8.4cqw,108px);border-radius:18px;
+  padding:1px;scroll-snap-align:start;
+}
+.ps .bartender-row .bartender-visual-option .bartender-visual-preview:has(svg[data-bartender-frame=bust]){border-radius:15px;overflow:hidden}
+.ps .bartender-row .bartender-visual-option .bartender-visual-preview svg[data-bartender-frame=bust] {border-radius:12px;background:radial-gradient(circle at 50% 50%,#296282,#0d344d)}
+.ps [data-row=face] .bartender-visual-option .bartender-visual-preview svg[data-bartender-frame=bust]{background:linear-gradient(#8dc8eb,#c2e4ff);border-radius:50%}
+.ps [data-row=eyes] svg[data-bartender-frame=bust]{transform:scale(1.55);transform-origin:center 51%}
+.ps [data-row=expression] svg[data-bartender-frame=bust]{transform:scale(1.23);transform-origin:center 61%}
+.ps [data-row=facial-hair] svg[data-bartender-frame=bust]{transform:scale(1.19);transform-origin:center 78%}
+.ps .ps-swatches button{width:clamp(29px,3.55cqw,46px)}
+.ps .ps-swatches{gap:clamp(9px,1.15cqw,18px);padding:7px}
+.ps .ps-features button:not(.bartender-option){padding:6px;gap:5px;font-size:12px;min-width:78px}
+.ps .ps-features .pf-badge{width:clamp(62px,6.4cqw,85px);height:auto}
+.ps .bartender-row{gap:4px}
+.ps .bartender-row+.bartender-row,.ps-measure+.bartender-row{margin-top:12px}
+.ps .bartender-row-body{gap:4px}
+.ps .ps-more,.ps [data-row=backdrop-color]{border:1px solid #24536a;background:#07273a;border-radius:14px;padding:10px 14px;min-width:0}
+.ps .bartender-category-panel .ps-more{margin-top:12px}
+.ps .ps-more summary{cursor:pointer;color:#c8e5f1;font-size:14px;font-weight:600;min-height:24px;line-height:24px}
+.ps .ps-more[open] summary{margin-bottom:7px}
+.ps .ps-toggles,.ps .ps-measure{display:grid;gap:4px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+.ps .ps-measure {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin:7px 0}
+.ps .ps-measure label{font-size:13px}
+.ps .ps-range {grid-template-columns:78px minmax(0,1fr) 36px}
+.ps .bartender-flair-note{margin:0}
+.ps .bartender-flair-note .profile-shop-link{padding:2px 0;font-size:13px;min-height:26px;background:none;color:#6bece2;border:none}
+.ps [data-row=backdrop-color]{order:1;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.ps [data-row=backdrop-color] h3{font-size:14px;color:#c8e5f1}
+.ps .ps-export{order:2}
+.ps .bartender-slider-input{height:17px}
+@container(max-width:870px){
+.ps .ps-info{grid-template-columns:1fr}
+.ps .ps-info p{grid-column:1;grid-row:auto;text-align:center}
+.ps .ps-info h3{display:none}
+.ps .bartender-tabs button:not(.bartender-option){font-size:13px}
+}
+@container(max-width:650px){
+.ps header,.ps aside,.ps .ps-editor {grid-column:1/-1;grid-row:auto}
+.ps .ps-stage{max-width:205px;justify-self:stretch}
+.ps aside{grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:6px;padding:0;background:#07283b;position:sticky;top:0;z-index:4}
+.ps .ps-info{padding:5px 6px;gap:6px;border:0;background:none}
+.ps .ps-info p{font-size:11px}
+.ps .ps-info button:not(.bartender-option){font-size:12px;min-height:32px;padding:4px}
+.ps .ps-info .ps-gender{gap:4px;flex-wrap:nowrap}
+.ps .ps-info .ps-gender button{min-width:0}
+.ps header h2{font-size:16px}
+.ps header button:not(.bartender-option){min-height:32px}
+.ps .bartender-tabs{gap:3px;padding:4px}
+.ps .bartender-tabs button:not(.bartender-option){min-height:49px;flex-direction:column;font-size:12px;gap:2px}
+.ps .bartender-tabs svg{width:18px;height:18px}
+.ps .bartender-category-panel{padding:10px;border-radius:14px}
+.ps .bartender-row .bartender-visual-options{gap:6px;padding:4px}
+.ps .bartender-row-head span{font-size:12px;white-space:nowrap}
+.ps .bartender-row-head h3{font-size:14px;flex-shrink:0}
+.ps .bartender-row+.bartender-row{margin-top:9px}
+.ps .ps-scroll button:not(.bartender-option){min-width:28px;min-height:28px}
+}
+@container(max-width:330px){
+.ps .ps-info .ps-gender{flex-wrap:wrap}
+.ps .ps-info .ps-gender button{font-size:11px}
+.ps .ps-random svg{display:none}
+.ps header h2{font-size:13px}
+.ps header button:not(.bartender-option){padding:4px;font-size:11px}
+.ps .ps-info button:not(.bartender-option){min-height:28px;font-size:11px}
+}
+@media(max-height:580px){.ps aside{position:static}}
+
+.ps .ps-stage {position:relative}
+.ps .ps-stage .ps-expand:not(.bartender-option){position:absolute;inset:0;justify-content:flex-end;align-items:flex-start;padding:5px;width:100%;height:100%;border:none;background:none;cursor:zoom-in;filter:none}
+.ps .ps-expand svg{width:27px;height:27px;border-radius:9px;padding:5px;color:white;background:#052436be}
+.ps .ps-zoom{margin:auto;position:fixed;inset:0;overflow:hidden;max-width:none;max-height:none;width:min(96vw,71dvh,880px);color:white;border:1px solid #285974;border-radius:20px;background:radial-gradient(#135071,#072c42);padding:min(2vw,1.8dvh) min(2vw,1.8dvh) 0;cursor:zoom-out}
+.ps .ps-zoom::backdrop{background:#00101be8}
+.ps .ps-zoom .pf-badge{display:block;border-radius:0;width:100%;height:auto}
+.ps .ps-zoom button:not(.bartender-option){position:absolute;right:7px;top:7px;width:38px;padding:0;border-radius:50%}
+.ps .ps-info .ps-random{grid-row:3;grid-column:1/-1}
+@container(max-width:870px){
+.ps .ps-info p{grid-row:3}
+.ps .ps-info .ps-random{grid-row:2}
+}
+
+/* Portrait grid for comparing cuts on the current bartender. */
+.ps [data-row=hair] .bartender-row-head h3 { display:flex; align-items:center; gap:5px; white-space:nowrap }
+.ps [data-row=hair] .ps-hair-search {
+  display:flex; gap:6px; min-width:0; width:min(45%,242px); min-height:34px;
+  padding:2px 10px; border:1px solid #26617b; border-radius:20px;
+  background:#041f30; color:#d2edff;
+}
+.ps .ps-hair-search:focus-within { outline:2px solid #44efe1; outline-offset:1px }
+.ps .ps-hair-search svg { flex:none }
+.ps .ps-hair-search input {
+  flex:1; min-width:0; width:100%; padding:0; border:none; outline:none; font:inherit;
+  font-size:14px; color:white; background:transparent; color-scheme:dark;
+}
+.ps .ps-hair-search input::placeholder { color:#a0bfcf; opacity:1 }
+.ps .bartender-row[data-row=hair] .bartender-visual-options {
+  --columns:8;
+  display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+  align-items:stretch; gap:10px; overflow:visible; padding:4px 0; margin:0;
+}
+.ps [data-row=hair] .bartender-visual-options p { grid-column:1/-1; padding:14px 0; color:#bbddec }
+.ps .bartender-row[data-row=hair] .bartender-visual-options > .bartender-visual-option:has([data-bartender-frame=bust]) {
+  display:flex; flex-direction:column; justify-content:flex-start; align-items:center;
+  width:100%; min-width:0; aspect-ratio:auto; padding:2px; overflow:visible;
+  border:1px solid #216380; border-radius:15px;
+  background:linear-gradient(145deg,#0b3951,#041d2d);
+}
+.ps .bartender-row[data-row=hair] .bartender-visual-option .bartender-visual-preview:has(svg[data-bartender-frame=bust]) {
+  aspect-ratio:1; height:auto; width:100%; flex:none; border-radius:12px;
+}
+.ps .bartender-row[data-row=hair] .bartender-visual-option .bartender-visual-preview svg[data-bartender-frame=bust] {
+  display:block; width:100%; height:100%; border-radius:0;
+  background:radial-gradient(circle at 50% 51%,#c1e7ff,#8acbf6 65%,transparent 66%);
+}
+.ps .bartender-row[data-row=hair] .bartender-visual-option:has([data-bartender-frame=bust]) .bartender-visual-name {
+  position:static; clip-path:none; padding:3px 0; min-height:0; height:auto; flex:1;
+  white-space:normal; text-wrap:balance; overflow-wrap:anywhere; font-size:clamp(11px,1.1cqw,14px); color:#f4fbff;
+}
+.ps .bartender-row[data-row=hair] .bartender-visual-options > .bartender-visual-option:hover { border-color:#5edecf }
+.ps .bartender-row[data-row=hair] .bartender-visual-options > .bartender-visual-option.active:has([data-bartender-frame=bust]) {
+  border-color:#92ffff; background:#0b4956; box-shadow:0 0 0 1px #38f9ed,0 0 12px #06dacf88,inset 0 0 12px #01eee45c;
+}
+.ps .bartender-row[data-row=hair] .bartender-visual-option.active:has([data-bartender-frame=bust])::after {
+  top:-4px; right:-4px; background:#26f1e5; color:#003540; width:20px; height:20px; font-size:14px;
+}
+@container (max-width:960px) {
+  .ps .bartender-row[data-row=hair] .bartender-visual-options { --columns:6; gap:7px }
+}
+@container (max-width:780px) {
+  .ps .bartender-row[data-row=hair] .bartender-visual-options { --columns:4 }
+}
+@container (max-width:480px) {
+  .ps [data-row=hair] .bartender-row-head { gap:5px; flex-wrap:wrap }
+  .ps [data-row=hair] .ps-hair-search { padding:2px 7px; gap:4px; width:46%; }
+  .ps .ps-hair-search input { font-size:12px }
+  .ps .bartender-row[data-row=hair] .bartender-visual-options { gap:6px }
+}
+@container (max-width:345px) {
+  .ps .bartender-row[data-row=hair] .bartender-visual-options { --columns:3 }
+  .ps [data-row=hair] .ps-hair-search { width:100% }
+}
