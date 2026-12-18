@@ -43,7 +43,7 @@ const round = (n: number) => Math.round(n * 10) / 10;
 
 // Quadratic segments taper to a point at either end. Offsetting across the
 // curve (instead of along a fixed axis) keeps parallel highlights on the lock.
-function stroke(curve: LockGuide, center: number, length: number, offset: number, width: number) {
+export function stroke(curve: LockGuide, center: number, length: number, offset: number, width: number) {
   const lo = Math.max(0, center - length / 2),
     hi = Math.min(1, center + length / 2);
   const n = length > 0.6 ? 4 : length > 0.27 ? 2 : 1;
@@ -77,7 +77,7 @@ function stroke(curve: LockGuide, center: number, length: number, offset: number
 }
 
 // Short, broken patches cross several parallel hairs at the high point of a lock.
-function reflection(curve: LockGuide, t: number, side: number, w: number) {
+export function reflection(curve: LockGuide, t: number, side: number, w: number) {
   const { x, y, nx, ny } = sample(curve, t);
   const points = [
     [0.45, 0],

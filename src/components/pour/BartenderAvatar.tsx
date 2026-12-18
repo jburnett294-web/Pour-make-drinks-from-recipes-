@@ -7,6 +7,7 @@ import {
   flairById,
   hairColorFor,
   loadBartenderLook,
+  originalHairTone,
   outfitById,
   skinColorFor,
   type BartenderLook,
@@ -71,7 +72,22 @@ export function BartenderAvatar({
   const frame: BartenderFrame = variant ?? (plain ? "bust" : "badge");
   const skin = skinColorFor(current);
   const backdrop = backdropColorFor(current);
-  const hairTones = hairPalette(hairColorFor(current));
+  const hairColor = hairColorFor(current);
+  const hairTones = hairPalette(hairColor);
+  // Same reflected-light colors the hair uses, so facial hair matches dyed tones.
+  const nativeHair = current.hairTone === originalHairTone(current.hair);
+  const hairPaint = {
+    glow: nativeHair
+      ? current.hair === "beach-waves"
+        ? "#ffe4b3"
+        : "#cd8654"
+      : mixHex(hairColor, "#ffdeb9", 0.47),
+    honey: nativeHair
+      ? current.hair === "beach-waves"
+        ? "#fff3c9"
+        : "#ffba83"
+      : mixHex(hairColor, "#ffedcf", 0.67),
+  };
   const eyeColor = eyeColorFor(current);
   const outfit = outfitById(current.outfit);
   const flair = flairById(current.flair);
@@ -108,17 +124,7 @@ export function BartenderAvatar({
       <StudioFace look={current} turned={turned} />
       {facialHair !== "none" && (
         <g transform={turned ? "translate(68.5 0) scale(.8 1) translate(-60 0)" : undefined}>
-          <g
-            transform={
-              ["handlebar", "walrus", "pencil"].includes(facialHair)
-                ? "translate(60 72) scale(.8 .58) translate(-60 -68)"
-                : facialHair === "moustache"
-                  ? "translate(60 72.5) scale(.87 .58) translate(-60 -72.6)"
-                  : undefined
-            }
-          >
-            <FacialHairFront style={facialHair} hair={hairTones} />
-          </g>
+          <FacialHairFront style={facialHair} hair={hairTones} paint={hairPaint} />
         </g>
       )}
       {turned &&
@@ -161,7 +167,7 @@ export function BartenderAvatar({
       data-bartender-backdrop-color={backdrop}
       data-bartender-hair={current.hair}
       data-bartender-hair-tone={current.hairTone}
-      data-bartender-hair-color={hairColorFor(current)}
+      data-bartender-hair-color={hairColor}
       data-bartender-eyes={current.eyes}
       data-bartender-eye-tone={current.eyeTone}
       data-bartender-eye-color={eyeColor}
