@@ -84,8 +84,13 @@ const strands: Partial<Record<BartenderLook["hair"], string>> = {
   "braided-crown": "M37 46 C40 57 27 65 32 73Q42 85 34 94 Q37 86 30 79C21 70 36 60 37 46Z",
   "high-ponytail": "M37.5 44 C41 67 28 74 36 91Q26 85 31.7 69Q37 57 34 51Z",
   "elegant-updo": "M33 47 C38 56 26 68 35 78Q39 84 34 93Q36 86 30 80C21 67 34 61 30 50Z",
-  "man-bun": "M32 42Q23 65 31 75Q29 65 32 62Z",
   "side-braid": "M34 53C34 64 28 77 34 82C20 74 35 56 32 51Z",
+};
+
+// Side hair that tucks behind the ear: it sits in the back layer, under the face,
+// so the ear is drawn in front of it.
+const tucked: Partial<Record<BartenderLook["hair"], string>> = {
+  "man-bun": "M32 42Q23 65 31 75Q29 65 32 62Z",
 };
 
 // Hand-inked on the 314-unit reference sheet. Each lock has its own
@@ -386,6 +391,7 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
     kind === "cascade" ? around + " translate(60 0) scale(.51852) translate(-160 -33.82)" : around;
   const palette = hairPigments(look);
   const { base, shade, deep, satin, tip } = palette;
+  const sideLock = tucked[cut];
   if (back)
     return (
       <g data-hair-layer="back" transform={around}>
@@ -412,6 +418,17 @@ export function Salon({ look, back }: { look: BartenderLook; back: boolean }) {
             </g>
           ))}
         {kind === "drape" && <Underside palette={palette} straight={cut === "sleek-straight"} />}
+        {sideLock &&
+          [0, 1].map((i) => (
+            <path
+              key={i}
+              transform={i ? "translate(120 0) scale(-1 1)" : undefined}
+              d={sideLock}
+              fill={base}
+              stroke={ink}
+              strokeWidth="1.34"
+            />
+          ))}
       </g>
     );
   const anchor = top > 50 ? 37 : top >= 45 ? 34 : 33;
