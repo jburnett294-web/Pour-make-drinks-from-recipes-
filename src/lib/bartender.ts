@@ -357,7 +357,7 @@ const ORIGINAL_TONES: Record<HairStyleId, number> = {
   "taper-fade": 6,
   "wavy-fringe": 3,
   "long-waves": 11,
-  "curly-cascade": 8,
+  "curly-cascade": 3,
   "sleek-straight": 3,
   "messy-bun": 13,
   "high-ponytail": 10,

@@ -434,6 +434,77 @@ describe("bartender avatar", () => {
     expect(container.querySelectorAll("path, circle, ellipse, rect").length).toBeGreaterThan(10);
   });
 
+  it("keeps the same facial drawing through all 32 hairstyle choices and tint changes", () => {
+    const { container, rerender } = render(<BartenderAvatar look={DEFAULT_BARTENDER_LOOK} />);
+    function geometry(selector: string) {
+      const nodes = Array.from(
+        container.querySelectorAll(selector + " :is(path,g,ellipse,circle)"),
+      );
+      expect(nodes.length).toBeGreaterThan(0);
+      return nodes.map((n) =>
+        ["d", "transform", "cx", "cy", "r", "rx", "ry"].map((k) => n.getAttribute(k)),
+      );
+    }
+    expect(BARTENDER_HAIR_STYLES).toHaveLength(32);
+    for (const presentation of ["male", "female"] as const) {
+      const look = {
+        ...DEFAULT_BARTENDER_LOOK,
+        presentation,
+        face: "soft" as const,
+        eyeGap: 43,
+        eyeSize: 65,
+        cheek: 71,
+        jaw: 27,
+      };
+      rerender(<BartenderAvatar look={look} />);
+      const face = geometry('[data-feature="face"]');
+      for (const hair of hairStylesFor(presentation)) {
+        rerender(<BartenderAvatar look={{ ...look, hair: hair.id }} variant="portrait" />);
+        expect(geometry('[data-feature="face"]'), hair.id).toEqual(face);
+        const strokes = geometry('[data-hair-layer="front"]');
+        rerender(
+          <BartenderAvatar
+            look={{ ...look, hair: hair.id, hairTone: 85, eyeTone: 68, skinTone: 89 }}
+            variant="badge"
+          />,
+        );
+        expect(geometry('[data-feature="face"]'), hair.id).toEqual(face);
+        expect(geometry('[data-hair-layer="front"]'), hair.id).toEqual(strokes);
+        expect(container.querySelectorAll(".ba-eye-shine")).toHaveLength(4);
+      }
+    }
+  });
+
+  it("fits the beard to the jaw and the moustache to the expression, using the selected dye", () => {
+    const male = { ...DEFAULT_BARTENDER_LOOK, facialHair: "full" as const, hairTone: 81 };
+    const { container, rerender } = render(<BartenderAvatar look={male} />);
+    const contour = (part: number) =>
+      container.querySelectorAll("[data-beard] clipPath path")[part]?.getAttribute("d");
+    const beard = contour(0);
+    const moustache = contour(1);
+    expect(beard).toBeTruthy();
+    expect(moustache).toBeTruthy();
+    const pigment = () =>
+      container
+        .querySelector("[data-beard] linearGradient stop:nth-child(2)")
+        ?.getAttribute("stop-color");
+    const dye = pigment();
+    expect(dye).toBeTruthy();
+    expect(
+      container
+        .querySelector("[data-hair-layer=front] linearGradient stop:nth-child(2)")
+        ?.getAttribute("stop-color"),
+    ).toBe(dye);
+    rerender(<BartenderAvatar look={{ ...male, width: 100, jaw: 100 }} />);
+    expect(contour(0)).not.toBe(beard);
+    expect(contour(1)).toBe(moustache);
+    rerender(<BartenderAvatar look={{ ...male, expression: "laugh", hairTone: 35 }} />);
+    expect(contour(1)).not.toBe(moustache);
+    expect(pigment()).not.toBe(dye);
+    rerender(<BartenderAvatar look={{ ...male, presentation: "female" }} />);
+    expect(container.querySelector("[data-beard]")).toBeNull();
+  });
+
   it("uses the slider backdrop color and draws every face, hair, eye, glasses and facial hair type", () => {
     const { container, rerender } = render(
       <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, backdropTone: 55, outfit: "tuxedo" }} />,
@@ -463,6 +534,11 @@ describe("bartender avatar", () => {
       const paths = container.querySelectorAll("[data-hair-layer] path");
       expect(container.querySelectorAll("[data-hair-layer]")).toHaveLength(2);
       expect(paths.length).toBeGreaterThanOrEqual(10);
+      expect(container.querySelector('[data-feature="face"] [data-feature="eyes"]')).toBeTruthy();
+      expect(container.querySelector('[data-feature="face"] [data-feature="mouth"]')).toBeTruthy();
+      expect(Array.from(paths).some((p) => /undefined|NaN/.test(p.getAttribute("d") ?? ""))).toBe(
+        false,
+      );
       expect(container.querySelector("[data-hair-layer] image")).toBeNull();
       expect(container.querySelector("[data-hair-layer=front]")).toHaveAttribute(
         "data-style",
@@ -502,6 +578,10 @@ describe("bartender avatar", () => {
     }
     for (const outfit of BARTENDER_OUTFITS) {
       rerender(<BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, outfit: outfit.id }} />);
+      expect(container.querySelector("[data-uniform]")).toHaveAttribute(
+        "data-uniform",
+        outfit.kind,
+      );
       expect(
         container.querySelectorAll(".ba-badge path, .ba-badge circle, .ba-badge rect").length,
       ).toBeGreaterThan(8);
@@ -984,7 +1064,9 @@ describe("bartender creator", () => {
     );
     expect(screen.queryByRole("group", { name: "Facial hair" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Facial hair:/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Hair: Curly Cascade" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Hair: Curly Cascade" }).querySelector(".ba-badge"),
+    ).toHaveAttribute("data-bartender-hair-tone", "3");
     expect(screen.queryByRole("button", { name: "Hair: Classic Sweep" })).toBeNull();
 
     openCategory("presentation");
