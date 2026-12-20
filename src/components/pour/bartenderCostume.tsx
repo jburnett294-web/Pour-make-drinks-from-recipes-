@@ -1,3 +1,4 @@
+import { ShopFlair } from "./ShopFlair";
 // Accessories share the portrait artboard with the face and uniform.
 
 import type { BartenderOutfit, FlairId } from "@/lib/bartender";
@@ -136,7 +137,7 @@ export function FlairFront({ flair, templeWidth = 26 }: { flair: FlairId; temple
     return (
       <g>
         <path
-          d="M35 29C26 30 28 37 25 39Q33 40 35 34Q60 21 85 34Q87 40 95 39 Q92 37 94 30 85 29 Q60 16 35 29Z"
+          d="M35 29C26 30 28 37 25 39Q33 40 35 34Q60 21 85 34Q87 40 95 39 C92 37 94 30 85 29 Q60 16 35 29Z"
           fill="#419667"
           stroke={INK}
           strokeWidth="1.34"
@@ -156,7 +157,7 @@ export function FlairFront({ flair, templeWidth = 26 }: { flair: FlairId; temple
         <path d="M27 29Q33 32 50 33.38" stroke="#fff4cf" strokeWidth=".93" />
       </g>
     );
-  return null;
+  return <ShopFlair flair={flair} />;
 }
 export function FlairBack({ flair }: { flair: FlairId }) {
   if (flair !== "halo") return null;

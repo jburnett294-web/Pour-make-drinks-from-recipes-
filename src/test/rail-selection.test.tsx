@@ -43,8 +43,9 @@ describe("rail selection", () => {
 
   it("marks only Community on its screen, and the playground is not left behind", () => {
     vi.useFakeTimers();
+    // Exercise navigation with Community unlocked. community-view covers the Plus gate.
+    window.localStorage.setItem("pourPlus", "1");
     renderApp();
-    // Community is free: one tap opens it for a guest.
     fireEvent.click(railButton(/^Community$/));
     // The book fades out first, then Community fades in.
     act(() => {

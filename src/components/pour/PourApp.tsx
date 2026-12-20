@@ -105,7 +105,10 @@ import {
   type OutfitId,
 } from "@/lib/bartender";
 import { PublicProfileCard } from "./PublicProfileCard";
-import { ShopPanel } from "./ShopPanel";
+import { ProfileScene } from "./ProfileScene";
+import { GlassArt } from "./GlassArt";
+import { GlassFinish } from "@/lib/glassFinish";
+import { ShopPanel, TryOn } from "./ShopPanel";
 import {
   findShopItem,
   GLASS_SKINS,
@@ -126,6 +129,7 @@ import {
   type ProfileLook,
   type ProfileThemeId,
   type ShopItem,
+  type ShopKind,
 } from "@/lib/shop";
 import {
   derivedProfileFor,
@@ -1576,6 +1580,7 @@ function CustomDrinkLab({
                   {glassShape.outline.map((d, index) => (
                     <path key={index} className="custom-glass-line" d={d} />
                   ))}
+                  <GlassArt glass={glassShape} />
                   {/* Front parts, such as the jug's tap, cover the lines behind them. */}
                   {glassShape.solid?.map((d, index) => (
                     <path key={`solid-${index}`} className="custom-glass-solid" d={d} />
@@ -2887,13 +2892,19 @@ type CommunityTab =
   | "bartender"
   | "wardrobe"
   | "flair"
+  | "shop-flair"
+  | "shop-outfit"
   | "glass-skins"
   | "profile-icons"
   | "profile-themes"
   | "friends";
 type CommunitySection = "recipes" | "bartender" | "shop" | "friends";
 const BARTENDER_COMMUNITY_TABS: readonly CommunityTab[] = ["bartender", "wardrobe", "flair"];
-const SHOP_COMMUNITY_TABS: readonly CommunityTab[] = ["glass-skins", "profile-icons", "profile-themes"];
+const SHOP_TABS = {
+  skin: "glass-skins", theme: "profile-themes", icon: "profile-icons",
+  flair: "shop-flair", outfit: "shop-outfit",
+} as const satisfies Record<ShopKind, CommunityTab>;
+const SHOP_COMMUNITY_TABS: readonly CommunityTab[] = Object.values(SHOP_TABS);
 
 function communitySectionFor(tab: CommunityTab): CommunitySection {
   if (tab === "recipes") return "recipes";
@@ -3088,6 +3099,8 @@ export function PourApp({
   // The Community sections: recipes, Bartender studio, shop shelves, and friends.
   const [communityTab, setCommunityTab] = useState<CommunityTab>("recipes");
   const communitySection = communitySectionFor(communityTab);
+  const shopKind = communityTab === "wardrobe" ? "outfit" : communityTab === "flair" ? "flair" :
+    (Object.keys(SHOP_TABS) as ShopKind[]).find((key) => SHOP_TABS[key] === communityTab);
   // People from Pour accounts, read from the server when Community opens.
   const [peopleUsers, setPeopleUsers] = useState<CloudPublicProfile[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -5166,9 +5179,7 @@ export function PourApp({
 
   // From a short wallet: close the shop and open the games to earn points.
   const earnFromShop = () => {
-    setShopTargetId(null);
-    setShopStage("confirm");
-    setShopError(null);
+    closeShopModal();
     goEarnPoints();
   };
 
@@ -5557,7 +5568,9 @@ export function PourApp({
     );
   };
 
+  const equipped = { icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook };
   return (
+    <GlassFinish.Provider value={glassSkin}>
     <div
       className={[
         "pour",
@@ -5716,16 +5729,12 @@ export function PourApp({
           }}
         >
           <div className="mbox market-box shop-box">
+              <TryOn key={shopTarget.id} item={shopTarget} equipped={equipped} />
             {shopStage === "done" ? (
               <div className="market-win shop-win" role="status">
                 <p className="market-kicker">Community shop</p>
                 <h2 id="shop-buy-title">Added to your collection!</h2>
-                <div className="market-burst" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <span className="market-coin">+1</span>
-                </div>
+                <p className="market-receipt"><CoinIcon /> {wallet.points} points left</p>
                 <p className="market-win-name">{shopTarget.name} is now yours and ready to use.</p>
                 <p className="mmsg">
                   {shopTarget.kind === "skin"
@@ -5770,7 +5779,7 @@ export function PourApp({
                     <p className="mmsg">
                       {owned
                         ? "This item is already yours."
-                        : `${shopTarget.blurb} You have ${wallet.points} points in your wallet.`}
+                        : `${shopTarget.blurb} ${affordable ? `You’ll have ${wallet.points - shopTarget.price} points left.` : `You have ${wallet.points} points.`}`}
                     </p>
                     {!owned && !affordable ? (
                       <p className="market-error" role="alert">
@@ -5861,8 +5870,8 @@ export function PourApp({
           role="region"
           aria-label="Community: recipes, bartender studio, shop and friends"
         >
-          <div className="community-menu">
-            <header className="community-heading">
+          <div className={shopKind ? "community-menu browsing-shop" : "community-menu"}>
+            {!shopKind && <header className="community-heading">
               <p>Pour</p>
               <h1 id="community-title">Community</h1>
               <span>Recipes, bartender studio, shop and friends.</span>
@@ -5874,13 +5883,13 @@ export function PourApp({
                 <strong>{wallet.points}</strong>
                 <span>points</span>
               </div>
-            </header>
+            </header>}
             <div className="community-sections" role="tablist" aria-label="Community sections">
               {(
                 [
                   { id: "recipes", label: "Recipes", blurb: "Community drinks", Icon: BookOpen },
                   { id: "bartender", label: "Bartender", blurb: "Create your look", Icon: UserRound },
-                  { id: "shop", label: "Shop", blurb: "Skins, icons and themes", Icon: ShoppingBag },
+                  { id: "shop", label: "Shop", blurb: "Spend your points", Icon: ShoppingBag },
                   { id: "friends", label: "Friends", blurb: "People and requests", Icon: Users },
                 ] as const
               ).map(({ id, label, blurb, Icon }) => {
@@ -5945,30 +5954,6 @@ export function PourApp({
                 ))}
               </div>
             ) : null}
-            {communitySection === "shop" ? (
-              <div className="community-subtabs" role="tablist" aria-label="Shop sections">
-                {(
-                  [
-                    { id: "glass-skins", label: "Glass skins" },
-                    { id: "profile-icons", label: "Profile icons" },
-                    { id: "profile-themes", label: "Profile themes" },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    id={`community-tab-${tab.id}`}
-                    className={communityTab === tab.id ? "community-subtab active" : "community-subtab"}
-                    aria-selected={communityTab === tab.id}
-                    aria-controls="community-tab-panel"
-                    onClick={() => setCommunityTab(tab.id)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
             <div
               className="community-tab-panel"
               id="community-tab-panel"
@@ -5976,7 +5961,7 @@ export function PourApp({
               aria-labelledby={`community-section-${communitySection}`}
             >
             {communityTab === "recipes" ? (
-            <section className="community-top-rated" aria-labelledby="community-top-title">
+            <section className="community-top-rated" aria-labelledby="community-recipes-title community-top-title">
               <h2 className="community-section-heading" id="community-recipes-title">Community recipes</h2>
               <h2 id="community-top-title">
                 {communitySort === "recent"
@@ -6155,49 +6140,15 @@ export function PourApp({
                 onOpenWardrobeShop={() => setCommunityTab("wardrobe")}
               />
             ) : null}
-            {communityTab === "wardrobe" ? (
+            {shopKind ? (
               <ShopPanel
-                kind="outfit"
+                kind={shopKind}
                 wallet={wallet}
-                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
+                equipped={equipped}
                 onBuy={openShopBuy}
                 onEquip={equipShopItem}
-              />
-            ) : null}
-            {communityTab === "flair" ? (
-              <ShopPanel
-                kind="flair"
-                wallet={wallet}
-                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
-                onBuy={openShopBuy}
-                onEquip={equipShopItem}
-              />
-            ) : null}
-            {communityTab === "glass-skins" ? (
-              <ShopPanel
-                kind="skin"
-                wallet={wallet}
-                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
-                onBuy={openShopBuy}
-                onEquip={equipShopItem}
-              />
-            ) : null}
-            {communityTab === "profile-icons" ? (
-              <ShopPanel
-                kind="icon"
-                wallet={wallet}
-                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
-                onBuy={openShopBuy}
-                onEquip={equipShopItem}
-              />
-            ) : null}
-            {communityTab === "profile-themes" ? (
-              <ShopPanel
-                kind="theme"
-                wallet={wallet}
-                equipped={{ icon: profilePic, theme: profileTheme, glassSkin, bartender: bartenderLook }}
-                onBuy={openShopBuy}
-                onEquip={equipShopItem}
+                onEarn={goEarnPoints}
+                onShelf={communitySection === "shop" ? (kind) => setCommunityTab(SHOP_TABS[kind]) : undefined}
               />
             ) : null}
             {communityTab === "friends" ? (
@@ -6881,6 +6832,7 @@ export function PourApp({
           {profileOpen ? (
             <div className={`profile-page profile-theme-${profileTheme} profile-flair-${bartenderLook.flair}`} data-profile-theme={profileTheme} data-flair={bartenderLook.flair} id="profile-panel" role="region" aria-labelledby="profile-title" ref={profilePageRef}>
               <header className="profile-head">
+                <ProfileScene theme={profileTheme} />
                 <div className="profile-avatar" aria-hidden="true"><ProfileIcon id={profilePic} size={62} bartender={bartenderLook} /></div>
                 <div className="profile-head-copy">
                   <p>Your profile</p>
@@ -7006,7 +6958,7 @@ export function PourApp({
                           }
                         }}
                       >
-                        <i className="profile-theme-swatch" aria-hidden="true" />
+                        <i className="profile-theme-swatch" aria-hidden="true"><ProfileScene theme={theme.id}/></i>
                         <span>{theme.name}</span>
                         {locked ? <small>{theme.price} pts</small> : picked ? <small>In use</small> : null}
                       </button>
@@ -7245,5 +7197,6 @@ export function PourApp({
           )
         : null}
     </div>
+    </GlassFinish.Provider>
   );
 }

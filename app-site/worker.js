@@ -47,6 +47,22 @@ const SCHEMA = [
 
 // Community shop prices. Keep these in step with src/lib/shop.ts.
 const SHOP_PRICES = {
+  "shop:theme:island": 80,
+  "shop:theme:skyline": 150,
+  "shop:theme:reef": 100,
+  "shop:theme:aurora": 180,
+  "shop:theme:sakura": 60,
+  "shop:flair:headset": 120,
+  "shop:flair:squid": 90,
+  "shop:flair:pirate": 160,
+  "shop:flair:cherries": 40,
+  "shop:flair:western": 110,
+  "shop:skin:lucky": 60,
+  "shop:skin:kraken": 140,
+  "shop:skin:puffer": 100,
+  "shop:skin:lunar": 180,
+  "shop:skin:cherry": 50,
+  "shop:skin:frost": 90,
   "shop:skin:gilded": 120,
   "shop:skin:seafoam": 100,
   "shop:skin:rose": 140,
@@ -201,7 +217,7 @@ const BARTENDER_OPTIONS = {
     "circle", "van-dyke", "soul-patch", "chin-strap", "mutton-chops", "full", "long-beard",
   ]),
   outfit: new Set(["tuxedo", "vest", "tee", "hoodie", "denim", "apron", "velvet"]),
-  flair: new Set(["none", "crown", "shades", "party", "earrings", "flowers", "halo"]),
+  flair: new Set(["none", "crown", "shades", "party", "earrings", "flowers", "halo", "headset", "squid", "pirate", "cherries", "western"]),
 };
 const BARTENDER_TONE_OPTIONS = new Set(["skinTone", "backdropTone", "hairTone", "eyeTone"]);
 const BARTENDER_LEGACY_TONES = {
@@ -217,8 +233,8 @@ const LEGACY_OUTFIT_MAP = {
   sunset: "vest",
   coral: "vest",
 };
-const PROFILE_THEME_IDS = new Set(["classic", "sunset", "emerald", "midnight", "rose", "tiki"]);
-const GLASS_SKIN_IDS = new Set(["classic", "gilded", "seafoam", "rose", "tiki", "neon", "obsidian"]);
+const PROFILE_THEME_IDS = new Set(["classic", "sunset", "emerald", "midnight", "rose", "tiki", "island", "skyline", "reef", "aurora", "sakura"]);
+const GLASS_SKIN_IDS = new Set(["classic", "gilded", "seafoam", "rose", "tiki", "neon", "obsidian", "lucky", "kraken", "puffer", "lunar", "cherry", "frost"]);
 
 const encoder = new TextEncoder();
 
@@ -1358,6 +1374,17 @@ async function putMyProfile(request, user, env) {
   if (!sameOrigin(request)) throw new HttpError(403, "This request came from another site.");
   const body = await readJson(request, 4096);
   const profile = cleanProfile(body);
+  const selected = [
+    "shop:skin:" + profile.glassSkin, "shop:theme:" + profile.theme, "shop:icon:" + profile.icon,
+    "shop:flair:" + profile.bartender.flair, "shop:outfit:" + profile.bartender.outfit,
+  ].filter(id => Object.hasOwn(SHOP_PRICES, id));
+  if (selected.length) {
+    const marks = selected.map(() => "?").join(",");
+    const owned = await env.DB.prepare(
+      `SELECT count(*) AS n FROM purchases WHERE user_id=? AND drink_id IN (${marks})`,
+    ).bind(user.id, ...selected).first();
+    if (owned.n !== selected.length) throw new HttpError(403, "Unlock this look in the shop first.");
+  }
   const now = Date.now();
   await env.DB.prepare(
     "INSERT INTO profiles (user_id, icon, theme, glass_skin, bio, bartender, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET icon = excluded.icon, theme = excluded.theme, glass_skin = excluded.glass_skin, bio = excluded.bio, bartender = excluded.bartender, updated_at = excluded.updated_at",
@@ -1502,28 +1529,27 @@ async function buyShopItem(request, user, env) {
     throw new HttpError(400, "That item is not in the shop.");
   }
   const price = SHOP_PRICES[itemId];
-  const already = await env.DB.prepare("SELECT 1 AS ok FROM purchases WHERE user_id = ? AND drink_id = ?")
-    .bind(user.id, itemId)
-    .first();
-  if (already) throw new HttpError(409, "You already own this item.");
-  const wallet = await env.DB.prepare("SELECT points FROM wallets WHERE user_id = ?").bind(user.id).first();
-  const balance = Math.max(0, Number(wallet?.points) || 0);
-  if (balance < price) throw new HttpError(400, `You need ${price - balance} more points for this item.`);
+  // D1 serializes the batch. Gate both the sale and its ledger entry on the
+  // current wallet balance, even when two devices confirm at the same time.
   const now = Date.now();
-  try {
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO purchases (user_id, drink_id, price, creator_id, created_at) VALUES (?, ?, ?, NULL, ?)",
-      ).bind(user.id, itemId, price, now),
-      env.DB.prepare(
-        "INSERT INTO point_events (id, user_id, amount, reason, created_at) VALUES (?, ?, ?, 'shop', ?)",
-      ).bind(`shop:${user.id}:${itemId}`, user.id, -price, now),
-      env.DB.prepare(
-        "UPDATE wallets SET points = points - ?, updated_at = ? WHERE user_id = ? AND points >= ?",
-      ).bind(price, now, user.id, price),
-    ]);
-  } catch {
-    throw new HttpError(409, "You already own this item.");
+  const [purchase] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO purchases (user_id, drink_id, price, creator_id, created_at)
+       SELECT user_id, ?, ?, NULL, ? FROM wallets WHERE user_id = ? AND points >= ?
+       ON CONFLICT(user_id, drink_id) DO NOTHING`,
+    ).bind(itemId, price, now, user.id, price),
+    env.DB.prepare(
+      `INSERT INTO point_events (id, user_id, amount, reason, created_at)
+       SELECT ?, ?, ?, 'shop', ? WHERE changes() = 1`,
+    ).bind(`shop:${user.id}:${itemId}`, user.id, -price, now),
+    env.DB.prepare(
+      "UPDATE wallets SET points = points - ?, updated_at = ? WHERE user_id = ? AND changes() = 1",
+    ).bind(price, now, user.id),
+  ]);
+  if (!purchase.meta.changes) {
+    const current = await walletFor(env, user.id);
+    if (current.bought.includes(itemId)) throw new HttpError(409, "You already own this item.");
+    throw new HttpError(400, `You need ${Math.max(0, price - current.points)} more points for this item.`);
   }
   return json({ wallet: await walletFor(env, user.id), itemId });
 }

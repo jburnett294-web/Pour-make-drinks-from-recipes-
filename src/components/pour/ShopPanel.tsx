@@ -1,49 +1,121 @@
-import type { CSSProperties } from "react";
-
+import { useState, type CSSProperties } from "react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Gamepad2,
+  Image,
+  Martini,
+  Shirt,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { BartenderAvatar } from "./BartenderAvatar";
-import { GlassIcon } from "./GlassShape";
+import { GLASSES, type GlassId } from "@/lib/glasses";
+import { ShopGlass } from "./GlassArt";
+import { sampleGlass } from "@/lib/glassFinish";
+import { ProfileScene } from "./ProfileScene";
 import { ProfileIcon, type ProfileIconId } from "./ProfileIcons";
 import {
   SHOP_ITEMS,
-  glassSkinById,
   ownsShopItem,
+  type ProfileLook,
   type GlassSkinId,
   type ProfileThemeId,
   type ShopItem,
   type ShopKind,
 } from "@/lib/shop";
-import type { BartenderLook, FlairId, OutfitId } from "@/lib/bartender";
+import type { FlairId, OutfitId } from "@/lib/bartender";
 import { canAfford, type WalletInfo } from "@/lib/points";
 
-function ShopCoin() {
+type Equipped = Omit<ProfileLook, "bio">;
+const shelves = [
+  { kind: "skin", title: "Glass skins", label: "Glasses", Icon: Martini },
+  { kind: "flair", title: "Bartender flair", label: "Flair", Icon: Sparkles },
+  { kind: "theme", title: "Profile themes", label: "Scenes", Icon: Image },
+  { kind: "outfit", title: "Bartender wardrobe", label: "Outfits", Icon: Shirt },
+  { kind: "icon", title: "Profile icons", label: "Icons", Icon: UserRound },
+] as const;
+
+function Coin() {
   return (
-    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.22" />
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M12 7.2v9.6M9.4 9.6c0-1 1.1-1.7 2.6-1.7s2.6.7 2.6 1.7-1 1.6-2.6 2-2.6 1-2.6 2 1.1 1.7 2.6 1.7 2.6-.7 2.6-1.7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+      <circle cx="12" cy="13" r="10.5" fill="#bd6024" />
+      <circle cx="12" cy="11" r="9.6" stroke="#fff197" strokeWidth="1.8" fill="#ffa922" />
+      <circle cx="12" cy="11" r="7.3" fill="#ffca35" stroke="#d87d0c" />
+      <path d="M12 4.8L13.7 9l4.1 1-3.2 3 .7 4-3.3-2.1L8.2 17l.8-4-3-3 4.2-1Z" fill="#fff6c5" />
     </svg>
   );
 }
 
-function skinLabel(item: ShopItem): string {
-  return glassSkinById(item.refId as GlassSkinId).name;
+export function ShopPreview({
+  item,
+  equipped,
+  shape,
+}: {
+  item: ShopItem;
+  equipped: Equipped;
+  shape?: GlassId | undefined;
+}) {
+  const person = equipped.bartender;
+  return (
+    <div
+      aria-hidden="true"
+      className={`market-art market-art-${item.kind} profile-theme-${item.kind === "theme" ? item.refId : "classic"}`}
+      style={{ "--item-light": item.accent, "--item-glow": item.glow } as CSSProperties}
+    >
+      {item.kind === "skin" && <ShopGlass skin={item.refId as GlassSkinId} shape={shape} />}
+      {item.kind === "icon" && <ProfileIcon id={item.refId as ProfileIconId} size={94} />}
+      {item.kind === "flair" && (
+        <BartenderAvatar look={{ ...person, flair: item.refId as FlairId }} size={118} />
+      )}
+      {item.kind === "outfit" && (
+        <BartenderAvatar look={{ ...person, outfit: item.refId as OutfitId }} size={118} />
+      )}
+      {item.kind === "theme" && (
+        <>
+          <ProfileScene theme={item.refId as ProfileThemeId} />
+          <span className="market-frame">
+            <ProfileIcon id={equipped.icon} size={56} bartender={person} />
+          </span>
+        </>
+      )}
+    </div>
+  );
 }
 
-const SHOP_TITLE: Record<ShopKind, string> = {
-  skin: "Glass skins",
-  icon: "Custom profile icons",
-  theme: "Profile themes",
-  flair: "Bartender flair",
-  outfit: "Bartender wardrobe",
-};
+export function TryOn({ item, equipped }: { item: ShopItem; equipped: Equipped }) {
+  const [offset, setOffset] = useState(0);
+  if (item.kind !== "skin") return <ShopPreview item={item} equipped={equipped} />;
+  const start = GLASSES.findIndex((g) => g.id === sampleGlass(item.refId as GlassSkinId));
+  const glass = GLASSES[(start + offset) % GLASSES.length]!;
+  return (
+    <>
+      <ShopPreview item={item} equipped={equipped} shape={glass.id} />
+      <div className="store-try" aria-label="Preview the design on another glass">
+        <button
+          type="button"
+          aria-label="Previous glass preview"
+          onClick={() => setOffset((i) => (i + GLASSES.length - 1) % GLASSES.length)}
+        >
+          <ChevronLeft size={17} />
+        </button>
+        <span aria-live="polite">{glass.short}</span>
+        <button
+          type="button"
+          aria-label="Next glass preview"
+          onClick={() => setOffset((i) => (i + 1) % GLASSES.length)}
+        >
+          <ChevronRight size={17} />
+        </button>
+      </div>
+    </>
+  );
+}
 
-const SHOP_BLURB: Record<ShopKind, string> = {
-  skin: "Dress every glass in the bar. A skin changes the glass lines and tint.",
-  icon: "Pick a new badge for your profile. Your icon follows you on every menu.",
-  theme: "Give your profile its own bar mood. Other people see it when they open your card.",
-  flair: "Add flair to your bartender and your profile. Wear one look at a time.",
-  outfit: "Buy new clothes for your bartender. The Standard Tuxedo and Vest Uniform are free in the bartender creator.",
-};
+const filters = ["All", "Can afford", "Owned"] as const;
+type Filter = (typeof filters)[number];
 
 export function ShopPanel({
   kind,
@@ -51,134 +123,173 @@ export function ShopPanel({
   equipped,
   onBuy,
   onEquip,
+  onEarn,
+  onShelf,
 }: {
   kind: ShopKind;
   wallet: WalletInfo;
-  equipped: { icon: ProfileIconId; theme: ProfileThemeId; glassSkin: GlassSkinId; bartender: BartenderLook };
+  equipped: Equipped;
   onBuy: (item: ShopItem) => void;
   onEquip: (item: ShopItem) => void;
+  onEarn: () => void;
+  onShelf?: ((kind: ShopKind) => void) | undefined;
 }) {
+  const [filter, setFilter] = useState<Filter>("All");
   const items = SHOP_ITEMS.filter((item) => item.kind === kind);
-
+  const owned = (item: ShopItem) => ownsShopItem(wallet.bought, item.id);
+  const current = {
+    skin: equipped.glassSkin,
+    icon: equipped.icon,
+    theme: equipped.theme,
+    flair: equipped.bartender.flair,
+    outfit: equipped.bartender.outfit,
+  };
+  const visible = items.filter(
+    (item) =>
+      filter === "All" ||
+      (filter === "Owned" ? owned(item) : !owned(item) && canAfford(wallet.points, item.price)),
+  );
+  const title = shelves.find((s) => s.kind === kind)!.title;
+  const price = Math.min(...items.filter((item) => !owned(item)).map((item) => item.price));
+  const count = items.filter(owned).length;
   return (
-    <section className="shop-panel" aria-label={`${SHOP_TITLE[kind]} shop`}>
-      <div className="shop-panel-head">
-        <div>
-          <h2>{SHOP_TITLE[kind]}</h2>
-          <p>{SHOP_BLURB[kind]}</p>
+    <section className="pour-market" aria-label={title + " shop"}>
+      <header className="pour-storefront">
+        <ProfileScene theme="island" />
+        <div className="market-mascot">
+          <ShopGlass skin="lucky" />
         </div>
-        <span className="shop-balance">
-          <ShopCoin /> {wallet.points} points
-        </span>
-      </div>
-
-      <div className="shop-grid">
-        {items.map((item) => {
-          const owned = ownsShopItem(wallet.bought, item.id);
-          const isEquipped =
-            (item.kind === "skin" && item.refId === equipped.glassSkin) ||
-            (item.kind === "icon" && item.refId === equipped.icon) ||
-            (item.kind === "theme" && item.refId === equipped.theme) ||
-            (item.kind === "flair" && item.refId === equipped.bartender.flair) ||
-            (item.kind === "outfit" && item.refId === equipped.bartender.outfit);
-          const affordable = canAfford(wallet.points, item.price);
-          return (
-            <article
-              key={item.id}
-              className={`shop-card shop-card-${item.kind}${owned ? " owned" : ""}${isEquipped ? " equipped" : ""}`}
-              data-item={item.id}
+        <div className="store-copy">
+          <p>Community</p>
+          <h2>Pour Shop</h2>
+          <div className="store-purse">
+            <strong aria-label={`Your wallet: ${wallet.points} points`}>
+              <Coin />
+              {wallet.points.toLocaleString()} <span>pts</span>
+            </strong>
+            <button type="button" onClick={onEarn}>
+              <Gamepad2 size={17} /> Earn points
+            </button>
+          </div>
+        </div>
+      </header>
+      {onShelf && (
+        <div className="store-shelves" role="tablist" aria-label="Shop sections">
+          {shelves.map(({ kind: id, label, title: description, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={id === kind}
+              aria-label={description}
+              title={description}
+              onClick={() => onShelf(id)}
             >
-              {item.kind === "skin" ? (
-                <div
-                  className="shop-preview skin-preview"
-                  data-skin={item.refId}
-                  style={{ "--shop-accent": item.accent, "--shop-glow": item.glow } as CSSProperties}
+              <Icon size={19} />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="store-catalog">
+        <div className="store-tools">
+          <div className="store-count">
+            <h2 aria-label={title}>{kind === "theme" ? "Profile backgrounds" : title}</h2>
+            <span>
+              {count}/{items.length} owned
+            </span>
+          </div>
+          <div className="store-filters" role="group" aria-label="Filter items">
+            {filters.map((name) => (
+              <button
+                type="button"
+                key={name}
+                aria-pressed={name === filter}
+                onClick={() => setFilter(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        {visible.length === 0 ? (
+          <div className="store-empty" role="status">
+            <Coins size={30} />
+            <p>
+              {filter === "Owned"
+                ? "You haven’t collected anything on this shelf yet."
+                : count === items.length
+                  ? "You own everything on this shelf!"
+                  : `Earn ${price - wallet.points} more points to unlock your next item.`}
+            </p>
+            <button type="button" onClick={() => setFilter("All")}>
+              Show all
+            </button>
+            {filter === "Can afford" && count < items.length && (
+              <button type="button" onClick={onEarn}>
+                Earn points
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="store-grid">
+            {visible.map((item) => {
+              const bought = owned(item),
+                active = bought && current[kind] === item.refId;
+              const afford = canAfford(wallet.points, item.price);
+              return (
+                <article
+                  key={item.id}
+                  data-item={item.id}
+                  className={"store-item" + (active ? " is-worn" : "")}
                 >
-                  <GlassIcon glass="cocktail" size={62} />
-                  <small>{skinLabel(item)}</small>
-                </div>
-              ) : null}
-              {item.kind === "icon" ? (
-                <div
-                  className="shop-preview icon-preview"
-                  style={{ "--shop-accent": item.accent, "--shop-glow": item.glow } as CSSProperties}
-                >
-                  <ProfileIcon id={item.refId as ProfileIconId} size={64} />
-                </div>
-              ) : null}
-              {item.kind === "flair" ? (
-                <div
-                  className="shop-preview icon-preview flair-preview"
-                  style={{ "--shop-accent": item.accent, "--shop-glow": item.glow } as CSSProperties}
-                >
-                  <BartenderAvatar
-                    look={{ ...equipped.bartender, flair: item.refId as FlairId }}
-                    size={64}
-                  />
-                </div>
-              ) : null}
-              {item.kind === "outfit" ? (
-                <div
-                  className="shop-preview icon-preview outfit-preview"
-                  style={{ "--shop-accent": item.accent, "--shop-glow": item.glow } as CSSProperties}
-                >
-                  <BartenderAvatar
-                    look={{ ...equipped.bartender, outfit: item.refId as OutfitId }}
-                    size={64}
-                  />
-                </div>
-              ) : null}
-              {item.kind === "theme" ? (
-                <div
-                  className={`shop-preview theme-preview profile-theme-${item.refId}`}
-                  data-theme={item.refId}
-                  style={{ "--shop-accent": item.accent, "--shop-glow": item.glow } as CSSProperties}
-                >
-                  <span className="theme-preview-avatar">
-                    <ProfileIcon id={equipped.icon} size={34} bartender={equipped.bartender} />
-                  </span>
-                  <span className="theme-preview-copy">
-                    <strong>Your name</strong>
-                    <small>Profile preview</small>
-                  </span>
-                </div>
-              ) : null}
-
-              <div className="shop-card-copy">
-                <h3>{item.name}</h3>
-                <p>{item.blurb}</p>
-              </div>
-
-              <div className="shop-card-foot">
-                {owned ? (
-                  <>
-                    <span className="shop-owned-tag">Owned</span>
-                    <button
-                      type="button"
-                      className={isEquipped ? "shop-equip on" : "shop-equip"}
-                      disabled={isEquipped}
-                      aria-pressed={isEquipped}
-                      aria-label={isEquipped ? `${item.name} is equipped` : `Equip ${item.name}`}
-                      onClick={() => onEquip(item)}
-                    >
-                      {isEquipped ? "Equipped" : "Equip"}
-                    </button>
-                  </>
-                ) : (
                   <button
                     type="button"
-                    className={affordable ? "shop-buy" : "shop-buy short"}
-                    aria-label={`Buy ${item.name} for ${item.price} points`}
-                    onClick={() => onBuy(item)}
+                    className="store-action"
+                    disabled={active}
+                    title={item.blurb}
+                    aria-label={
+                      bought
+                        ? active
+                          ? item.name + " is equipped"
+                          : "Equip " + item.name
+                        : `Buy ${item.name} for ${item.price} points`
+                    }
+                    onClick={() => (bought ? onEquip(item) : onBuy(item))}
                   >
-                    <ShopCoin />
-                    <span>{item.price} points</span>
+                    <ShopPreview item={item} equipped={equipped} />
+                    {bought && (
+                      <span className="store-owned">
+                        <Check size={13} />
+                        {active ? "In use" : "Owned"}
+                      </span>
+                    )}
+                    <span className="store-info">
+                      <strong>{item.name}</strong>
+                      {bought ? (
+                        <span className="store-price equip">
+                          {active ? (
+                            <>
+                              <Check size={15} /> Equipped
+                            </>
+                          ) : (
+                            "Equip"
+                          )}
+                        </span>
+                      ) : (
+                        <span className={"store-price" + (afford ? "" : " saving")}>
+                          <Coin />
+                          {item.price}
+                          <small>pts</small>
+                        </span>
+                      )}
+                    </span>
                   </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -11,8 +11,8 @@ import {
   type BartenderLook,
 } from "./bartender";
 
-const GLASS_SKIN_IDS = ["classic", "gilded", "seafoam", "rose", "tiki", "neon", "obsidian"] as const;
-const PROFILE_THEME_IDS = ["classic", "sunset", "emerald", "midnight", "rose", "tiki"] as const;
+const GLASS_SKIN_IDS = ["classic", "gilded", "seafoam", "rose", "tiki", "neon", "obsidian", "lucky", "kraken", "puffer", "lunar", "cherry", "frost"] as const;
+const PROFILE_THEME_IDS = ["classic", "sunset", "emerald", "midnight", "rose", "tiki", "island", "skyline", "reef", "aurora", "sakura"] as const;
 
 export type GlassSkinId = (typeof GLASS_SKIN_IDS)[number];
 export type ProfileThemeId = (typeof PROFILE_THEME_IDS)[number];
@@ -56,6 +56,54 @@ export const GLASS_SKINS: GlassSkin[] = [
     price: 0,
     accent: "#b7c7d6",
     glow: "rgba(183, 199, 214, 0.2)",
+  },
+  {
+    id: "lucky",
+    name: "Lucky Cat",
+    price: 60,
+    blurb: "Blushing cheeks, velvet ears and a tiny golden bell.",
+    accent: "#ff9fba",
+    glow: "#ff9fba45",
+  },
+  {
+    id: "kraken",
+    name: "Kraken Punch",
+    price: 140,
+    blurb: "A mischievous octopus wrapped around your drink.",
+    accent: "#bb91ff",
+    glow: "#bb91ff45",
+  },
+  {
+    id: "puffer",
+    name: "Puffer Pop",
+    price: 100,
+    blurb: "Golden fins and a very surprised little fish.",
+    accent: "#ffb951",
+    glow: "#ffb95145",
+  },
+  {
+    id: "lunar",
+    name: "Moonlit Fizz",
+    price: 180,
+    blurb: "A gold crescent in a sky full of stars.",
+    accent: "#8eaaff",
+    glow: "#8eaaff45",
+  },
+  {
+    id: "cherry",
+    name: "Cherry Bomb",
+    price: 50,
+    blurb: "Twin cherries with a retro checkered rim.",
+    accent: "#ff687e",
+    glow: "#ff687e45",
+  },
+  {
+    id: "frost",
+    name: "Polar Splash",
+    price: 90,
+    blurb: "A penguin in a cozy red scarf. Best served cold.",
+    accent: "#66daff",
+    glow: "#66daff45",
   },
   {
     id: "gilded",
@@ -115,6 +163,46 @@ export const PROFILE_THEMES: ProfileTheme[] = [
     price: 0,
     accent: "#8fe0c0",
     glow: "rgba(82, 214, 168, 0.22)",
+  },
+  {
+    id: "island",
+    name: "Palm Paradise",
+    price: 80,
+    blurb: "A coral sunset and a quiet stretch of turquoise sea.",
+    accent: "#ffae81",
+    glow: "#ffae8145",
+  },
+  {
+    id: "skyline",
+    name: "Neon Heights",
+    price: 150,
+    blurb: "A city skyline reflected in the river after dark.",
+    accent: "#ac9aff",
+    glow: "#ac9aff45",
+  },
+  {
+    id: "reef",
+    name: "Coral Cove",
+    price: 100,
+    blurb: "Glowing coral and a school of tropical fish.",
+    accent: "#57e4eb",
+    glow: "#57e4eb45",
+  },
+  {
+    id: "aurora",
+    name: "Northern Lights",
+    price: 180,
+    blurb: "Green ribbons of light over snowy peaks.",
+    accent: "#69f6c4",
+    glow: "#69f6c445",
+  },
+  {
+    id: "sakura",
+    name: "Cherry Blossom",
+    price: 60,
+    blurb: "Falling petals and a distant mountaintop.",
+    accent: "#ff95b6",
+    glow: "#ff95b645",
   },
   {
     id: "sunset",

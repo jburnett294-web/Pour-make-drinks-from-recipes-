@@ -359,3 +359,60 @@ it("buys flair and wears it on the bartender and profile", async () => {
     "true",
   );
 });
+
+it("previews each glass, filters by budget and keeps purchases on the right shelf", async () => {
+  window.localStorage.setItem("pourPoints", "100");
+  renderApp();
+  await openCommunity();
+  fireEvent.click(screen.getByRole("tab", { name: "Shop" }));
+  const market = within(document.querySelector(".pour-market") as HTMLElement);
+  const button = (name: string) => market.getByRole("button", { name });
+  fireEvent.click(button("Can afford"));
+  expect(market.queryByRole("button", { name: /Buy Moonlit Fizz/ })).toBeNull();
+  fireEvent.click(button("Buy Lucky Cat for 60 points"));
+  const dialog = screen.getByRole("dialog", { name: "Lucky Cat" });
+  const preview = dialog.querySelector("[data-shape]");
+  expect(preview).toHaveAttribute("data-shape", "rocks");
+  fireEvent.click(within(dialog).getByLabelText("Next glass preview"));
+  expect(preview).toHaveAttribute("data-shape", "highball");
+  expect(window.localStorage.getItem("pourPoints")).toBe("100");
+  expect(window.localStorage.getItem("pourGlassSkin")).toBeNull();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Buy for 60 points" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Keep browsing" }));
+  fireEvent.click(button("Owned"));
+  expect(button("Lucky Cat is equipped")).toBeDisabled();
+  expect(window.localStorage.getItem("pourPoints")).toBe("40");
+  fireEvent.click(button("All"));
+  fireEvent.click(button("Buy Moonlit Fizz for 180 points"));
+  expect(screen.getByRole("alert")).toHaveTextContent("140 more points");
+  fireEvent.click(screen.getByRole("button", { name: "Keep browsing" }));
+  expect(window.localStorage.getItem("pourPoints")).toBe("40");
+  fireEvent.click(screen.getByRole("button", { name: "Pour Creation" }));
+  expect(document.querySelector('.custom-glass-svg [data-glass-art="lucky"]')).toBeTruthy();
+});
+
+it("wears new flair and an illustrated scene together and re-equips owned art for free", async () => {
+  window.localStorage.setItem("pourPoints", "300");
+  renderApp();
+  await openCommunity();
+  const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+  const buy = (name: string, price: number) => {
+    fireEvent.click(screen.getByRole("button", { name: `Buy ${name} for ${price} points` }));
+    const card = within(screen.getByRole("dialog", { name }));
+    fireEvent.click(card.getByRole("button", { name: `Buy for ${price} points` }));
+    fireEvent.click(card.getByRole("button", { name: "Keep browsing" }));
+  };
+  tab("Shop");
+  tab("Bartender flair");
+  buy("Kitty Beats", 120);
+  expect(document.querySelector('.profile-button [data-shop-flair="headset"]')).toBeTruthy();
+  tab("Profile themes");
+  buy("Palm Paradise", 80);
+  buy("Cherry Blossom", 60);
+  fireEvent.click(screen.getByRole("button", { name: "Equip Palm Paradise" }));
+  expect(window.localStorage.getItem("pourPoints")).toBe("40");
+  expect(window.localStorage.getItem("pourProfileTheme")).toBe("island");
+  fireEvent.click(screen.getByRole("button", { name: "Open your profile" }));
+  expect(document.querySelector('.profile-head [data-scene="island"]')).toBeTruthy();
+  expect(document.querySelector('.profile-head [data-shop-flair="headset"]')).toBeTruthy();
+});

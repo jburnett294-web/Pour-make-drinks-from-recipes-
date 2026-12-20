@@ -127,6 +127,7 @@ export const FLAIR_IDS = [
   "flowers",
   "earrings",
   "halo",
+  "headset", "squid", "pirate", "cherries", "western",
 ] as const;
 
 export type FaceShapeId = (typeof FACE_IDS)[number];
@@ -635,6 +636,46 @@ export const BARTENDER_FLAIR: BartenderFlair[] = [
     blurb: "Keep it clean and classic.",
     accent: "#b7c7d6",
     glow: "rgba(183, 199, 214, 0.2)",
+  },
+  {
+    id: "headset",
+    name: "Kitty Beats",
+    price: 120,
+    blurb: "Neon cat ears with cushioned DJ headphones.",
+    accent: "#fc91da",
+    glow: "#fc91da45",
+  },
+  {
+    id: "squid",
+    name: "Captain Squish",
+    price: 90,
+    blurb: "A tiny, eight-armed bar manager.",
+    accent: "#ff9485",
+    glow: "#ff948545",
+  },
+  {
+    id: "pirate",
+    name: "Black Pearl",
+    price: 160,
+    blurb: "A gold-trimmed pirate hat with a skull badge.",
+    accent: "#ffca61",
+    glow: "#ffca6145",
+  },
+  {
+    id: "cherries",
+    name: "Cherry Clips",
+    price: 40,
+    blurb: "A pair of ruby cherries pinned into your hair.",
+    accent: "#ff768a",
+    glow: "#ff768a45",
+  },
+  {
+    id: "western",
+    name: "Rodeo Star",
+    price: 110,
+    blurb: "A caramel cowboy hat with a turquoise star.",
+    accent: "#f4af60",
+    glow: "#f4af6045",
   },
   {
     id: "crown",

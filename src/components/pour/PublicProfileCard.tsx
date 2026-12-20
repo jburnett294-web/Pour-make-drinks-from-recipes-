@@ -1,3 +1,4 @@
+import { ProfileScene } from "./ProfileScene";
 import { useRef, type RefObject } from "react";
 
 import { ProfileIcon, PROFILE_ICONS } from "./ProfileIcons";
@@ -104,6 +105,7 @@ export function PublicProfileCard({
         </button>
 
         <div className="public-profile-banner">
+          <ProfileScene theme={profile.theme} />
           <span className={`public-profile-avatar public-profile-flair-${profile.bartender.flair}`} data-flair={profile.bartender.flair}>
             <ProfileIcon id={profile.icon} size={72} bartender={profile.bartender} />
           </span>

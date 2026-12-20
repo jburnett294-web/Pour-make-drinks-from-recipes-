@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { DEFAULT_BARTENDER_LOOK } from "@/lib/bartender";
@@ -31,6 +32,14 @@ beforeEach(() => {
 });
 
 describe("Community shop catalog", () => {
+  it("keeps every price and product ID in sync with the Pour Worker", () => {
+    const source = readFileSync("app-site/worker.js", "utf8");
+    const prices = [...source.matchAll(/"(shop:[a-z]+:[a-z0-9-]+)":\s*(\d+),/g)];
+    const catalog = Object.fromEntries(SHOP_ITEMS.map(({ id, price }) => [id, price]));
+    expect(Object.keys(catalog)).toHaveLength(SHOP_ITEMS.length);
+    expect(Object.fromEntries(prices.map(([, id, amount]) => [id, Number(amount)]))).toEqual(catalog);
+  });
+
   it("lists glass skins, profile icons, themes, flair and clothing with points prices", () => {
     const kinds = new Set(SHOP_ITEMS.map((item) => item.kind));
     expect(kinds).toEqual(new Set(["skin", "icon", "theme", "flair", "outfit"]));

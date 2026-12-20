@@ -8,6 +8,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./shop.css";
 
 /* The app's type travels with it, so the phone build matches the web. */
 @font-face {
@@ -4286,7 +4287,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   font-size: clamp(1.5rem, 3.4vw, 1.9rem);
   line-height: 1.1;
 }
-.shop-panel, .people-panel {
+.people-panel {
   margin: 0 0 30px;
   padding: 18px;
   border: 1px solid var(--border);
@@ -4305,7 +4306,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 .shop-panel-head > div { min-width: 0; flex: 1 1 220px; }
 .shop-panel-head h2 { margin: 0 0 4px; font-size: clamp(1.35rem, 3.6vw, 1.75rem); }
 .shop-panel-head p { margin: 0; color: var(--muted-foreground); font-size: 0.86rem; line-height: 1.35; max-width: 56ch; }
-.shop-balance, .people-summary {
+.people-summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -4319,126 +4320,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   font-weight: 800;
   white-space: nowrap;
 }
-.shop-balance svg { color: #a06b15; }
 .people-summary { border-color: var(--border); background: var(--card); color: var(--muted-foreground); }
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 12px;
-}
-.shop-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 11px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: var(--shadow-card);
-}
-.shop-card.equipped {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 24%, transparent), var(--shadow-card);
-}
-.shop-preview {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 112px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
-}
-.skin-preview {
-  background: radial-gradient(circle at 50% 25%, var(--shop-glow, transparent), transparent 68%), var(--background);
-}
-.skin-preview small { color: var(--muted-foreground); font-size: 0.68rem; font-weight: 700; }
-.icon-preview {
-  background: radial-gradient(circle at 50% 45%, color-mix(in oklch, var(--shop-accent, var(--primary)) 28%, transparent), transparent 70%), var(--background);
-}
-.icon-preview .pf-badge { filter: drop-shadow(0 6px 10px oklch(0 0 0 / 18%)); }
-.theme-preview {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 12px;
-  background: radial-gradient(circle at 100% 0%, var(--pt-glow), transparent 62%), linear-gradient(150deg, var(--pt-surface), var(--pt-surface-2));
-  color: var(--pt-ink);
-  border-color: var(--pt-line);
-}
-.theme-preview-avatar {
-  display: grid;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  border-radius: 50%;
-  border: 2px solid var(--pt-accent);
-  background: color-mix(in oklch, var(--pt-accent) 20%, var(--pt-surface));
-}
-.theme-preview-copy { display: flex; flex-direction: column; min-width: 0; }
-.theme-preview-copy strong { font-size: 0.86rem; }
-.theme-preview-copy small { color: var(--pt-muted); font-size: 0.68rem; }
-.shop-card-copy h3 { margin: 0 0 2px; font-size: 1rem; }
-.shop-card-copy p { margin: 0; color: var(--muted-foreground); font-size: 0.78rem; line-height: 1.3; }
-.shop-card-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
-.shop-buy, .shop-equip {
-  display: inline-flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.shop-buy {
-  border-color: var(--shop-gold-border);
-  background: var(--shop-gold-bg);
-  color: var(--shop-gold-ink);
-  text-shadow: var(--shop-gold-text-glow);
-  box-shadow: var(--shop-gold-box-glow);
-  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, text-shadow 0.18s ease;
-}
-.shop-buy svg {
-  color: var(--shop-gold-coin);
-  filter: var(--shop-gold-coin-glow);
-  transition: filter 0.18s ease, color 0.18s ease;
-}
-.shop-buy:hover {
-  border-color: var(--shop-gold-border-hover);
-  background: var(--shop-gold-bg-hover);
-  color: var(--shop-gold-ink-hover);
-  text-shadow: var(--shop-gold-text-glow-hover);
-  box-shadow: var(--shop-gold-box-glow-hover);
-}
-.shop-buy:hover svg { filter: drop-shadow(0 0 5px rgba(255, 204, 92, 0.95)); }
-.shop-buy.short { background: var(--card); color: var(--muted-foreground); border-color: var(--border); text-shadow: none; box-shadow: none; }
-.shop-buy.short svg { color: currentColor; filter: none; }
-.shop-buy.short:hover { color: var(--primary); border-color: var(--primary); background: var(--card); text-shadow: none; box-shadow: none; }
-.shop-equip { background: var(--card); color: var(--foreground); border-color: var(--border); }
-.shop-equip:hover { border-color: var(--primary); color: var(--primary); }
-.shop-equip.on, .shop-equip:disabled {
-  background: color-mix(in oklch, var(--primary) 16%, var(--card));
-  color: var(--primary);
-  border-color: color-mix(in oklch, var(--primary) 50%, var(--border));
-  cursor: default;
-  opacity: 1;
-}
-.shop-owned-tag { font-size: 0.68rem; font-weight: 800; color: var(--muted-foreground); letter-spacing: 0.06em; text-transform: uppercase; }
-
 .people-search { margin: 0 0 12px; }
 .people-note, .people-empty {
   margin: 0 0 12px;
@@ -4812,12 +4694,14 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   --pt-line: oklch(0.82 0.07 75);
   --pt-glow: oklch(0.78 0.14 75 / 0.42);
 }
+.profile-page:has(.profile-head .pour-scene),
 .profile-page.profile-theme-classic,
 .profile-page.profile-theme-sunset,
 .profile-page.profile-theme-emerald,
 .profile-page.profile-theme-midnight,
 .profile-page.profile-theme-rose,
 .profile-page.profile-theme-tiki,
+.maker-card.public-profile:has(.public-profile-banner .pour-scene),
 .maker-card.public-profile.profile-theme-classic,
 .maker-card.public-profile.profile-theme-sunset,
 .maker-card.public-profile.profile-theme-emerald,
@@ -4833,6 +4717,7 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
   --primary-foreground: var(--pt-surface);
   color: var(--pt-ink);
 }
+.profile-page:has(.profile-head .pour-scene),
 .profile-page.profile-theme-classic,
 .profile-page.profile-theme-sunset,
 .profile-page.profile-theme-emerald,
@@ -4848,75 +4733,64 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 .profile-page .profile-head-copy p { color: var(--pt-accent); }
 
 /* Glass skins: one set of variables paints every glass on every menu. */
-.pour[data-glass-skin], .skin-preview[data-skin], .skin-swatch[data-skin], .look-glass[data-skin] {
+.pour[data-glass-skin="classic"], .skin-swatch[data-skin="classic"], .look-glass[data-skin="classic"] {
   --gs-line: color-mix(in srgb, var(--foreground) 32%, transparent);
   --gs-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
   --gs-solid: color-mix(in srgb, var(--foreground) 8%, var(--card));
   --gs-glow: transparent;
 }
-.pour[data-glass-skin="classic"], .skin-preview[data-skin="classic"], .skin-swatch[data-skin="classic"], .look-glass[data-skin="classic"] {
-  --gs-line: color-mix(in srgb, var(--foreground) 32%, transparent);
-  --gs-fill: color-mix(in srgb, var(--foreground) 4%, transparent);
-  --gs-solid: color-mix(in srgb, var(--foreground) 8%, var(--card));
-  --gs-glow: transparent;
-}
-.pour[data-glass-skin="gilded"], .skin-preview[data-skin="gilded"], .skin-swatch[data-skin="gilded"], .look-glass[data-skin="gilded"] {
+.pour[data-glass-skin="gilded"], .skin-swatch[data-skin="gilded"], .look-glass[data-skin="gilded"] {
   --gs-line: oklch(0.72 0.13 82);
   --gs-fill: oklch(0.86 0.11 85 / 0.18);
   --gs-solid: color-mix(in oklch, oklch(0.84 0.12 85) 24%, var(--card));
   --gs-glow: oklch(0.82 0.14 85 / 0.4);
 }
-.pour[data-glass-skin="seafoam"], .skin-preview[data-skin="seafoam"], .skin-swatch[data-skin="seafoam"], .look-glass[data-skin="seafoam"] {
+.pour[data-glass-skin="seafoam"], .skin-swatch[data-skin="seafoam"], .look-glass[data-skin="seafoam"] {
   --gs-line: oklch(0.64 0.11 178);
   --gs-fill: oklch(0.8 0.09 178 / 0.2);
   --gs-solid: color-mix(in oklch, oklch(0.8 0.08 178) 24%, var(--card));
   --gs-glow: oklch(0.75 0.11 178 / 0.4);
 }
-.pour[data-glass-skin="rose"], .skin-preview[data-skin="rose"], .skin-swatch[data-skin="rose"], .look-glass[data-skin="rose"] {
+.pour[data-glass-skin="rose"], .skin-swatch[data-skin="rose"], .look-glass[data-skin="rose"] {
   --gs-line: oklch(0.66 0.16 0);
   --gs-fill: oklch(0.82 0.1 0 / 0.2);
   --gs-solid: color-mix(in oklch, oklch(0.82 0.1 0) 24%, var(--card));
   --gs-glow: oklch(0.78 0.14 0 / 0.4);
 }
-.pour[data-glass-skin="tiki"], .skin-preview[data-skin="tiki"], .skin-swatch[data-skin="tiki"], .look-glass[data-skin="tiki"] {
+.pour[data-glass-skin="tiki"], .skin-swatch[data-skin="tiki"], .look-glass[data-skin="tiki"] {
   --gs-line: oklch(0.56 0.11 62);
   --gs-fill: oklch(0.82 0.11 80 / 0.22);
   --gs-solid: color-mix(in oklch, oklch(0.8 0.1 75) 26%, var(--card));
   --gs-glow: oklch(0.78 0.13 75 / 0.42);
 }
-.pour[data-glass-skin="neon"], .skin-preview[data-skin="neon"], .skin-swatch[data-skin="neon"], .look-glass[data-skin="neon"] {
+.pour[data-glass-skin="neon"], .skin-swatch[data-skin="neon"], .look-glass[data-skin="neon"] {
   --gs-line: oklch(0.72 0.2 200);
   --gs-fill: oklch(0.74 0.19 200 / 0.2);
   --gs-solid: color-mix(in oklch, oklch(0.7 0.2 200) 24%, var(--card));
   --gs-glow: oklch(0.74 0.22 200 / 0.6);
 }
-.pour[data-glass-skin="obsidian"], .skin-preview[data-skin="obsidian"], .skin-swatch[data-skin="obsidian"], .look-glass[data-skin="obsidian"] {
+.pour[data-glass-skin="obsidian"], .skin-swatch[data-skin="obsidian"], .look-glass[data-skin="obsidian"] {
   --gs-line: oklch(0.42 0.08 285);
   --gs-fill: oklch(0.3 0.07 285 / 0.26);
   --gs-solid: color-mix(in oklch, oklch(0.3 0.06 285) 32%, var(--card));
   --gs-glow: oklch(0.5 0.14 285 / 0.42);
 }
 .pour[data-glass-skin] .glass-line,
-.pour[data-glass-skin] .custom-glass-line,
-.skin-preview[data-skin] .glass-line {
+.pour[data-glass-skin] .custom-glass-line {
   stroke: var(--gs-line);
 }
 .pour[data-glass-skin] .glass-body,
-.pour[data-glass-skin] .custom-glass-body,
-.skin-preview[data-skin] .glass-body {
+.pour[data-glass-skin] .custom-glass-body {
   fill: var(--gs-fill);
 }
-.pour[data-glass-skin] .custom-glass-solid,
-.skin-preview[data-skin] .custom-glass-solid {
+.pour[data-glass-skin] .custom-glass-solid {
   fill: var(--gs-solid);
   stroke: var(--gs-line);
 }
-.pour[data-glass-skin] .glass-icon,
-.skin-preview[data-skin] .glass-icon {
+.pour[data-glass-skin] .glass-icon {
   color: var(--gs-line);
 }
-.pour[data-glass-skin] .glass-icon path,
-.skin-preview[data-skin] .glass-icon path {
+.pour[data-glass-skin] .glass-icon path {
   stroke: var(--gs-line);
 }
 .pour[data-glass-skin="neon"] .glass-body-layer,
@@ -4925,19 +4799,10 @@ html.phone-sim .custom-splashes::-webkit-scrollbar {
 .pour[data-glass-skin="obsidian"] .custom-glass-svg {
   filter: drop-shadow(0 0 5px var(--gs-glow));
 }
-.skin-preview[data-skin] .glass-body-layer { filter: drop-shadow(0 0 5px var(--gs-glow)); }
 
 /* Public card on a phone and the Community shop shelves. */
 @media (max-width: 760px) {
-  .shop-panel, .people-panel { padding: 13px; border-radius: 18px; }
-  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .shop-card { padding: 9px; border-radius: 15px; gap: 8px; }
-  .shop-preview { min-height: 92px; padding: 8px; }
-  .skin-preview svg { width: 48px; height: 56px; }
-  .shop-card-copy h3 { font-size: 0.9rem; }
-  .shop-card-copy p { font-size: 0.72rem; }
-  .shop-buy, .shop-equip { font-size: 0.74rem; min-height: 38px; padding: 0 8px; }
-  .shop-owned-tag { display: none; }
+  .people-panel { padding: 13px; border-radius: 18px; }
   .people-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .people-card-body { padding: 26px 12px 12px; }
   .people-card-actions .people-view, .people-card-actions .friend-btn { flex: 1 1 auto; min-height: 38px; }

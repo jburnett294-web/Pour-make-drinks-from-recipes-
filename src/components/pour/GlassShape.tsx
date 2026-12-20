@@ -1,3 +1,4 @@
+import { GlassArt } from "./GlassArt";
 import type { CSSProperties } from "react";
 
 import { glassById, type Glass, type GlassId } from "@/lib/glasses";
@@ -34,6 +35,7 @@ export function GlassOutline({
       {part !== "body"
         ? shape.outline.map((d, index) => <path key={`line-${index}`} className="glass-line" d={d} />)
         : null}
+      {part !== "body" && <GlassArt glass={shape} />}
     </svg>
   );
 }
