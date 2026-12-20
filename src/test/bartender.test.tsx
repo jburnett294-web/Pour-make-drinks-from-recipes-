@@ -388,7 +388,7 @@ describe("bartender avatar", () => {
       ids.add(clip.id);
       const group = svg.querySelector('g[clip-path="url(#' + clip.id + ')"]')!;
       expect(group.querySelectorAll("[data-hair-layer]")).toHaveLength(2);
-      expect(group.querySelector(".ba-eye-shine")).toBeTruthy();
+      expect(group.querySelectorAll(".ba-eye-shine")).toHaveLength(2);
     }
     expect(ids.size).toBe(2);
   });
@@ -470,7 +470,7 @@ describe("bartender avatar", () => {
         );
         expect(geometry('[data-feature="face"]'), hair.id).toEqual(face);
         expect(geometry('[data-hair-layer="front"]'), hair.id).toEqual(strokes);
-        expect(container.querySelectorAll(".ba-eye-shine")).toHaveLength(4);
+        expect(container.querySelectorAll(".ba-eye-shine")).toHaveLength(2);
       }
     }
   });
@@ -588,7 +588,7 @@ describe("bartender avatar", () => {
     }
   });
 
-  it("lights both eyes from the same upper-left direction for every eye style", () => {
+  it("gives each open eye one matching upper-left catchlight for every eye style", () => {
     const centers: Record<string, [number, number]> = { side: [49, 75] };
     const { container, rerender } = render(
       <BartenderAvatar look={{ ...DEFAULT_BARTENDER_LOOK, eyes: "soft", expression: "smile" }} />,
@@ -605,7 +605,7 @@ describe("bartender avatar", () => {
     const winkEyes = [...container.querySelectorAll(".ba-eye-shine")].map((shine) =>
       shine.getAttribute("data-eye"),
     );
-    expect(new Set(winkEyes)).toEqual(new Set(["left"]));
+    expect(winkEyes).toEqual(["left"]);
 
     for (const eye of BARTENDER_EYE_STYLES) {
       if (eye.id === "happy" || eye.id === "wink") continue;
@@ -620,6 +620,8 @@ describe("bartender avatar", () => {
       );
       const [leftCenter, rightCenter] = centers[eye.id] ?? [47, 73];
       const eyeY = 59;
+      expect(container.querySelectorAll(".ba-eye-shine"), eye.id).toHaveLength(2);
+      expect(container.querySelector('[data-feature="eyes"] path[fill="white"]')).toBeNull();
       for (const [side, center] of [
         ["left", leftCenter],
         ["right", rightCenter],
@@ -627,20 +629,12 @@ describe("bartender avatar", () => {
         const primary = container.querySelector(
           `.ba-eye-shine[data-eye="${side}"][data-eye-light="primary"]`,
         );
-        const secondary = container.querySelector(
-          `.ba-eye-shine[data-eye="${side}"][data-eye-light="secondary"]`,
-        );
-        expect(primary, `${eye.id} ${side} primary glint`).toBeTruthy();
-        expect(secondary, `${eye.id} ${side} secondary glint`).toBeTruthy();
-        const px = Number(primary?.getAttribute("data-light-x"));
-        const py = Number(primary?.getAttribute("data-light-y"));
-        const sx = Number(secondary?.getAttribute("data-light-x"));
-        const sy = Number(secondary?.getAttribute("data-light-y"));
-        // The big glint sits upper-left of the eye center and the small glint sits lower-right.
-        expect(px - center).toBeLessThan(-0.5);
-        expect(py - eyeY).toBeLessThan(-0.5);
-        expect(sx - center).toBeGreaterThan(0.5);
-        expect(sy).toBeGreaterThan(py);
+        expect(primary, `${eye.id} ${side} catchlight`).toBeTruthy();
+        expect(primary?.getAttribute("fill")).toBe("#ffffff");
+        expect(primary?.getAttribute("rx")).toBe("1.28");
+        expect(primary?.getAttribute("ry")).toBe("1.48");
+        expect(Number(primary?.getAttribute("data-light-x")) - center).toBeLessThan(-0.5);
+        expect(Number(primary?.getAttribute("data-light-y")) - eyeY).toBeLessThan(-0.5);
       }
       const primaryByEye = ["left", "right"].map((side) => {
         const node = container.querySelector(

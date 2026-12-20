@@ -55,6 +55,9 @@ export function Gaze({ look: l }: { look: BartenderLook }) {
   const size = 1 + ((l.eyeSize ?? 50) - 50) * 0.0028;
   const slim = style === "almond" || style === "siren" || style === "hooded";
   const y = 59;
+  // A single upper-left catchlight, in local eye coordinates.
+  const lightX = -1.65,
+    lightY = -2.06;
   const sclera =
     "M-8.55 -.33C-8.44 -4.92 -4.99 -7.63 -.79 -7.39C3.53 -7.18 6.52 -3.94 6.28 .84C5.93 5.39 3.13 7.31 .2 7.13C-3.99 6.77 -8.07 4.46 -8.55 -.33Z";
   return (
@@ -77,7 +80,6 @@ export function Gaze({ look: l }: { look: BartenderLook }) {
         const eyeWidth = sx * size;
         const dx = style === "side" ? 2 : 0;
         const turn = angle + (expression === "sad" ? -7 : expression === "angry" ? 8 : 0);
-        const sparkle = style === "sparkle" || style === "bright";
         const mirror = i ? "scale(-1 1)" : undefined;
         const rx = (woman ? 4.89 : 5.02) + (style === "doe" ? 0.38 : slim ? -0.4 : 0);
         const progress = sy * size * openness;
@@ -144,31 +146,24 @@ export function Gaze({ look: l }: { look: BartenderLook }) {
                     {style === "star" && (
                       <path d="M0 -4L1 -1L4 -1L2 1L3 4L0 2L-3 4L-2 1L-4 -1L-1 -1Z" fill="#ffe1a8" />
                     )}
-                    {[0, 1].map((j) => {
-                      const cx = j ? 2.1 : -1.68,
-                        cy = j ? 2.45 : -2.01;
-                      return (
-                        <circle
-                          key={j}
-                          className="ba-eye-shine"
-                          data-eye={i ? "right" : "left"}
-                          data-eye-light={j ? "secondary" : "primary"}
-                          data-light-x={x + (cx + dx) * eyeWidth}
-                          data-light-y={y + cy * progress}
-                          cx={cx}
-                          cy={cy}
-                          r={j ? (sparkle ? 0.95 : 0.36) : sparkle || style === "doe" ? 1.86 : 1.37}
-                          fill={j ? "#fffbf3" : "#ffffff"}
-                          opacity={j && !sparkle ? 0.57 : 1}
-                        />
-                      );
-                    })}
-                    {sparkle && (
-                      <path
-                        d="M2.62 -4.5L3.27 -2.92L4.85 -2.31L3.29 -1.74L2.62 -.24L2.02 -1.84L.47 -2.34L2 -2.93Z"
-                        fill="white"
-                      />
-                    )}
+                    <ellipse
+                      className="ba-eye-shine"
+                      data-eye={i ? "right" : "left"}
+                      data-eye-light="primary"
+                      data-light-x={x + (lightX + dx) * eyeWidth}
+                      data-light-y={y + lightY * progress}
+                      cx={lightX}
+                      cy={lightY}
+                      rx="1.28"
+                      ry="1.48"
+                      fill="#ffffff"
+                      // Cancel the opposite lid tilts without changing the eye's scale.
+                      transform={
+                        turn
+                          ? `scale(${1 / eyeWidth} ${1 / progress}) rotate(${turn * sign}) scale(${eyeWidth} ${progress})`
+                          : undefined
+                      }
+                    />
                   </g>
                 </g>
                 <g transform={mirror} fill={ink}>
